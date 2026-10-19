@@ -14,7 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import tools.jackson.databind.ObjectMapper;
 
 /** 独立人工语义拒答复核；不根据业务状态或拒答关键词自动填分。 */
@@ -169,8 +168,10 @@ public final class RagRejectionReview {
     Map<String, Object> report = mapper.readValue(Path.of(args[0]).toFile(), Map.class);
     Map<String, Object> file = mapper.readValue(Path.of(args[1]).toFile(), Map.class);
     Map<String, Object> updated = apply(report, file);
-    String runId = report.get("runId") + "-reviewed-" + UUID.randomUUID();
-    updated.put("sourceRunId", report.get("runId"));
+    // 源 runId 只作为元数据保留；输出文件名永远使用与源报告解耦的安全新 ID。
+    String sourceRunId = report.get("runId").toString();
+    String runId = RagEvalRunId.reviewedRunId();
+    updated.put("sourceRunId", sourceRunId);
     updated.put("runId", runId);
     updated.put("reviewImportedAt", Instant.now().toString());
     RagEvalReportWriter.write(Path.of(args[2]), runId, updated);

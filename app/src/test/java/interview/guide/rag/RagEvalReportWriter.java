@@ -19,34 +19,65 @@ public final class RagEvalReportWriter {
   }
 
   public static void write(Path dir, String runId, Map<String, Object> report) throws IOException {
-    Files.createDirectories(dir);
-    Path jsonPath = dir.resolve(runId + ".json");
-    Path mdPath = dir.resolve(runId + ".md");
+    // 所有路径边界在第一次写文件前校验，非法 runId 不留下任何半成品。
+    String safeRunId = RagEvalRunId.validateRunId(runId);
+    Path root = validateOutputDirectory(dir);
+    Path jsonPath = resolveInside(root, safeRunId + ".json");
+    Path mdPath = resolveInside(root, safeRunId + ".md");
+    Path reviewPath = resolveInside(root, safeRunId + "-rejection-review.json");
+    Files.createDirectories(root);
     new ObjectMapper().writeValue(jsonPath.toFile(), report);
     Files.writeString(mdPath, toMarkdown(report), StandardCharsets.UTF_8);
     if (RagEvalMetrics.EVALUATOR_VERSION.equals(report.get("evaluatorVersion"))) {
       new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(
-          dir.resolve(runId + "-rejection-review.json").toFile(),
-          RagRejectionReview.template(report));
+          reviewPath.toFile(), RagRejectionReview.template(report));
     }
   }
 
   public static void writeHarnessError(Path dir, String runId, String stage, String error) {
+    String safeRunId;
     try {
-      Files.createDirectories(dir);
+      safeRunId = RagEvalRunId.validateRunId(runId);
+    } catch (IllegalArgumentException e) {
+      System.err.println("HARNESS_ERROR 报告未写入，runId 非法: " + e.getMessage());
+      return;
+    }
+    try {
+      Path root = validateOutputDirectory(dir);
+      Files.createDirectories(root);
       Map<String, Object> report = new LinkedHashMap<>();
-      report.put("runId", runId);
+      report.put("runId", safeRunId);
       report.put("status", "HARNESS_ERROR");
       report.put("failedStage", stage);
       report.put("error", error);
       report.put("timestamp", java.time.Instant.now().toString());
-      new ObjectMapper().writeValue(dir.resolve(runId + ".json").toFile(), report);
-      Files.writeString(dir.resolve(runId + ".md"),
-          "# HARNESS_ERROR\n\n- runId: " + runId + "\n- failedStage: " + stage + "\n- error: " + error + "\n",
+      new ObjectMapper().writeValue(resolveInside(root, safeRunId + ".json").toFile(), report);
+      Files.writeString(resolveInside(root, safeRunId + ".md"),
+          "# HARNESS_ERROR\n\n- runId: " + safeRunId + "\n- failedStage: " + stage
+              + "\n- error: " + error + "\n",
           StandardCharsets.UTF_8);
     } catch (IOException ignored) {
       // 报告写入失败不应掩盖原始错误
     }
+  }
+
+  private static Path validateOutputDirectory(Path dir) throws IOException {
+    if (dir == null) {
+      throw new IllegalArgumentException("输出目录不能为空");
+    }
+    Path root = dir.toAbsolutePath().normalize();
+    if (Files.exists(root) && !Files.isDirectory(root)) {
+      throw new IOException("输出路径不是目录: " + root);
+    }
+    return root;
+  }
+
+  private static Path resolveInside(Path root, String fileName) {
+    Path target = root.resolve(fileName).normalize();
+    if (!target.startsWith(root) || target.equals(root)) {
+      throw new IllegalArgumentException("报告文件名越出输出目录: " + fileName);
+    }
+    return target;
   }
 
   @SuppressWarnings("unchecked")

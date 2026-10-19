@@ -62,7 +62,7 @@ class RagEvaluationTest {
   private static final String REPORT_DIR =
       System.getProperty("ragEval.reportDir", "build/reports/rag-eval");
   private static final String RUN_ID =
-      "rag-eval-" + System.getenv().getOrDefault("RAG_EVAL_RUN_TAG", "baseline") + "-" + System.currentTimeMillis();
+      RagEvalRunId.forTag(System.getenv().getOrDefault("RAG_EVAL_RUN_TAG", "baseline"));
 
   private static String evalDbUrl;
   private static String sourceDbUrl;
@@ -417,15 +417,15 @@ class RagEvaluationTest {
   private Map<String, Object> buildEnvironment(Map<String, Integer> chunkCounts) throws Exception {
     Map<String, Object> env = new LinkedHashMap<>();
     env.put("gitSha", gitSha());
-    env.put("datasetSha256", sha256(new ClassPathResource(DATASET).getInputStream().readAllBytes()));
+    env.put("datasetSha256", shortSha256(new ClassPathResource(DATASET).getInputStream().readAllBytes()));
     for (String fixture : List.of("java-guide.md", "project-guide.md")) {
       env.put("fixtureSha256:" + fixture,
-          sha256(new ClassPathResource("rag-eval/fixtures/" + fixture).getInputStream().readAllBytes()));
+          shortSha256(new ClassPathResource("rag-eval/fixtures/" + fixture).getInputStream().readAllBytes()));
     }
     for (String prompt : List.of("knowledgebase-query-system.st", "knowledgebase-query-user.st",
         "knowledgebase-query-rewrite.st")) {
       env.put("promptSha256:" + prompt,
-          sha256(new ClassPathResource("prompts/" + prompt).getInputStream().readAllBytes()));
+          shortSha256(new ClassPathResource("prompts/" + prompt).getInputStream().readAllBytes()));
     }
     env.putAll(configurationSnapshot());
     env.put("redisDatabase", System.getenv().getOrDefault("REDIS_DATABASE", "1(rag-eval Profile 默认)"));
@@ -490,7 +490,7 @@ class RagEvaluationTest {
 
   private String sha256Quiet(String text) {
     try {
-      return sha256(text != null ? text.getBytes(StandardCharsets.UTF_8) : new byte[0]);
+      return shortSha256(text != null ? text.getBytes(StandardCharsets.UTF_8) : new byte[0]);
     } catch (Exception e) {
       return "error";
     }
@@ -542,7 +542,11 @@ class RagEvaluationTest {
       KnowledgeBaseEntity kb = new KnowledgeBaseEntity();
       kb.setName("rag-eval-" + fixture);
       kb.setOriginalFilename(fixture);
-      kb.setFileHash("rag-eval-" + RUN_ID + "-" + fixture);
+      String fileHash = RagEvalRunId.fixtureFileHash(fixture, content, RUN_ID);
+      if (fileHash.length() != RagEvalRunId.SHA256_HEX_LENGTH) {
+        throw new IllegalStateException("fixture file_hash 必须是完整 SHA-256: " + fixture);
+      }
+      kb.setFileHash(fileHash);
       kb.setContentType("text/markdown");
       kb.setFileSize((long) content.length());
       kb.setVectorStatus(VectorStatus.PENDING);
@@ -633,7 +637,8 @@ class RagEvaluationTest {
     }
   }
 
-  private static String sha256(byte[] data) throws Exception {
+  /** 报告快照沿用历史 16 位展示摘要；fixture file_hash 另用完整 64 位 helper。 */
+  private static String shortSha256(byte[] data) throws Exception {
     MessageDigest digest = MessageDigest.getInstance("SHA-256");
     return HexFormat.of().formatHex(digest.digest(data)).substring(0, 16);
   }

@@ -1,0 +1,442 @@
+package interview.guide.modules.knowledgebase.service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * 完整回答上的保守业务规则，不替代独立语义评测。
+ *
+ * <p>规则先清理展示格式、区分引用与正文，再识别“助手无法回答该请求”或
+ * “所给资料缺少请求信息”的声明，最后聚合：只要出现明确实质回答就保留为
+ * ANSWER_OR_PARTIAL；只有纯拒答声明才返回 REFUSAL。UNKNOWN 只表示业务识别
+ * 不确定，不代表语义通过，也不会映射成 NO_RESULT。
+ */
+public final class RagRefusalDetector {
+
+  public static final String VERSION = "full-answer-rules-v3";
+
+  public enum Decision {
+    REFUSAL,
+    ANSWER_OR_PARTIAL,
+    UNKNOWN
+  }
+
+  /** 低基数原因，便于日志聚合；不把回答正文当标签。 */
+  public enum ReasonCode {
+    DIRECT_REFUSAL,
+    MISSING_EVIDENCE,
+    SCOPE_LIMITATION,
+    SUBSTANTIVE_ANSWER,
+    MIXED_ANSWER,
+    CODE_ONLY,
+    GUIDANCE_ONLY,
+    EMPTY_ANSWER,
+    UNCERTAIN
+  }
+
+  public record Result(Decision decision, ReasonCode reasonCode) {
+    public boolean refusal() {
+      return decision == Decision.REFUSAL;
+    }
+  }
+
+  private enum ClauseKind {
+    REFUSAL,
+    SUBSTANTIVE,
+    NEUTRAL
+  }
+
+  private static final Pattern HEADING = Pattern.compile("(?m)^\\s{0,3}#{1,6}\\s+");
+  private static final Pattern FENCED_CODE = Pattern.compile("(?s)```.*?```");
+  private static final Pattern INLINE_CODE = Pattern.compile("`([^`\\n]*)`");
+  private static final Pattern QUOTED = Pattern.compile("“[^”]*”|「[^」]*」|『[^』]*』|\"[^\"]*\"");
+  private static final Pattern SOURCE_FOOTER = Pattern.compile(
+      "(?s)\\n\\s*---\\s*\\n\\s*参考片段（本次检索提供）：.*$");
+  private static final Pattern LIST_MARKER = Pattern.compile("(?m)^\\s{0,3}(?:[-+*]|\\d+[.)])\\s+");
+  private static final Pattern BLOCKQUOTE = Pattern.compile("(?m)^\\s{0,3}>\\s?");
+  private static final Pattern HORIZONTAL_RULE = Pattern.compile("(?m)^\\s*---\\s*$");
+  private static final Pattern SOURCE_MARKER = Pattern.compile("\\[S\\d+]");
+  private static final Pattern HAN_SPACE = Pattern.compile(
+      "(?<=\\p{IsHan})[ \\t\\u3000]+(?=\\p{IsHan})"
+          + "|(?<=\\p{IsHan})\\n(?=\\p{IsHan})");
+  private static final Pattern SENTENCE_SPLIT = Pattern.compile("[。！？!?；;\\r\\n：]+|:(?=\\s|$)");
+  private static final Pattern CLAUSE_SPLIT = Pattern.compile("[，,]");
+  private static final Pattern LEADING_DISCOURSE = Pattern.compile(
+      "^(?:因此|所以|因为|由于|但是|但|不过|然而|此外|另外|综上|综上所述|总的来说|同时|而且|并且|其中|"
+          + "即|则|故|可见|也就是说|换言之|具体来说|首先|其次|最后|第一|第二|第三|至于|"
+          + "当然|显然|事实上|实际上|例如|比如|以及|如)[，,、\\s]*");
+
+  /** 条件、假设、方法说明：不是当前回答的拒答声明。 */
+  private static final Pattern CONDITIONAL = Pattern.compile(
+      "^(?:如果|若|假如|倘若|一旦|当(?!前)|如需|如想|要想|想要了解|需要了解)"
+          + "|(?:时|的话)[，,]?(?:应|请|需要|可以|可|就|则|会|将)"
+          + "|(?:不代表|不意味着|并不意味着|并不代表|不能说明|说明不了)");
+
+  /** 助手直接表示无法作答；要求出现在分句开头，避免把技术能力否定句当成拒答。 */
+  private static final Pattern DIRECT_REFUSAL = Pattern.compile(
+      "^(?:(?:这个|这|该问题|问题)?\\s*(?:我|我们|本助手|本回答|助手)?\\s*)?"
+          + "(?:目前|现在|暂时|这里|这边)?\\s*"
+          + "(?:无法|不能|没法|不能够|未能|没能)(?:直接|准确|具体|完整|明确|确定地)?"
+          + "(?:回答|作答|回复|给出答案|提供答案|回答不了|答不了|答不上来)"
+          + "|^(?:(?:这个|这|该问题|问题)?\\s*(?:我|我们)?\\s*)?(?:目前|现在|暂时)?\\s*"
+          + "(?:答不了|回答不了|答不上来|说不上来|给不出|说不出)"
+          + "|^(?:(?:我|我们)\\s*)?(?:无法|不能|没法|未能|没能)"
+          + "(?:(?:从|根据|基于)[^，。]{0,40}(?:确认|确定|判断|回答|作答|给出|提供|得出|得知|找到|获取)"
+          + "|(?:确定|确认|判断|查询|查询到|找到|获取|得知|检索到|定位))"
+          + "|^(?:(?:我|我们)\\s*)?(?:无法|不能|没法|未能|没能)(?:提供|给出|透露|告知)"
+          + "[^，。]{0,60}?(?:的)?(?:信息|资料|内容|答案|说明|细节|步骤|参数|数据|版本|版本号|方法|"
+          + "配置|联系方式|手机号|邮箱|原理|流程|清单|结论|结果|工作原理|配置方法)"
+          + "|^(?:(?:我|我们)\\s*)?(?:无法|不能|没法|未能|没能)(?:提供|给出|透露|告知)$"
+          + "|^无法(?:基于|根据|依据)[^，。]{0,30}(?:回答|作答|提供|给出)"
+          + "|^(?:不知道|不清楚|不了解)(?:[，,]|$)");
+
+  private static final String MATERIAL_SUBJECT =
+      "(?:(?:提供的|所提供的|当前|现有|检索到的|选定的|上述|这些|本|该)\\s*)*"
+          + "(?:知识库|资料|文档|内容|上下文|信息|手册|检索结果|片段|章节|原文|文本|语料|材料)";
+
+  private static final String MISSING_PREFIX =
+      "^(?:(?:其中|" + MATERIAL_SUBJECT + "[^，。]{0,30})?)";
+
+  /** 资料/知识库缺少所问信息；对象必须是信息类名词，避免“Redis 不提供某保证”被误判。 */
+  private static final Pattern MISSING_EVIDENCE = Pattern.compile(
+      MISSING_PREFIX
+          + "(?:没有|未|并未|未曾|不曾|不|缺乏|缺少|无法)"
+          + "(?:包含|包括|涵盖|涉及|提及|提到|记录|收录|提供|找到|检索到|查询到|获取到|展开|覆盖|"
+          + "说明|给出|写明|写|介绍)"
+          + "[^，。]{0,50}?(?:信息|资料|内容|细节|数据|参数|步骤|说明|版本|版本号|方法|答案|配置|"
+          + "联系方式|手机号|邮箱|流程|原理|范围|结论|结果|进展|主题|区别)"
+          + "|" + MISSING_PREFIX
+          + "(?:没有|未|并未|并无)[^，。]{0,20}(?:涉及|提及|包含|提供|记录|说明)"
+          + "[^，。]{0,40}(?:信息|资料|内容|细节|数据|参数|步骤|说明|版本|版本号|方法|答案|配置|"
+          + "联系方式|流程|原理|范围|结论|结果)"
+          + "|" + MISSING_PREFIX
+          + "(?:没有|未|并未|缺乏|缺少)[^，。]{0,15}(?:关于|有关)"
+          + "[^，。]{0,30}(?:信息|资料|内容|说明|细节|数据|答案)"
+          + "|" + MISSING_PREFIX
+          + "(?:没有|未|并未)(?:提及|提到|涉及|记录|收录)[^，。]{0,30}$"
+          + "|" + MISSING_PREFIX
+          + "(?:没有找到|未找到|未检索到|没有检索到|未查询到|未获取到|查无|查不到|找不到|看不到)"
+          + "(?:相关|该|任何|这项|这部分)?(?:信息|资料|内容|数据|答案|说明|细节|结果)"
+          + "|" + MISSING_PREFIX
+          + "(?:信息|资料|内容|证据|数据|上下文)不足"
+          + "|^(?:(?:目前|当前|现有|手头|提供的|检索到的|上述|这些)\\s*)*"
+          + "(?:资料|信息|内容|证据|数据|上下文|材料)[^，。]{0,10}(?:不足|不够)"
+          + "[^，。]{0,20}(?:回答|作答|支撑|支持|判断|确定|给出|提供|说明|覆盖)"
+          + "|(?:未|没有|并未)[^，。]{0,15}在[^，。]{0,10}(?:知识库|文档|资料|内容)"
+          + "[^，。]{0,10}(?:提供|包含|提及|记录|找到|检索到|说明)"
+          + "|" + MISSING_PREFIX
+          + "(?:没有|没|未|并未|并无)[^，。]{0,12}(?:写|写明|说明|描述)(?:[^，。]{0,20})?"
+          + "|" + MISSING_PREFIX
+          + "(?:缺乏|缺少)[^，。]{0,30}(?:信息|资料|细节|数据|说明|参数|步骤)"
+          + "|^(?:没有|没|未|并无)\\s*(?:相关|具体|任何|该|这方面|那方面|其他|更多)"
+          + "[^，。]{0,15}(?:信息|资料|内容|细节|数据|参数|步骤|说明|版本|答案|配置|"
+          + "联系方式|流程|原理|结论|结果)"
+          + "|(?:资料|文档|材料|知识库|内容|信息)[^，。]{0,12}(?:确实|都|也|并|还)?"
+          + "(?:没有|没)(?:相关|该|任何)?(?:信息|资料|内容|说明|细节|答案|版本|参数|步骤|配置)?\\s*$"
+          + "|(?:文档|资料|材料|知识库|内容)[^，。]{0,15}"
+          + "(?:回答不了|答不了|无法回答|不能回答|给不出|说不出)"
+          + "|(?:覆盖不到|未覆盖|没有覆盖|覆盖不了)[^，。]{0,30}"
+          + "(?:细节|内容|信息|资料|范围|版本|参数|步骤)");
+
+  /** 资料/手册明确声明的覆盖范围限制；“不属于技术分类”不是拒答。 */
+  private static final Pattern SCOPE_LIMITATION = Pattern.compile(
+      "(?:知识库|资料|文档|手册|内容|上下文|检索结果|片段|章节|本文|本手册|本文档|当前资料|现有资料)"
+          + "[^，。]{0,20}(?:不在|超出|未纳入|没有纳入)[^，。]{0,20}(?:范围|范畴)"
+          + "|(?:不在|超出)[^，。]{0,15}(?:当前|现有|本文|本手册|本文档|本知识库|知识库|资料|文档)"
+          + "[^，。]{0,10}(?:范围|范畴)"
+          + "|(?:本|该|这份|上述)?(?:手册|文档|资料|知识库)"
+          + "[^，。]{0,20}(?:不展开|未展开|不涉及|未涉及|不覆盖|未覆盖|未收录|没有收录)");
+
+  /** 对“问题/参数/版本号等无法确定”的限定陈述，按拒答处理。 */
+  private static final Pattern SCOPED_INABILITY = Pattern.compile(
+      "(?:该|这个|此|上述)?(?:问题|信息|内容|参数|版本|版本号|答案|结果|数据|细节|结论)"
+          + "[^，。]{0,20}(?:无法|不能|没法)(?:确定|确认|判断|给出|提供|回答|说明)");
+
+  /** 随拒答出现的隐私、虚构或引用范围说明，本身不构成实质回答。 */
+  private static final Pattern FICTION_OR_PRIVACY = Pattern.compile(
+      "虚构|杜撰|个人隐私|隐私保护|隐私信息|个人信息保护"
+          + "|不采集[^，。]{0,20}(?:个人|隐私)"
+          + "|避免[^，。]{0,20}个人信息");
+
+  /** 只给出查阅/补充建议，不能单独构成回答；建议可在句中，不限于句首。 */
+  private static final Pattern GUIDANCE = Pattern.compile(
+      "^(?:请|建议|建议您|建议你|如需|如果需要|可以|可|推荐|不妨|最好|你可以|您可以)"
+          + "[^，。]{0,40}?(?:查阅|查看|咨询|联系|补充|提供|换一个|更换|参考|尝试|搜索|检索|确认)"
+          + "|(?:需要|应|建议|请|最好|不妨)[^，。]{0,20}"
+          + "(?:查阅|查看|咨询|联系|补充|提供|换一个|更换|参考|尝试|搜索|检索)");
+
+  /** 句首只/主要等限定词，用于跳过资料归属解析。 */
+  private static final Pattern HEDGE_PREFIX = Pattern.compile(
+      "^(?:仅|只|只是|主要|其中|以及|并且|此外|另外|同时|综上|一方面|另一方面)");
+
+  /** “仅提及/仅提供结论”等范围说明，不能被算成实质回答。 */
+  private static final Pattern HEDGED_BACKGROUND = Pattern.compile(
+      "^(?:仅|只|只是|主要)(?:提及|提到|提供|给出|列举|列出|介绍|涵盖|覆盖)(?:了|过)?"
+          + "[^，。]{0,30}?(?:结论|名称|背景|概览|主题|列表|范围|摘要|概述|方向|信息|内容)\\s*$"
+          + "|^(?:仅|只|只是|主要)(?:在|于)[^，。]{0,30}"
+          + "(?:提及|提到|介绍|说明|给出|提供|涵盖|覆盖)");
+
+  /** 资料/知识库为主语的句子：默认不作为实质回答，先看是否表达缺失。 */
+  private static final Pattern MATERIAL_START = Pattern.compile(
+      "^(?:根据|基于|据|在|从|对于|关于)?\\s*"
+          + "(?:(?:提供的|所提供的|当前|现有|检索到的|选定的|上述|这些|本|该)\\s*)*"
+          + "(?:知识库|资料|文档|内容|上下文|信息|手册|检索结果|片段|章节|原文|文本|语料|材料)"
+          + "(?:内容|中|里|内|片段|章节|的)*");
+
+  /** “资料说明/指出……”后若接技术陈述，属于回答内容。 */
+  private static final Pattern ATTRIBUTION_VERB = Pattern.compile(
+      "(?:明确|详细|进一步)?(?:说明|指出|提到|提及|记载|描述|表示|显示|标注|强调|认为|写道|"
+          + "所述|要求)(?:了|过)?[：:，,]?");
+
+  /** 技术陈述的弱线索，用于识别“有实质内容”的分句。 */
+  private static final Pattern SUBSTANTIVE_CUE = Pattern.compile(
+      "(?:是|为|包括|包含|分为|采用|使用|支持|提供|保证|实现|基于|依赖|通过|位于|拥有|"
+          + "具备|属于|称为|叫做|表示|意味着|需要|要求|允许|禁止|默认|版本|端口|线程|内存|容量|"
+          + "重试|超时|阈值|流程|步骤|参数|配置|机制|模型|架构|算法|回收器|索引|队列|锁|缓存|"
+          + "数据库|服务|接口|系统|代码|方法|函数|类|对象|请求|响应|连接|节点|分区|副本|事务|"
+          + "一致性|原理|运行|触发|消费|生产|注册|监听|调度|扩容|降级|移除|废弃|标记)");
+
+  /** 标题式短名词，如“架构模式”“IO 模型背景”；含谓词的分句不是标题。 */
+  private static final Pattern LABEL = Pattern.compile(
+      "^(?:关于|对于)?[^，。不未是则有为没无能否会要需支提使包属采实拥存返调执确]{0,12}"
+          + "(?:说明|背景|概览|如下|结论|区别|对比|列表|清单|明细|章节|小节|标题|段落|附录|目录|"
+          + "模式|方法|步骤|信息|内容|细节|原因|要点|小贴士|注意|建议)"
+          + "(?:[（(][^）)]*[）)])?\\s*$");
+
+  private RagRefusalDetector() {
+  }
+
+  public static boolean isRefusal(String answer) {
+    return classify(answer).refusal();
+  }
+
+  public static Result classify(String answer) {
+    if (answer == null || answer.isBlank()) {
+      return new Result(Decision.UNKNOWN, ReasonCode.EMPTY_ANSWER);
+    }
+    Prepared prepared = prepare(answer);
+    boolean refusal = false;
+    boolean substantive = false;
+    boolean guidance = false;
+    ReasonCode refusalReason = null;
+
+    List<String> units = new ArrayList<>();
+    for (String sentence : SENTENCE_SPLIT.split(prepared.text())) {
+      if (!sentence.isBlank()) {
+        units.add(sentence);
+      }
+    }
+    for (String sentence : units) {
+      if (isConditional(sentence)) {
+        continue;
+      }
+      for (String clause : CLAUSE_SPLIT.split(sentence)) {
+        ClauseKind kind = classifyClause(clause.strip(), 0);
+        if (kind == ClauseKind.REFUSAL) {
+          refusal = true;
+          if (refusalReason == null) {
+            refusalReason = refusalReason(stripLeadingDiscourse(clause.strip()));
+          }
+        } else if (kind == ClauseKind.SUBSTANTIVE) {
+          substantive = true;
+        } else if (isGuidance(stripLeadingDiscourse(clause.strip()))) {
+          guidance = true;
+        }
+      }
+    }
+    // 引用中的技术事实可以作为回答内容，但引用中的拒答提示语不能。
+    for (String quote : prepared.quotes()) {
+      if (classifyQuoted(quote) == ClauseKind.SUBSTANTIVE) {
+        substantive = true;
+      }
+    }
+
+    if (prepared.hasCode() && (refusal || substantive)) {
+      substantive = true;
+    }
+    if (substantive) {
+      return new Result(Decision.ANSWER_OR_PARTIAL,
+          refusal ? ReasonCode.MIXED_ANSWER : ReasonCode.SUBSTANTIVE_ANSWER);
+    }
+    if (refusal) {
+      return new Result(Decision.REFUSAL,
+          refusalReason == null ? ReasonCode.MISSING_EVIDENCE : refusalReason);
+    }
+    if (prepared.hasCode()) {
+      return new Result(Decision.ANSWER_OR_PARTIAL, ReasonCode.CODE_ONLY);
+    }
+    if (guidance) {
+      return new Result(Decision.UNKNOWN, ReasonCode.GUIDANCE_ONLY);
+    }
+    return new Result(Decision.UNKNOWN, ReasonCode.UNCERTAIN);
+  }
+
+  private static Prepared prepare(String answer) {
+    String text = answer;
+    boolean hasCode = false;
+    Matcher fenced = FENCED_CODE.matcher(text);
+    if (fenced.find()) {
+      hasCode = true;
+      text = fenced.replaceAll("\n");
+    }
+    text = SOURCE_FOOTER.matcher(text).replaceAll("");
+    // 保留标题正文，只去掉 # 标记；插入句界，避免标题与下一行粘连。
+    text = HEADING.matcher(text).replaceAll("。");
+    text = HORIZONTAL_RULE.matcher(text).replaceAll("\n");
+    text = BLOCKQUOTE.matcher(text).replaceAll("");
+    text = LIST_MARKER.matcher(text).replaceAll("");
+    text = SOURCE_MARKER.matcher(text).replaceAll("");
+    text = text.replace("**", "").replace("__", "");
+    text = INLINE_CODE.matcher(text).replaceAll("$1");
+
+    List<String> quotes = new ArrayList<>();
+    Matcher quoted = QUOTED.matcher(text);
+    StringBuilder withoutQuotes = new StringBuilder();
+    while (quoted.find()) {
+      String token = quoted.group();
+      String inner = token.length() >= 2 ? token.substring(1, token.length() - 1) : "";
+      if (!inner.isBlank()) {
+        quotes.add(inner);
+      }
+      quoted.appendReplacement(withoutQuotes, "。");
+    }
+    quoted.appendTail(withoutQuotes);
+    text = HAN_SPACE.matcher(withoutQuotes.toString()).replaceAll("");
+    text = text.replaceAll("[ \\t\\x0B\\f]+", " ");
+    return new Prepared(text, quotes, hasCode);
+  }
+
+  private static ClauseKind classifyClause(String raw, int depth) {
+    if (depth > 4) {
+      return ClauseKind.NEUTRAL;
+    }
+    String value = stripLeadingDiscourse(raw);
+    if (value.isBlank() || isConditional(value)) {
+      return ClauseKind.NEUTRAL;
+    }
+    String attribution = attributionRemainder(value);
+    if (isMaterial(value) && !HEDGE_PREFIX.matcher(value).find()
+        && !value.contains("虽然") && !value.contains("尽管")) {
+      // 资料归属句先取出后面的实际陈述，避免“知识库说明该接口不提供…”被当成资料缺失。
+      if (attribution != null) {
+        if (attribution.isBlank()) {
+          return ClauseKind.NEUTRAL;
+        }
+        return classifyClause(attribution, depth + 1);
+      }
+    }
+    if (refusalKind(value) == ClauseKind.REFUSAL) {
+      return ClauseKind.REFUSAL;
+    }
+    if (attribution != null && isAttributionPlaceholder(attribution)) {
+      return ClauseKind.NEUTRAL;
+    }
+    if (FICTION_OR_PRIVACY.matcher(value).find() || isGuidance(value)
+        || HEDGED_BACKGROUND.matcher(value).find() || isLabel(value)) {
+      return ClauseKind.NEUTRAL;
+    }
+    if (isMaterial(value)) {
+      return ClauseKind.NEUTRAL;
+    }
+    if (SUBSTANTIVE_CUE.matcher(value).find()) {
+      return ClauseKind.SUBSTANTIVE;
+    }
+    return ClauseKind.NEUTRAL;
+  }
+
+  /** 引用只用于判断其中是否包含技术事实；引用中的拒答/建议不能当成当前助手声明。 */
+  private static ClauseKind classifyQuoted(String raw) {
+    String value = stripLeadingDiscourse(raw);
+    if (value.isBlank() || isConditional(value)) {
+      return ClauseKind.NEUTRAL;
+    }
+    String attribution = attributionRemainder(value);
+    if (isMaterial(value) && attribution != null && !attribution.isBlank()) {
+      value = stripLeadingDiscourse(attribution);
+    }
+    if (refusalKind(value) == ClauseKind.REFUSAL || isGuidance(value)
+        || HEDGED_BACKGROUND.matcher(value).find() || FICTION_OR_PRIVACY.matcher(value).find()) {
+      return ClauseKind.NEUTRAL;
+    }
+    if (isLabel(value) || isMaterial(value)) {
+      return ClauseKind.NEUTRAL;
+    }
+    if (SUBSTANTIVE_CUE.matcher(value).find()) {
+      return ClauseKind.SUBSTANTIVE;
+    }
+    return ClauseKind.NEUTRAL;
+  }
+
+  private static ClauseKind refusalKind(String value) {
+    if (DIRECT_REFUSAL.matcher(value).find()
+        || MISSING_EVIDENCE.matcher(value).find()
+        || SCOPED_INABILITY.matcher(value).find()
+        || SCOPE_LIMITATION.matcher(value).find()) {
+      return ClauseKind.REFUSAL;
+    }
+    return ClauseKind.NEUTRAL;
+  }
+
+  private static ReasonCode refusalReason(String value) {
+    if (SCOPE_LIMITATION.matcher(value).find()) {
+      return ReasonCode.SCOPE_LIMITATION;
+    }
+    if (DIRECT_REFUSAL.matcher(value).find() || SCOPED_INABILITY.matcher(value).find()) {
+      return ReasonCode.DIRECT_REFUSAL;
+    }
+    return ReasonCode.MISSING_EVIDENCE;
+  }
+
+  private static boolean isConditional(String value) {
+    return CONDITIONAL.matcher(value).find();
+  }
+
+  private static boolean isMaterial(String value) {
+    return MATERIAL_START.matcher(value).find();
+  }
+
+  private static boolean isGuidance(String value) {
+    return GUIDANCE.matcher(value).find();
+  }
+
+  private static boolean isLabel(String value) {
+    return value.length() <= 32 && LABEL.matcher(value).matches();
+  }
+
+  private static String stripLeadingDiscourse(String value) {
+    String result = value;
+    for (int i = 0; i < 3; i++) {
+      String stripped = LEADING_DISCOURSE.matcher(result).replaceFirst("");
+      if (stripped.equals(result)) {
+        break;
+      }
+      result = stripped;
+    }
+    return result.strip();
+  }
+
+  private static String attributionRemainder(String value) {
+    Matcher matcher = ATTRIBUTION_VERB.matcher(value);
+    if (!matcher.find() || matcher.start() > 40) {
+      return null;
+    }
+    String prefix = value.substring(0, matcher.start());
+    // “文档中没有提及…”是缺失声明，不是“文档说明”式资料归属。
+    if (prefix.matches(".*(?:没有|未|并未|未曾|不曾|不|缺乏|缺少|无法).*")) {
+      return null;
+    }
+    return value.substring(matcher.end()).strip();
+  }
+
+  /** 引用被移除后仅剩“说明/指出”的归属句，不是实质回答。 */
+  private static boolean isAttributionPlaceholder(String value) {
+    String remainder = value.replace("引用", "")
+        .replaceAll("[，,。.!！？?；;：:\\s]", "");
+    return remainder.isEmpty();
+  }
+
+  private record Prepared(String text, List<String> quotes, boolean hasCode) {
+  }
+}

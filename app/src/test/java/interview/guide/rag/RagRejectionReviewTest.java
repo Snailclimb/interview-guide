@@ -161,6 +161,67 @@ class RagRejectionReviewTest {
     }
   }
 
+  @Test
+  @DisplayName("源报告 runId 含路径穿越时只作为元数据，输出使用安全新 ID")
+  @SuppressWarnings("unchecked")
+  void unsafeSourceRunIdIsKeptAsMetadataButOutputIsSafe() throws IOException {
+    Map<String, Object> sample = sample("oos", "ANSWERED", true);
+    sample.put("semanticRejectionReview", RagRejectionReview.pending(sample));
+    Map<String, Object> report = report(List.of(sample));
+    report.put("runId", "../escape");
+    report.put("businessRejection", RagEvalMetrics.businessRejectionMetrics(List.of(sample)));
+    report.put("semanticRejection", RagEvalMetrics.semanticRejectionMetrics(List.of(sample)));
+    Path source = directory.resolve("source.json");
+    ObjectMapper mapper = new ObjectMapper();
+    mapper.writeValue(source.toFile(), report);
+    Path annotations = directory.resolve("annotations.json");
+    mapper.writeValue(annotations.toFile(),
+        reviewFile(List.of(review(sample, "REVIEWED", true)), "../escape"));
+    Path output = directory.resolve("reviewed");
+
+    RagRejectionReview.main(new String[]{source.toString(), annotations.toString(), output.toString()});
+
+    try (var files = Files.list(output)) {
+      List<Path> written = files.toList();
+      assertThat(written).isNotEmpty();
+      assertThat(written).allSatisfy(path -> assertThat(path.getFileName().toString())
+          .startsWith("rag-eval-reviewed-"));
+      Path updatedPath = written.stream()
+          .filter(path -> path.toString().endsWith(".json"))
+          .filter(path -> !path.toString().endsWith("-rejection-review.json"))
+          .findFirst().orElseThrow();
+      Map<String, Object> updated = mapper.readValue(updatedPath.toFile(), Map.class);
+      assertThat(updated.get("sourceRunId")).isEqualTo("../escape");
+      assertThat(updated.get("runId")).isNotEqualTo("../escape");
+      RagEvalRunId.validateRunId((String) updated.get("runId"));
+    }
+    assertThat(directory.resolve("escape.json")).doesNotExist();
+    assertThat(directory.resolve("escape.md")).doesNotExist();
+  }
+
+  @Test
+  @DisplayName("无效标注时整批不写新报告，原报告也不改")
+  void invalidAnnotationWritesNoOutput() throws IOException {
+    Map<String, Object> sample = sample("oos", "ANSWERED", true);
+    Map<String, Object> report = report(List.of(sample));
+    Path source = directory.resolve("source.json");
+    ObjectMapper mapper = new ObjectMapper();
+    mapper.writeValue(source.toFile(), report);
+    String original = Files.readString(source);
+    Path annotations = directory.resolve("annotations.json");
+    Map<String, Object> invalid = review(sample, "REVIEWED", true);
+    invalid.put("answerSha256", "wrong");
+    mapper.writeValue(annotations.toFile(), reviewFile(List.of(invalid)));
+    Path output = directory.resolve("reviewed");
+
+    assertThatThrownBy(() -> RagRejectionReview.main(
+        new String[]{source.toString(), annotations.toString(), output.toString()}))
+        .isInstanceOf(IllegalArgumentException.class);
+
+    assertThat(output).doesNotExist();
+    assertThat(Files.readString(source)).isEqualTo(original);
+  }
+
   private Map<String, Object> sample(String id, String outcome, boolean shouldReject) {
     Map<String, Object> sample = new LinkedHashMap<>();
     sample.put("id", id);
@@ -193,7 +254,11 @@ class RagRejectionReviewTest {
   }
 
   private Map<String, Object> reviewFile(List<Map<String, Object>> reviews) {
-    return new LinkedHashMap<>(Map.of("runId", "run",
+    return reviewFile(reviews, "run");
+  }
+
+  private Map<String, Object> reviewFile(List<Map<String, Object>> reviews, String runId) {
+    return new LinkedHashMap<>(Map.of("runId", runId,
         "rubricVersion", RagRejectionReview.RUBRIC_VERSION, "reviews", reviews));
   }
 }

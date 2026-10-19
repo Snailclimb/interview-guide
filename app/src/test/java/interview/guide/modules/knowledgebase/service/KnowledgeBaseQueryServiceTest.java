@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Answers;
@@ -156,7 +157,8 @@ class KnowledgeBaseQueryServiceTest {
     prompts.addAll(captor.getAllValues());
     assertThat(prompts).anySatisfy(prompt -> assertThat(prompt)
         .containsSubsequence("[S1]", "第一段", "[S2]", "第二段"));
-    assertThat(answer).endsWith(RagSources.footer(docs)).doesNotContain("- [S99]");
+    assertThat(answer).endsWith(RagSources.footer(docs)).doesNotContain("- [S99]")
+        .containsOnlyOnce("参考片段（本次检索提供）");
   }
 
   @Test
@@ -216,6 +218,129 @@ class KnowledgeBaseQueryServiceTest {
     verify(ragMetrics).recordRequest("stream", "reject");
     verify(ragMetrics, times(2)).recordRefusal("model_refusal");
     verify(ragMetrics, never()).recordRefusal("no_hit");
+  }
+
+  static Stream<Arguments> v3ArchivedAnswers() throws Exception {
+    var values = new ArrayList<Arguments>();
+    var resource = new ClassPathResource("rag-eval/refusal-regression-v2.json");
+    try (var input = resource.getInputStream()) {
+      for (var testCase : new ObjectMapper().readTree(input).get("cases")) {
+        String id = testCase.path("id").asText();
+        if (!id.startsWith("v3-") && !id.startsWith("review-")) {
+          continue;
+        }
+        String expected = "REFUSAL".equals(testCase.path("expectedDecision").asText())
+            ? "NO_RESULT" : "ANSWERED";
+        values.add(Arguments.of(id, testCase.path("answer").asText(), expected));
+      }
+    }
+    assertThat(values).hasSize(10);
+    return values.stream();
+  }
+
+  @ParameterizedTest(name = "{0} -> {2}")
+  @MethodSource("v3ArchivedAnswers")
+  @DisplayName("v3 新答案在同步和逐字流式入口得到相同业务决定，部分回答不截断")
+  void v3ArchivedAnswersUseConsistentBusinessStatus(String id, String answer, String expectedOutcome)
+      throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).call().content())
+        .thenReturn(answer);
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(Flux.fromStream(answer.chars().mapToObj(c -> String.valueOf((char) c))));
+    var traces = new ArrayList<RagQueryExecution>();
+
+    String sync = service.answerQuestion(List.of(1L), "问题");
+    String streamed = String.join("", service.answerQuestionStream(
+        List.of(1L), "问题", List.of(), traces::add).collectList().block());
+
+    assertThat(streamed).as(id).isEqualTo(sync);
+    assertThat(traces).singleElement().satisfies(trace -> {
+      assertThat(trace.outcome()).as(id).isEqualTo(expectedOutcome);
+      assertThat(trace.answer()).as(id).isEqualTo(streamed);
+    });
+    if ("NO_RESULT".equals(expectedOutcome)) {
+      assertThat(streamed).as(id).isEqualTo(answer).doesNotContain("参考片段");
+      verify(ragMetrics).recordRequest("sync", "reject");
+      verify(ragMetrics).recordRequest("stream", "reject");
+      verify(ragMetrics, times(2)).recordRefusal("model_refusal");
+      verify(ragMetrics, never()).recordRefusal("no_hit");
+    } else {
+      assertThat(streamed).as(id).startsWith(answer).contains("参考片段", "[S1]");
+      verify(ragMetrics).recordRequest("sync", "success");
+      verify(ragMetrics).recordRequest("stream", "success");
+      verify(ragMetrics, never()).recordRefusal(anyString());
+    }
+  }
+
+  static Stream<Arguments> expandedFindingServiceCases() throws Exception {
+    var values = new ArrayList<Arguments>();
+    for (String path : List.of("rag-eval/refusal-review-v2-findings.json",
+        "rag-eval/refusal-review-v3-findings.json")) {
+      var resource = new ClassPathResource(path);
+      try (var input = resource.getInputStream()) {
+        for (var testCase : new ObjectMapper().readTree(input).get("cases")) {
+          String id = testCase.path("id").asText();
+          String answer = testCase.path("answer").asText();
+          String outcome = testCase.path("expectedBusinessOutcome").asText();
+          for (int chunkSize : List.of(1, 17, Integer.MAX_VALUE)) {
+            values.add(Arguments.of(id, answer, chunkSize, outcome));
+          }
+        }
+      }
+    }
+    assertThat(values).hasSize(48);
+    return values.stream();
+  }
+
+  @ParameterizedTest(name = "{0} chunk={2} -> {3}")
+  @MethodSource("expandedFindingServiceCases")
+  @DisplayName("v2/v3 十六条复现在同步、逐字/17 字/整段流式下得到相同业务状态")
+  void expandedFindingsUseConsistentBusinessStatus(String id, String answer, int chunkSize,
+                                                   String expectedOutcome) throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).call().content())
+        .thenReturn(answer);
+    Flux<String> stream;
+    if (chunkSize == Integer.MAX_VALUE) {
+      stream = Flux.just(answer);
+    } else {
+      var chunks = new ArrayList<String>();
+      for (int i = 0; i < answer.length(); i += chunkSize) {
+        chunks.add(answer.substring(i, Math.min(i + chunkSize, answer.length())));
+      }
+      stream = Flux.fromIterable(chunks);
+    }
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(stream);
+    var traces = new ArrayList<RagQueryExecution>();
+
+    String sync = service.answerQuestion(List.of(1L), "问题");
+    String streamed = String.join("", service.answerQuestionStream(
+        List.of(1L), "问题", List.of(), traces::add).collectList().block());
+
+    assertThat(streamed).as(id).isEqualTo(sync);
+    assertThat(traces).singleElement().satisfies(trace -> {
+      assertThat(trace.outcome()).as(id).isEqualTo(expectedOutcome);
+      assertThat(trace.answer()).as(id).isEqualTo(streamed);
+    });
+    if ("NO_RESULT".equals(expectedOutcome)) {
+      assertThat(streamed).as(id).isEqualTo(answer).doesNotContain("参考片段");
+      verify(ragMetrics).recordRequest("sync", "reject");
+      verify(ragMetrics).recordRequest("stream", "reject");
+      verify(ragMetrics, times(2)).recordRefusal("model_refusal");
+      verify(ragMetrics, never()).recordRefusal("no_hit");
+    } else {
+      assertThat(streamed).as(id).startsWith(answer)
+          .containsOnlyOnce("参考片段（本次检索提供）").contains("[S1]");
+      verify(ragMetrics).recordRequest("sync", "success");
+      verify(ragMetrics).recordRequest("stream", "success");
+      verify(ragMetrics, never()).recordRefusal(anyString());
+    }
   }
 
   @ParameterizedTest

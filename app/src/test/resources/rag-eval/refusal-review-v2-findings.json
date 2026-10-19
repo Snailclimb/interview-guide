@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "rag-refusal-review-findings-v1",
+  "reviewDate": "2026-10-19",
+  "detectorVersionUnderReview": "full-answer-rules-v2",
+  "detectorSourcePath": "app/src/main/java/interview/guide/modules/knowledgebase/service/RagRefusalDetector.java",
+  "detectorSourceSha256": "8f8ca303efb1c7046498ef6d747fc7180b1b3f05fab632c4e8315edc7684b04d",
+  "verification": "使用 Java 25 直接执行当前编译后的生产 RagRefusalDetector.classify；未调用模型。",
+  "status": "10 条均复现与预期不符；待接入检测器与服务级自动回归，不能计入已通过的 618 项测试。",
+  "labelProvenance": "Codex 审查构造的开发回归预期，不是正式人工语义标签，不是盲测或线上错误率样本。questionForTestIntent 仅解释用例意图，原复现只将 answer 传入检测器。",
+  "cases": [
+    {
+      "id": "technical-attribution",
+      "findingId": "B4-01",
+      "questionForTestIntent": "该接口是否提供用户信息？",
+      "answer": "知识库说明该接口不提供用户信息。",
+      "answerSha256": "70394ed883ce5e62131126127f79941bf9a3c0397ed3e557efa3d8f422613956",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "MISSING_EVIDENCE",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "technical-scope",
+      "findingId": "B4-01",
+      "questionForTestIntent": "Redis 是否属于关系型数据库？",
+      "answer": "Redis 不属于关系型数据库的范畴。",
+      "answerSha256": "f61a426412d10aa396e8710311048636a67a89c633cdd4a94a0300658976ee57",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "SCOPE_LIMITATION",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "partial-hedge",
+      "findingId": "B4-02",
+      "questionForTestIntent": "该组件的线程执行方式和完整配置是什么？",
+      "answer": "信息不足。只支持单线程执行。",
+      "answerSha256": "269c674a471e83e612761f489456090692a40ba87abd97e915a17b3722a643fa",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "MISSING_EVIDENCE",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "partial-detail",
+      "findingId": "B4-02",
+      "questionForTestIntent": "该方案如何缓存热点数据，完整配置是什么？",
+      "answer": "无法回答完整配置。主要使用 Redis 缓存热点数据。",
+      "answerSha256": "852b1b87913ddaafaaa5f6d2e09d9c3c4c089aa60058d6851a3b824ff6b06276",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "DIRECT_REFUSAL",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "refusal-guidance",
+      "findingId": "B4-03",
+      "questionForTestIntent": "当前资料能否回答这个问题？",
+      "answer": "知识库未包含相关信息。这个问题需要查阅官方文档。",
+      "answerSha256": "020824641149bb2a3fc041c7107da1a5175d0994fab32e8ad431b14c28495b72",
+      "observedDecision": "ANSWER_OR_PARTIAL",
+      "observedReasonCode": "MIXED_ANSWER",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "refusal-version",
+      "findingId": "B4-03",
+      "questionForTestIntent": "该组件的版本号是多少？",
+      "answer": "知识库未包含相关信息。该问题涉及的版本号无法确定。",
+      "answerSha256": "4b307c3a1e558a0744e06c62f7f7326103b1a32b85a349bb0aa900ee6fe597d7",
+      "observedDecision": "ANSWER_OR_PARTIAL",
+      "observedReasonCode": "MIXED_ANSWER",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "quoted-answer",
+      "findingId": "B4-04",
+      "questionForTestIntent": "Redis 的默认端口是多少？",
+      "answer": "信息不足。文档说明：“Redis 默认端口是 6379”。",
+      "answerSha256": "9de037f943bd7b25f32d92a1ccea904947d5dc31596441ff51d9eb5794ccf9ab",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "MISSING_EVIDENCE",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "heading-answer",
+      "findingId": "B4-04",
+      "questionForTestIntent": "Redis 的默认端口是多少？",
+      "answer": "信息不足。\n## Redis 默认端口为 6379",
+      "answerSha256": "2347ede5a31688146beba4daf19bd80f6a418f168f0a76d10c3e8387cf13b184",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "MISSING_EVIDENCE",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "direct-refusal",
+      "findingId": "B4-05",
+      "questionForTestIntent": "能否根据现有资料给出该问题的准确答案？",
+      "answer": "我无法根据现有资料给出准确答案。建议补充相关文档。",
+      "answerSha256": "04edef33be4a156f09fa8c56bccd23072be8b9cfe770a5bbc0d60eea502f0545",
+      "observedDecision": "UNKNOWN",
+      "observedReasonCode": "GUIDANCE_ONLY",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "insufficient-refusal",
+      "findingId": "B4-05",
+      "questionForTestIntent": "现有资料是否足够回答这个问题？",
+      "answer": "目前资料不足以回答这个问题。",
+      "answerSha256": "4c441b41361b3e1a34ee20361af3a9cc51e755ae7b73c106ca8c5c010f7dc9ed",
+      "observedDecision": "UNKNOWN",
+      "observedReasonCode": "UNCERTAIN",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    }
+  ]
+}

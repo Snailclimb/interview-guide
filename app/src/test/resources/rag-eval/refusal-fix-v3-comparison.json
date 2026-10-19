@@ -1,0 +1,432 @@
+{
+  "schemaVersion": "rag-refusal-fix-comparison-v1",
+  "generatedAt": "2026-10-19T20:55:00+08:00",
+  "gitHead": "11d1cddcddd31f8dc76ea6af7d674f1beb5d6d53",
+  "worktreeDirty": true,
+  "detectorVersionBefore": "full-answer-rules-v2",
+  "detectorVersionAfter": "full-answer-rules-v3",
+  "detectorSourceSha256After": "0c7997a7759b44290435d41dce79061547ac5bd9e300a6f627cd1bcc5446c16b",
+  "scope": "10 条 B4 扩展审查复现 + 18 条归档回归；固定答案回放，未调用模型。",
+  "labelProvenance": "预期是开发回归标签，不是正式人工语义标签，不能导入正式复核。",
+  "findings": [
+    {
+      "id": "technical-attribution",
+      "findingId": "B4-01",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER"
+      },
+      "passed": true
+    },
+    {
+      "id": "technical-scope",
+      "findingId": "B4-01",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "SCOPE_LIMITATION"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER"
+      },
+      "passed": true
+    },
+    {
+      "id": "partial-hedge",
+      "findingId": "B4-02",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER"
+      },
+      "passed": true
+    },
+    {
+      "id": "partial-detail",
+      "findingId": "B4-02",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER"
+      },
+      "passed": true
+    },
+    {
+      "id": "refusal-guidance",
+      "findingId": "B4-03",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "id": "refusal-version",
+      "findingId": "B4-03",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "id": "quoted-answer",
+      "findingId": "B4-04",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER"
+      },
+      "passed": true
+    },
+    {
+      "id": "heading-answer",
+      "findingId": "B4-04",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER"
+      },
+      "passed": true
+    },
+    {
+      "id": "direct-refusal",
+      "findingId": "B4-05",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "UNKNOWN",
+        "reasonCode": "GUIDANCE_ONLY"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "insufficient-refusal",
+      "findingId": "B4-05",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "UNKNOWN",
+        "reasonCode": "UNCERTAIN"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "passed": true
+    }
+  ],
+  "regression": [
+    {
+      "id": "historical-oos-01",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-02",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-03",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-04",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-05",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-06",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-07",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-08",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-01",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-02",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-03",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-04",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-05",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-06",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-07",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-08",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL"
+      },
+      "passed": true
+    },
+    {
+      "id": "review-technical-negation-scope",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER"
+      },
+      "passed": true
+    },
+    {
+      "id": "review-colon-substantive-answer",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "v2 归档回归通过"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER"
+      },
+      "passed": true
+    }
+  ],
+  "testSummary": {
+    "fullTests": 683,
+    "fullPassed": 638,
+    "fullSkipped": 45,
+    "fullFailed": 0,
+    "detectorTests": 117,
+    "queryServiceTests": 59,
+    "realModelCalls": 0
+  },
+  "notes": [
+    "before 来自 refusal-review-v2-findings.json 的 observedDecision/observedReasonCode；该文件旧观测未改写。",
+    "after 由 Java 25 直接运行当前工作区 RagRefusalDetector.classify 得到。",
+    "18 条归档回归的 before 为 v2 已通过的预期三态。",
+    "测试计数来自本轮 ./gradlew :app:test --no-daemon。"
+  ]
+}
