@@ -79,6 +79,13 @@ public final class RagQualityGate {
     boolean selected = RagHumanReview.hash(expected.snapshot()).equals(RagHumanReview.hash(report.get("selection")));
     checks.put("selectionBinding", check(selected ? "PASS" : "INCOMPLETE", "独立读取 dataset/manifest，不能只信报告自报的样本数"));
 
+    if (Boolean.TRUE.equals(report.get("candidateAuditRequired"))) {
+      List<String> auditMissing = rows.stream().filter(row -> !candidateAuditComplete(report, row))
+          .map(row -> (String) row.get("id")).toList();
+      checks.put("candidateAudit", check(!rows.isEmpty() && auditMissing.isEmpty() ? "PASS" : "INCOMPLETE",
+          Map.of("incompleteSamples", auditMissing, "scope", "全量余弦参考排名，非 HNSW 实际候选轨迹")));
+    }
+
     long unconfirmed = rows.stream().filter(r -> !r.containsKey("assessment") || !RagEvalDataset.confirmed(r)).count();
     checks.put("datasetReview", check(unconfirmed == 0 ? "PASS" : "INCOMPLETE", Map.of("unconfirmed", unconfirmed)));
     var semantic = RagEvalMetrics.semanticRejectionMetrics(rows);
@@ -164,6 +171,26 @@ public final class RagQualityGate {
     result.put("qualityStatus", anyFail ? "FAIL" : incomplete ? "INCOMPLETE" : "PASS");
     result.put("checks", checks);
     return result;
+  }
+
+  private static boolean candidateAuditComplete(Map<String, Object> report, Map<String, Object> row) {
+    if (!(report.get("retrievalCorpus") instanceof Map<?, ?> corpus)
+        || !(corpus.get(row.get("fixture")) instanceof List<?> chunks) || chunks.isEmpty()
+        || !(row.get("candidateAudit") instanceof Map<?, ?> audit)
+        || !"COMPLETE".equals(audit.get("status"))
+        || !(audit.get("attempts") instanceof List<?> attempts) || attempts.isEmpty()
+        || !(row.get("attemptedQueries") instanceof List<?> queries) || attempts.size() != queries.size()) {
+      return false;
+    }
+    for (int i = 0; i < attempts.size(); i++) {
+      if (!(attempts.get(i) instanceof Map<?, ?> attempt)
+          || !Objects.equals(attempt.get("query"), queries.get(i))
+          || !(attempt.get("candidateCount") instanceof Number count) || count.intValue() != chunks.size()
+          || !(attempt.get("candidates") instanceof List<?> candidates) || candidates.size() != chunks.size()) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private static boolean independent(RagEvalSelection selection, Map<String, Object> report) {

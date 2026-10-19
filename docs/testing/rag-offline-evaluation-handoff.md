@@ -1,6 +1,6 @@
 # RAG 离线评测后续实施方案与交接记录
 
-日期：2026-10-20。当前拒答规则为 `full-answer-rules-v4`。v2 的五类问题与 v3 后续三类回退均已纳入修复和回归；旧 18 条、B4 的 10 条、v3 审查的 6 条固定答案回放通过，另有成对用例与服务验证。最新实施记录见 B7；v1/v2/v3 的原始观测保持原样。C 的配置修复与本地取证已完成（见 C1）；D 的工具与数据 v2 草案已完成（见 D1），18 条语义、10 条质量和 40 条数据预期全部保留 PENDING；E 的筛选、比较、分级门禁已实现（见 E4），新 20 题仅为 AI 候选；独立 holdout、真实召回无净回退、F 和正式人工复核仍未完成。
+日期：2026-10-20。当前拒答规则为 `full-answer-rules-v4`。v2 的五类问题与 v3 后续三类回退均已纳入修复和回归；旧 18 条、B4 的 10 条、v3 审查的 6 条固定答案回放通过，另有成对用例与服务验证。最新实施记录见 B7；v1/v2/v3 的原始观测保持原样。C 的配置修复与本地取证已完成（见 C1）；D 的工具与数据 v2 草案已完成（见 D1），18 条语义、10 条质量和 40 条数据预期全部保留 PENDING；E 的筛选、比较、分级门禁已实现（见 E4），新 20 题仅为 AI 候选；F 的运行准备与取证工具已完成（见 F1）；独立 holdout、真实召回无净回退、F 真实运行和正式人工复核仍未完成。
 
 ## 实施状态
 
@@ -12,7 +12,7 @@
 | C 检索回退归因 | 配置修复与本地取证完成，真实召回待 F 验证 | 真实 YAML 绑定已修复；656 条历史召回哈希重建、六组逐题归因及单变量分块对照完成。未宣称新策略真实质量无回退。 |
 | D 正式复核与数据版本 | 工具与数据 v2 草案完成，人工验收未完成 | 18 条语义、10 条忠实度/要点、40 条数据预期待人工确认；分阶段导出、绑定导入、覆盖统计与回归已实现。 |
 | E split/比较/门禁 | 工具与候选草案完成，独立性及发布验收未完成 | 家族隔离、显式筛选、可比性检查、JUnit 取证与分级门禁已实现；新 20 题仍 AI_DRAFT/PENDING。 |
-| F 真实重跑与交付 | 未执行 | 本轮没有调用真实模型，不能替代新答案验证。 |
+| F 真实重跑与交付 | 执行准备工具完成，真实运行未执行 | 预检查、隔离锁、显式参数、分块对照与候选取证已实现；见 F1，不能替代新答案验证。 |
 
 ## 1. 接手目标与当前事实
 
@@ -390,6 +390,7 @@ REDIS_HOST=127.0.0.1 REDIS_PORT=16379 REDIS_DATABASE=1 \
 APP_AI_RAG_REWRITE_ENABLED=false APP_AI_RAG_MERGE_ORIGINAL_QUERY=false \
 APP_AI_RAG_VECTORIZATION_CHUNK_SIZE=800 RAG_EVAL_RUN_TAG=v4 \
 RAG_EVAL_DATASET=v2 RAG_EVAL_SPLIT=dev RAG_EVAL_GENERATION=all \
+RAG_EVAL_MODEL_OPTIONS_FILE=rag-eval/execution-f/model-options-example.json \
 ./gradlew :app:ragEvaluation --no-daemon
 ```
 
@@ -397,10 +398,23 @@ RAG_EVAL_DATASET=v2 RAG_EVAL_SPLIT=dev RAG_EVAL_GENERATION=all \
 
 交付物必须包含：代码和回归测试、新规则/数据版本、逐条拒答对比、部分回答说明、检索归因表、原始报告与复核出处、可比性检查、门禁结果、已知未完成项。更新仓库 README 和外部中文笔记，历史数字仍保留历史标识。不要把 AI 辅助复核写成人工验收。
 
+### F1. 执行准备工具实施（2026-10-20）
+
+阶段 E 已提交为 `d2c0379`。本轮继续完成 F 的执行准备与证据采集，未启动真实评测。详细命令见 [execution-f/README.md](../../app/src/test/resources/rag-eval/execution-f/README.md)。
+
+1. `ragEvalPreflight` 仅核对显式环境、隔离目标、数据/split、PENDING 覆盖和模型请求参数；不加载 `.env`，不连接服务。配置失败也保存报告，服务状态保持 NOT_CHECKED。
+2. `RagEvalIsolation` 在任何 DROP 前取得 PostgreSQL 管理库会话锁，持锁重建和清理；失败不使用新无锁连接删除。必须明确本机非默认端口、非零 Redis DB，源库只读且与评测库分离。端口合法不能证明服务归属，真实锁争用尚未实测。
+3. `RagEvalModelOptions` 仅包装 RAG 实际取得的 Plain ChatClient。显式 temperature/topP/maxTokens/seed 进入同步和流式请求；参数文件可选，缺省仍为 UNPINNED。供应商是否支持并遵循 seed 尚待验证，不能把请求值写成复现保证。
+4. `RagEvalSplitter` 提供测试范围内的 production/legacy-backslash 对照，保持 Top K、阈值和其他分块参数。Spring 二次绑定后有效分隔符与策略标识均有测试，生产解析器不回退。
+5. `RagCandidateAudit` 捕获 PgVectorStore 同次查询向量，以实际全部 chunk 计算余弦参考排名；记录向量、正文哈希、证据锚点、阈值/Top K 边界及最终上下文成员，无额外 Embedding 请求。这不是 HNSW 实际候选轨迹，近似索引、多路融合及并列边界不得直接当成拒召原因。
+6. 新报告显式要求候选取证，缺少逐题材料时门禁为 INCOMPLETE；不会把成功业务终态改成 ERROR，诊断计算耗时单列，不混入业务耗时。
+
+本地验证：RAG 定向 155 项通过；`./gradlew :app:test --no-daemon` 全量 854 项，809 通过、45 项原有跳过、0 失败/错误。固定拒答回归重新取证为 PASS（检测器 146 项、查询服务 105 项，共 251 项，sourceStable=true；证据在 build/reports/rag-regression，绑定当前未提交源码哈希）。另外实跑预检查 CLI：合法配置为 configurationValid=true、40 条未确认预期、40 条请求生成、paidCalls=0、databaseMutations=0；默认 PostgreSQL 5432 被拒绝，失败前已保存 JSON，服务仍 NOT_CHECKED。测试使用 mock JDBC/Embedding，人工标签仍保持 PENDING；真实服务、模型参数支持、固定条件新答案与检索对照仍未执行。接手时先完成必要人工确认和独立 holdout，再按预算执行新运行与复核。历史基线、v3 run、C/D 归档和 v1/v2 数据未改写。
+
 ## 10. 建议提交顺序与接手提示词
 
 按 A（口径/执行准备）、B（判定与回归）、C（检索归因及证据支持的修复）、D/E（复核/数据/门禁）、F（结果归档）分批提交。每批说明问题、结果、验证与残留风险。不要把生产判定与分块参数修改揉成无法归因的一次实验。
 
 可以把下面这段发给接手模型：
 
-> 请先阅读 AGENTS.md 和 docs/testing/rag-offline-evaluation-handoff.md，当前实现与验收记录见 B7/C1/D1/E4。A2、旧 18 条、B4 的 10 条和后续 6 条回退已由 full-answer-rules-v4 验证，另有成对测试和同步/流式契约；不要改写历史观测，对比见 app/src/test/resources/rag-eval/refusal-fix-v4-comparison.json。C 已完成配置修复与本地取证，详见 retrieval-c；D 的工具与数据草案已经完成，人工标签仍为 PENDING，E 的工程工具与 AI 候选已完成，独立最终 holdout 仍须另行维护；下一步安排人工复核，并按 E4 排除未固定参数后推进 F；真实模型评测需按 F 的独立环境与运行范围执行，并补新旧分隔符的受控检索对照。D 的人工验收、E 的独立性与发布门禁验收、F 及真实召回无净回退仍未完成，不用固定答案回放替代真实新答案，不将工程测试通过描述为发布质量验收通过。
+> 请先阅读 AGENTS.md 和 docs/testing/rag-offline-evaluation-handoff.md，当前实现与验收记录见 B7/C1/D1/E4/F1。A2、旧 18 条、B4 的 10 条和后续 6 条回退已由 full-answer-rules-v4 验证，另有成对测试和同步/流式契约；不要改写历史观测，对比见 app/src/test/resources/rag-eval/refusal-fix-v4-comparison.json。C 已完成配置修复与本地取证，详见 retrieval-c；D 的工具与数据草案已经完成，人工标签仍为 PENDING，E 的工程工具与 AI 候选已完成，独立最终 holdout 仍须另行维护；下一步安排人工复核，按 F1 的预检查核对隔离环境与模型参数支持后推进真实 F；真实模型评测需按 F 的独立环境与运行范围执行，并补新旧分隔符的受控检索对照。D 的人工验收、E 的独立性与发布门禁验收、F 及真实召回无净回退仍未完成，不用固定答案回放替代真实新答案，不将工程测试通过描述为发布质量验收通过。

@@ -1,0 +1,6 @@
+{
+  "temperature": 0.0,
+  "topP": 1.0,
+  "maxTokens": 1024,
+  "seed": 42
+}

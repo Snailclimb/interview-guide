@@ -4,26 +4,27 @@
 
 ## 运行方式
 
-前置条件：本机 Docker（PostgreSQL + pgvector、Redis）、`.env` 中已配置可用的 Embedding/Chat Provider。
+前置条件：本机独立 PostgreSQL + pgvector、Redis 实例、源库中可用的 Embedding/Chat Provider 及本地 `.env`。当前启动守卫要求明确的非默认端口和 Redis DB；先按 [阶段 F 执行说明](execution-f/README.md) 做无网络预检查并核对服务归属。
 
 ```bash
-# 基线（Chunk 800 + 关闭改写，rag-eval Profile 固定）
-RUN_RAG_EVAL=true ./gradlew :app:ragEvaluation --no-daemon
-
-# 对照（开启改写，独立 run）
-RUN_RAG_EVAL=true APP_AI_RAG_REWRITE_ENABLED=true ./gradlew :app:ragEvaluation --no-daemon
+# 单次开发基线：Chunk 800、关闭改写；使用独立实例，不是最终盲测。
+RUN_RAG_EVAL=true POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=15432 POSTGRES_DB=interview_guide \
+REDIS_HOST=127.0.0.1 REDIS_PORT=16379 REDIS_DATABASE=1 \
+RAG_EVAL_MODEL_OPTIONS_FILE=rag-eval/execution-f/model-options-example.json \
+./gradlew :app:ragEvaluation --no-daemon
 ```
 
-- `RUN_RAG_EVAL`：双保险开关之一（另一层是 `rag-eval` 标签，普通 `:app:test` 不会运行本测评）。
-- 命令行显式设置的环境变量优先于 `.env`，便于独立切换改写、融合和分块配置。
-- Redis 隔离：`rag-eval` Profile 默认使用 database 1（可用 `REDIS_DATABASE` 覆盖），显式设为 0 会被测评启动守卫拒绝；task 会自动加载根目录 `.env`（含 `APP_AI_CONFIG_ENCRYPTION_KEY` 等）。
-- 普通测试命令 `./gradlew :app:test` 通过 `excludeTags 'rag-eval'` 排除本测评，不产生付费调用。
+- `RUN_RAG_EVAL` 与 `rag-eval` 标签构成双保险，普通 `:app:test` 排除真实评测，不产生付费调用。
+- 真实 task 加载根目录 `.env`，命令行显式环境变量优先；预检查 task 不加载 `.env`。
+- 示例模型选项仅表示请求值，尚未验证供应商接受和遵循；不提供文件时未知参数仍记 UNPINNED，比较只能为描述性。
+- 开启改写、改变分块等对照必须使用新 runId，按 E 的流程预先声明差异。完整生成、仅检索与 split 选择见阶段 E/F 说明。
 
 ## 环境隔离
 
-- 每次运行使用独立的 PostgreSQL 逻辑库 `interview_guide_rag_eval`：启动前 drop & create（含 Flyway 迁移），结束后 drop，不触碰开发库。
-- 测评知识库为库内两条临时 `knowledge_bases` 记录，随库销毁。
-- Redis 使用独立 database index，Stream 消息与开发环境互不可见。
+- PostgreSQL/Redis 仅允许本机，拒绝默认 5432/6379 和 Redis DB 0，必须显式设置隔离参数；仍需人工确认端口属于独立实例。
+- 每次运行取得管理库会话锁后重建 `interview_guide_rag_eval`，清理完成才释放锁；未取得锁不执行 DDL，失去连接不会另开无锁连接删库。
+- 源库只读复制 Provider 配置，测评知识库、向量随评测库销毁。异常退出可能留下库，需要核对清理结果。
+- Redis 使用独立实例及 DB index，避免消费其他项目或开发环境 Stream 消息。
 
 ## 数据 Schema（dataset-v1.jsonl，40 条）
 
@@ -36,7 +37,7 @@ RUN_RAG_EVAL=true APP_AI_RAG_REWRITE_ENABLED=true ./gradlew :app:ragEvaluation -
 | `expectedEvidence` | 证据锚点 `[{id, text}]`；片段含任一锚点即命中，多锚点用于覆盖率 |
 | `shouldReject` | 知识库外问题标记（oos- 类全部为 true） |
 | `tags` | 题型分组统计键 |
-| `split` | `dev`（30）/ `holdout`（10）；当前入口每轮全跑并分组汇总，尚未隔离调参与终评 |
+| `split` | v1 历史字段：`dev`（30）/ `holdout`（10）；当前由 E 的 manifest 将旧 40 条统一列为已暴露 dev，运行时显式选择 split |
 | `evaluateGeneration` | 是否执行端到端生成（固定 10 条 dev 站内样本 + 全部 8 条 oos） |
 
 题型分布：12 直接事实 / 8 同义改写 / 6 多轮上下文 / 6 跨段 / 8 知识库外；dev 30 条 / holdout 10 条。默认生产分块配置下，每篇 fixture 的 Chunk 数大于最大 Top K（20），跨段样本锚点经 `RagEvalCorpusTest` 校验确实落在不同 Chunk。块数约束用于避免候选集过小；Kafka、RabbitMQ 等同领域干扰内容另有断言，用于误召回与拒答场景。
@@ -57,7 +58,7 @@ RUN_RAG_EVAL=true APP_AI_RAG_REWRITE_ENABLED=true ./gradlew :app:ragEvaluation -
 
 统计范围：计划检索质量样本为 32 条知识库内题，计划生成样本为 18 条（10 条 dev 站内题 + 8 条 oos）。只有该模式的成功终态才计入有效样本：生成允许 `ANSWERED/NO_RESULT`，纯检索允许 `RETRIEVED/NO_RESULT`。`ERROR`、`HARNESS_ERROR`、`CANCEL/CANCELLED`、未知或缺失终态均被排除并单独计数。缺少生成轨迹不再伪造为 `NO_RESULT`，而是 `HARNESS_ERROR`。任何执行失败都会在报告保存后使 `ragEvaluation` 失败，避免只评成功请求造成幸存者偏差。
 
-`executionSuccessRate`、`executionFailureCount` 和各错误计数单列执行覆盖情况；改写/检索耗时统计成功样本，生成/端到端耗时统计成功生成样本，失败总耗时单独输出 `failedExecution*`。各阶段分位数不能直接相加。这个检查只保证执行完整性，尚未设置 Hit@K 等质量放行阈值。
+`executionSuccessRate`、`executionFailureCount` 和各错误计数单列执行覆盖情况；改写/检索耗时统计成功样本，生成/端到端耗时统计成功生成样本，失败总耗时单独输出 `failedExecution*`。各阶段分位数不能直接相加。`ragEvaluation` 的此项检查只保证执行完整性；质量放行另由阶段 E 的 `ragQualityGate` 执行，包含同条件检索无回退、人工覆盖与独立 holdout 等要求。
 
 两个拒答矩阵都输出 `requestedSamples`（计划生成）、`eligibleSamples`（成功生成）、`excludedExecutionSamples`、`samples`（实际评分）、`coverage`（评分/成功生成）、`overallCoverage`（评分/计划生成）。语义矩阵另有 `pendingSamples`、`unsureSamples`、`invalidReviewSamples` 和 `businessMismatchSampleIds`。无样本或指标分母为零时输出 `null`，不伪造通过率或零分；例如没有正类时 Recall 未定义。
 
@@ -239,3 +240,10 @@ Codex 阅读完整答案并核对相关实际上下文后，判断 7 条明确�
 `ragRegressionEvidence` 强制重跑生产拒答及服务测试，绑定前后源码哈希与 JUnit XML；`ragQualityGate` 分开 executionPassed 和质量 PASS/FAIL/INCOMPLETE。PENDING/UNSURE/缺失证据不能通过；release 先保存门禁报告再失败退出。真实模型开关仍有双保险，本轮没有付费调用。
 
 验证：RAG 定向测试 **121 项全部通过**；`./gradlew :app:test --no-daemon` 全量 **820 项，775 通过、45 项原有跳过、0 失败/错误**，用时约 1 分 58 秒。D 的正式人工复核、新 holdout 独立性、F 的真实新答案及受控检索实验仍未完成，不能宣称发布质量验收通过。
+
+
+## 阶段 F 工具实施（2026-10-20）
+
+**运行准备与取证工具完成，真实重跑未执行**。新增无网络预检查、评测库持锁生命周期、测试范围内的显式模型参数、旧反斜杠分块对照、同次查询向量的全量余弦参考排名；操作、证据字段与限制见 [执行说明](execution-f/README.md)。候选取证缺失在门禁中为 INCOMPLETE，业务执行状态独立保留。
+
+本轮仅执行本地工程验证，不连接真实数据库或模型。Spring 绑定验证覆盖二次绑定后的策略标识，模型参数验证覆盖同步/流式，实际 PgVectorStore 配合 mock SQL/Embedding 验证无额外向量请求。RAG 定向 155 项通过；全量 854 项，809 通过、45 项原有跳过、0 失败/错误，详见交接方案 F1。真实 PostgreSQL 并发锁、Provider 参数支持、8 条 OOS 新答案、检索对照和人工复核仍待完成，不能表述为发布质量验收通过。

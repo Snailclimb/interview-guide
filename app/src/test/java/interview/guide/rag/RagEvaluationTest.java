@@ -1,6 +1,7 @@
 package interview.guide.rag;
 
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
+import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.modules.knowledgebase.model.VectorStatus;
 import interview.guide.modules.knowledgebase.repository.KnowledgeBaseRepository;
 import interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService;
@@ -11,6 +12,7 @@ import interview.guide.modules.knowledgebase.service.RagQueryExecution;
 import interview.guide.modules.knowledgebase.service.RagRefusalDetector;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -18,8 +20,17 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -42,6 +53,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.fail;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 
 /**
  * RAG 测评（P1-01）。
@@ -52,6 +65,7 @@ import static org.assertj.core.api.Assertions.fail;
  * <p>双保险：rag-eval 标签（普通 :app:test 排除）+ RUN_RAG_EVAL 环境变量。
  * 环境使用独立可销毁的 PostgreSQL 逻辑库 interview_guide_rag_eval，不触碰开发库。
  */
+@Import(RagEvaluationTest.ExperimentConfiguration.class)
 @Tag("rag-eval")
 @EnabledIfEnvironmentVariable(named = "RUN_RAG_EVAL", matches = "true")
 @ActiveProfiles("rag-eval")
@@ -68,11 +82,43 @@ class RagEvaluationTest {
 
   private static String evalDbUrl;
   private static String sourceDbUrl;
-  private static boolean dbCreated;
+  private static RagEvalIsolation isolation;
+  private static RagEvalIsolation.Target target;
+  private static RagEvalModelOptions modelOptions;
   private static RagEvalSelection selection;
   private static Map<String, Object> provenance;
   private static Map<String, Object> experiment = Map.of();
   private static String startedAt;
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class ExperimentConfiguration {
+    @Bean
+    @Primary
+    KnowledgeBaseVectorProperties evaluationVectorProperties(
+        @Qualifier("knowledgeBaseVectorProperties") KnowledgeBaseVectorProperties base, Environment environment) {
+      return RagEvalSplitter.configure(base, environment.getProperty("RAG_EVAL_SPLITTER", "production"));
+    }
+  }
+
+  @MockitoSpyBean(name = "embeddingModel")
+  private EmbeddingModel embeddingModel;
+  @MockitoSpyBean
+  private LlmProviderRegistry providerRegistry;
+  private final RagCandidateAudit candidateAudit = new RagCandidateAudit();
+  private final Map<String, List<RagCandidateAudit.Chunk>> retrievalCorpus = new LinkedHashMap<>();
+
+  @BeforeEach
+  void installEvaluationInstrumentation() {
+    doAnswer(invocation -> {
+      float[] vector = (float[]) invocation.callRealMethod();
+      candidateAudit.capture(invocation.getArgument(0), vector);
+      return vector;
+    }).when(embeddingModel).embed(anyString());
+    if (modelOptions != null) {
+      doAnswer(invocation -> modelOptions.apply((ChatClient) invocation.callRealMethod()))
+          .when(providerRegistry).getPlainChatClient();
+    }
+  }
 
   @Autowired
   private KnowledgeBaseRepository knowledgeBaseRepository;
@@ -111,41 +157,38 @@ class RagEvaluationTest {
         throw new IllegalArgumentException("实验声明必须在运行前创建，包含 changes 与正确 schemaVersion");
       }
     }
-    // rag-eval Profile 已把 Redis database 固定为 1（可用 REDIS_DATABASE 覆盖），
-    // 这里兜底拒绝显式指定 database 0 的运行，防止消费开发环境 Stream 消息
-    String redisDatabase = System.getenv("REDIS_DATABASE");
-    if ("0".equals(redisDatabase)) {
-      fail("REDIS_DATABASE=0 会连接开发环境 Redis，测评运行拒绝启动");
-    }
-    String host = env("POSTGRES_HOST", "localhost");
-    String port = env("POSTGRES_PORT", "5432");
-    String user = env("POSTGRES_USER", "postgres");
-    String password = env("POSTGRES_PASSWORD", "123456");
-    evalDbUrl = "jdbc:postgresql://" + host + ":" + port + "/" + EVAL_DB;
-    sourceDbUrl = "jdbc:postgresql://" + host + ":" + port + "/" + env("POSTGRES_DB", "interview_guide");
-    try (Connection conn = DriverManager.getConnection(
-        "jdbc:postgresql://" + host + ":" + port + "/postgres", user, password);
-        Statement stmt = conn.createStatement()) {
-      stmt.execute("DROP DATABASE IF EXISTS " + EVAL_DB);
-      stmt.execute("CREATE DATABASE " + EVAL_DB);
-      dbCreated = true;
+    target = RagEvalIsolation.target(System.getenv());
+    RagEvalSplitter.validate(System.getenv().getOrDefault("RAG_EVAL_SPLITTER", "production"));
+    String optionsFile = System.getenv("RAG_EVAL_MODEL_OPTIONS_FILE");
+    modelOptions = optionsFile == null ? null : RagEvalModelOptions.from(RagEvalComparison.read(optionsFile));
+    evalDbUrl = target.databaseUrl(EVAL_DB);
+    sourceDbUrl = target.databaseUrl(target.sourceDatabase());
+    try {
+      isolation = RagEvalIsolation.open(target, env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"));
+      isolation.recreate();
     } catch (Exception e) {
-      fail("RAG 测评前置失败：无法重建独立测评数据库 " + EVAL_DB + "：" + e.getMessage());
+      if (isolation != null) {
+        try {
+          isolation.close();
+        } catch (Exception cleanup) {
+          e.addSuppressed(cleanup);
+        } finally {
+          isolation = null;
+        }
+      }
+      RagEvalReportWriter.writeHarnessError(Path.of(REPORT_DIR), RUN_ID, "ISOLATION", e.getClass().getSimpleName());
+      fail("RAG 独立环境初始化失败；未持锁时不会重建评测库", e);
     }
   }
 
   @AfterAll
-  static void dropDatabase() {
-    if (!dbCreated) {
-      return;
-    }
-    try (Connection conn = DriverManager.getConnection(
-        "jdbc:postgresql://" + env("POSTGRES_HOST", "localhost") + ":" + env("POSTGRES_PORT", "5432") + "/postgres",
-        env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"));
-        Statement stmt = conn.createStatement()) {
-      stmt.execute("DROP DATABASE IF EXISTS " + EVAL_DB + " WITH (FORCE)");
-    } catch (Exception ignored) {
-      // 清理失败不影响已生成的报告；下次运行会先 DROP 再 CREATE
+  static void dropDatabase() throws Exception {
+    if (isolation != null) {
+      try {
+        isolation.close();
+      } finally {
+        isolation = null;
+      }
     }
   }
 
@@ -170,6 +213,8 @@ class RagEvaluationTest {
     Map<String, String> fixtureContents = stage("FIXTURE_LOAD", () -> loadFixtures(samples));
     stageRun("PROVIDER_SETUP", this::seedProvidersFromSourceDatabase);
     Map<String, Integer> chunkCounts = stage("VECTORIZATION", () -> vectorizeFixtures(fixtureContents));
+
+    stageRun("CANDIDATE_CORPUS", this::loadRetrievalCorpus);
 
     List<Map<String, Object>> sampleResults = new ArrayList<>();
     List<Map<String, Object>> badCases = new ArrayList<>();
@@ -240,6 +285,8 @@ class RagEvaluationTest {
     }
     clearQualityFields(result);
     long totalStart = System.nanoTime();
+    RagQueryExecution observed = null;
+    candidateAudit.begin();
     try {
       Long kbId = fixtureKbIds.get(sample.fixture());
       if (kbId == null) {
@@ -261,6 +308,7 @@ class RagEvaluationTest {
         execution = queryService.retrieveOnly(List.of(kbId), sample.question(), history);
       }
 
+      observed = execution;
       result.put("outcome", execution.outcome());
       result.put("rewrittenQuestion", execution.rewrittenQuestion());
       result.put("attemptedQueries", execution.attemptedQueries());
@@ -335,6 +383,21 @@ class RagEvaluationTest {
       badCases.add(badCase(sample, "HARNESS_ERROR",
           e.getClass().getSimpleName() + ": " + e.getMessage(), result));
       return result;
+    } finally {
+      List<RagCandidateAudit.Query> captured = candidateAudit.end();
+      long auditStart = System.nanoTime();
+      try {
+        if (observed == null) {
+          result.put("candidateAudit", Map.of("status", "INCOMPLETE", "reason", "未取得生产执行轨迹"));
+        } else {
+          result.put("candidateAudit", RagCandidateAudit.analyze(retrievalCorpus.get(sample.fixture()), captured,
+              observed, sample.expectedEvidence()));
+        }
+      } catch (RuntimeException e) {
+        // 诊断失败不篡改已经观测到的业务终态；单独阻止证据完整性验收。
+        result.put("candidateAudit", Map.of("status", "INCOMPLETE", "reason", e.getClass().getSimpleName()));
+      }
+      result.put("candidateAuditMs", (System.nanoTime() - auditStart) / 1_000_000);
     }
   }
 
@@ -433,6 +496,11 @@ class RagEvaluationTest {
     report.put("startedAt", startedAt);
     report.put("runKind", "END_TO_END");
     report.put("selection", selection.snapshot());
+    report.put("candidateAuditRequired", true);
+    report.put("candidateAuditStatus", sampleResults.stream().allMatch(r -> r.get("candidateAudit") instanceof Map<?, ?> audit
+        && "COMPLETE".equals(audit.get("status"))) ? "COMPLETE" : "INCOMPLETE");
+    report.put("retrievalCorpus", retrievalCorpus);
+    report.put("isolation", target.snapshot());
     if (!experiment.isEmpty()) {
       report.put("experimentSha256", RagHumanReview.hash(experiment));
     }
@@ -483,6 +551,11 @@ class RagEvaluationTest {
     models.put("maxTokens", "UNPINNED_PROVIDER_DEFAULT");
     models.put("topP", "UNPINNED_PROVIDER_DEFAULT");
     models.put("seed", "UNPINNED_PROVIDER_DEFAULT");
+    if (modelOptions != null) {
+      models.putAll(modelOptions.snapshot());
+      models.put("parameterSource", "EVAL_CHAT_CLIENT_OVERRIDE");
+      models.put("supportVerification", "REQUESTED; successful calls do not prove provider honors seed");
+    }
     env.put("modelParameters", models);
     chunkCounts.forEach((fixture, count) -> env.put("chunkCount:" + fixture, count));
     return env;
@@ -604,6 +677,44 @@ class RagEvaluationTest {
     return chunkCounts;
   }
 
+  private void loadRetrievalCorpus() throws Exception {
+    Map<Long, Integer> expectedCounts = new HashMap<>();
+    knowledgeBaseRepository.findAllById(fixtureKbIds.values())
+        .forEach(kb -> expectedCounts.put(kb.getId(), kb.getChunkCount()));
+    List<Long> ids = List.copyOf(fixtureKbIds.values());
+    Map<Long, List<RagCandidateAudit.Chunk>> byKb = new HashMap<>();
+    String placeholders = String.join(",", ids.stream().map(id -> "?").toList());
+    try (Connection connection = DriverManager.getConnection(evalDbUrl,
+        env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"))) {
+      connection.setReadOnly(true);
+      try (var statement = connection.prepareStatement(
+          "SELECT id::text, content, embedding::text, (metadata->>'chunk_index')::int AS chunk_index,"
+              + " metadata->>'kb_id' AS kb_id FROM vector_store WHERE metadata->>'kb_id' IN ("
+              + placeholders + ") ORDER BY kb_id, chunk_index, id")) {
+        for (int i = 0; i < ids.size(); i++) {
+          statement.setString(i + 1, ids.get(i).toString());
+        }
+        try (var records = statement.executeQuery()) {
+          while (records.next()) {
+            float[] vector = RagCandidateAudit.parseVector(records.getString(3));
+            if (vector.length != 1024) {
+              throw new IllegalStateException("候选向量维度必须为 1024");
+            }
+            byKb.computeIfAbsent(records.getLong(5), id -> new ArrayList<>())
+                .add(new RagCandidateAudit.Chunk(records.getString(1), records.getInt(4), records.getString(2), vector));
+          }
+        }
+      }
+    }
+    for (var entry : fixtureKbIds.entrySet()) {
+      List<RagCandidateAudit.Chunk> chunks = byKb.getOrDefault(entry.getValue(), List.of());
+      if (!Integer.valueOf(chunks.size()).equals(expectedCounts.get(entry.getValue())) || chunks.isEmpty()) {
+        throw new IllegalStateException("候选 corpus 与生产入库 chunkCount 不一致");
+      }
+      retrievalCorpus.put(entry.getKey(), List.copyOf(chunks));
+    }
+  }
+
   /**
    * 测评库启动时会按 application.yml seed 空 key 的 Provider，
    * 这里用开发库的真实配置整体替换（密文使用相同加密钥，可直接复制），
@@ -614,6 +725,7 @@ class RagEvaluationTest {
         env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"));
         Connection target = DriverManager.getConnection(evalDbUrl,
             env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"))) {
+      source.setReadOnly(true);
       replaceTable(source, target, "llm_provider_config");
       replaceTable(source, target, "llm_global_setting");
     }

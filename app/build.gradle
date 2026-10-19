@@ -300,3 +300,23 @@ tasks.register('ragRegressionEvidence', JavaExec) {
         layout.buildDirectory.dir('test-results/ragRefusalRegression').get().asFile.absolutePath,
         layout.buildDirectory.dir('reports/rag-regression').get().asFile.absolutePath
 }
+
+// 阶段 F：只核验显式配置，不加载 .env、不连接服务、不调用模型。
+tasks.register('ragEvalPreflight', JavaExec) {
+    group = 'verification'
+    workingDir rootProject.projectDir
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagEvalPreflight'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+// 仅对明确隔离实例运行；真实锁竞争与清理验证，无模型调用。
+tasks.register('ragIsolationProbe', JavaExec) {
+    group = 'verification'
+    workingDir rootProject.projectDir
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagIsolationLiveProbe'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}

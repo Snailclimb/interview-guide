@@ -152,6 +152,32 @@ class RagEvalAcceptanceTest {
   }
 
   @Test
+  @DisplayName("候选取证缺失不改业务执行成功，且不能凭顶层 COMPLETE 通过质量门禁")
+  void missingCandidateAudit() throws IOException {
+    var f = fixture(true);
+    var candidate = copy(f.report());
+    candidate.put("candidateAuditRequired", true);
+    candidate.put("candidateAuditStatus", "COMPLETE");
+    for (var row : rows(candidate)) {
+      row.put("candidateAudit", Map.of("status", "COMPLETE"));
+    }
+    var result = gate(f, candidate);
+    assertThat(result).containsEntry("executionPassed", true).containsEntry("qualityStatus", "INCOMPLETE");
+    assertThat(status(result, "candidateAudit")).isEqualTo("INCOMPLETE");
+    Map<String, Object> corpus = new LinkedHashMap<>();
+    for (var row : rows(candidate)) {
+      corpus.put((String) row.get("fixture"), List.of(Map.of("id", "synthetic")));
+      row.put("attemptedQueries", List.of("q"));
+      row.put("candidateAudit", Map.of("status", "COMPLETE", "attempts", List.of(
+          Map.of("query", "q", "candidateCount", 1, "candidates", List.of(Map.of("id", "synthetic"))))));
+    }
+    candidate.put("retrievalCorpus", corpus);
+    assertThat(status(gate(f, candidate), "candidateAudit")).isEqualTo("PASS");
+    rows(candidate).getFirst().put("attemptedQueries", List.of("different query"));
+    assertThat(status(gate(f, candidate), "candidateAudit")).isEqualTo("INCOMPLETE");
+  }
+
+  @Test
   @DisplayName("执行成功但明确语义与业务状态冲突时质量失败")
   void mismatch() throws IOException {
     var f = fixture(true);

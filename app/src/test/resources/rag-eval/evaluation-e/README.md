@@ -46,7 +46,7 @@
 
 检查范围包括 dataset/fixture/Prompt 哈希、模型及显式参数、有效 splitter、search/history、重写开关、评分/拒答版本、git SHA/dirty、源码哈希和运行期间源码是否变化。源码哈希覆盖 `app/src/main`、`app/src/test`、`gradle` 及构建脚本（不存在的可选根脚本记 MISSING），不读取 `.env`。同 ID 的问题、历史、预期变化也会降级。
 
-仅无缺失条件且差异全部符合运行前声明时标 `CONTROLLED`；这个标记只说明工具所检查的条件满足约束，**不证明供应商服务没有变化或单轮提升统计显著**。否则为 `DESCRIPTIVE_ONLY`。当前生产调用的 topP/maxTokens/seed 未显式固定，快照记 `UNPINNED_PROVIDER_DEFAULT`，因此不能据此给出受控提升结论；F 前需决定并落实模型支持的显式参数，不能补写猜测值。
+仅无缺失条件且差异全部符合运行前声明时标 `CONTROLLED`；这个标记只说明工具所检查的条件满足约束，**不证明供应商服务没有变化或单轮提升统计显著**。否则为 `DESCRIPTIVE_ONLY`。默认生产调用的 topP/maxTokens/seed 未显式固定，快照记 `UNPINNED_PROVIDER_DEFAULT`，因此不能据此给出受控提升结论；F 已提供仅评测生效的显式参数文件入口，见 [执行说明](../execution-f/README.md)；供应商支持仍需核对，不能补写猜测值。
 
 预先准备 changes.json，字段路径对应比较结果中的 path，例如：
 
@@ -102,4 +102,4 @@
 
 工程测试覆盖：全 PENDING 零覆盖、执行成功但质量失败、缺失/失败/取消/无终态、UNSURE 与已知冲突、忠实度 FAIL、检索退步、事后实验声明、未知模型参数、冻结答案变化、家族泄漏、过期测试证据及落盘后失败。所有合成 REVIEWED 身份仅出现在测试的内存/临时目录，不是人工验收数据。
 
-最终测试结果见上级 README 的阶段 E 记录。真实模型/Embedding 未调用。剩余项为 D 的人工复核、独立维护的最终 holdout、F 的显式参数和独立环境准备、固定条件真实生成及检索对照；不能宣称发布质量通过。
+最终测试结果见上级 README 的阶段 E 记录。真实模型/Embedding 未调用。剩余项为 D 的人工复核、独立维护的最终 holdout、F 的独立环境实测、供应商参数支持验证、固定条件真实生成及检索对照（参数及取证工具已提供，见 execution-f）；不能宣称发布质量通过。
