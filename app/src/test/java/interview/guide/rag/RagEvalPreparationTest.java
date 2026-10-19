@@ -16,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -133,6 +134,19 @@ class RagEvalPreparationTest {
           assertThat(selected.getStrategyVersion()).isEqualTo(mode.equals("production")
               ? "custom" : "custom-legacy-backslash-replay");
         });
+  }
+
+  @Test
+  @DisplayName("代理与非代理配置快照一致，禁止 AOP 内部字段污染受控比较")
+  void proxySnapshot() throws Exception {
+    var properties = RagVectorConfiguration.defaults();
+    var factory = new ProxyFactory(properties);
+    factory.setProxyTargetClass(true);
+    var proxy = (KnowledgeBaseVectorProperties) factory.getProxy();
+    var snapshot = RagVectorConfiguration.snapshot(proxy);
+    assertThat(snapshot).isEqualTo(RagVectorConfiguration.snapshot(properties));
+    assertThat(snapshot).hasSize(9).doesNotContainKeys("targetSource", "advisors", "targetClass");
+    assertThat(snapshot.get("effectivePunctuationMarks")).isEqualTo(properties.getEffectivePunctuationMarks());
   }
 
   @Test

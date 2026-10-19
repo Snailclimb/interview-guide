@@ -24,6 +24,17 @@ public final class RagVectorConfiguration {
     return environment;
   }
 
+  /** 显式白名单，避免 Spring AOP 的 targetSource/advisors 等内部字段污染实验条件。 */
+  public static Map<String, Object> snapshot(KnowledgeBaseVectorProperties properties) {
+    return Map.of("splitter", properties.getSplitter(), "chunkSize", properties.getChunkSize(),
+        "minChunkSizeChars", properties.getMinChunkSizeChars(),
+        "minChunkLengthToEmbed", properties.getMinChunkLengthToEmbed(),
+        "maxNumChunks", properties.getMaxNumChunks(), "keepSeparator", properties.isKeepSeparator(),
+        "punctuationMarks", properties.getPunctuationMarks(),
+        "effectivePunctuationMarks", properties.getEffectivePunctuationMarks(),
+        "strategyVersion", properties.getStrategyVersion());
+  }
+
   public static KnowledgeBaseVectorProperties defaults() throws IOException {
     return bind(Map.of());
   }

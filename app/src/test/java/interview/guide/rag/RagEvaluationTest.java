@@ -568,7 +568,7 @@ class RagEvaluationTest {
     snapshot.put("mergeOriginalQuery", queryProperties.getSearch().isMergeOriginalQuery());
     snapshot.put("chunkSize", vectorProperties.getChunkSize());
     // 读取 Spring 绑定后的有效配置，保留标点等会影响分块结果的参数。
-    snapshot.put("vectorization", objectMapper.convertValue(vectorProperties, Map.class));
+    snapshot.put("vectorization", RagVectorConfiguration.snapshot(vectorProperties));
     snapshot.put("search", objectMapper.convertValue(queryProperties.getSearch(), Map.class));
     snapshot.put("history", objectMapper.convertValue(queryProperties.getHistory(), Map.class));
     return snapshot;
