@@ -25,12 +25,16 @@ public final class RagEvalReportWriter {
     Path jsonPath = resolveInside(root, safeRunId + ".json");
     Path mdPath = resolveInside(root, safeRunId + ".md");
     Path reviewPath = resolveInside(root, safeRunId + "-rejection-review.json");
+    // 在创建输出之前校验所有派生材料，避免非法人工标签留下半份报告。
+    String markdown = toMarkdown(report);
+    Map<String, Object> review = RagEvalMetrics.EVALUATOR_VERSION.equals(report.get("evaluatorVersion"))
+        ? RagRejectionReview.template(report) : null;
     Files.createDirectories(root);
     new ObjectMapper().writeValue(jsonPath.toFile(), report);
-    Files.writeString(mdPath, toMarkdown(report), StandardCharsets.UTF_8);
+    Files.writeString(mdPath, markdown, StandardCharsets.UTF_8);
     if (RagEvalMetrics.EVALUATOR_VERSION.equals(report.get("evaluatorVersion"))) {
       new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(
-          reviewPath.toFile(), RagRejectionReview.template(report));
+          reviewPath.toFile(), review);
     }
   }
 
@@ -120,6 +124,14 @@ public final class RagEvalReportWriter {
       appendMetrics(sb, "历史拒答矩阵（旧业务状态口径）", report.get("rejection"));
       sb.append("保留历史统计，不自动重算或解释为语义拒答；样本数等于 tp + fn + fp + tn。\n\n");
     }
+    if (report.containsKey("answerabilityGroups")) {
+      appendMetrics(sb, "v2 可答性分组（未确认草案不计正式分数）", report.get("answerabilityGroups"));
+      sb.append("FULL/PARTIAL/NONE 的 proposedSamples 是草案分布；只有人工确认的预期计入正式指标。PARTIAL 不进入二元拒答矩阵。\n\n");
+    }
+    if (report.containsKey("qualityReviewMetrics")) {
+      appendMetrics(sb, "忠实度与必答要点（独立人工评分）", report.get("qualityReviewMetrics"));
+      sb.append("score=null 表示未评分；coverage/overallCoverage 分别相对成功生成/计划生成样本。PENDING、UNSURE 和执行失败不记零分。\n\n");
+    }
     sb.append("\n## 坏例\n\n");
     List<Map<String, Object>> bad = (List<Map<String, Object>>) report.getOrDefault("badCases", List.of());
     if (bad.isEmpty()) {
@@ -131,7 +143,7 @@ public final class RagEvalReportWriter {
       sb.append("- tags: ").append(c.get("tags")).append("\n");
       sb.append("- detail: ").append(c.get("detail")).append("\n\n");
     }
-    sb.append("## 忠实度人工复核对照表（PENDING 待复核）\n\n");
+    sb.append("## 忠实度人工复核对照表（以逐项状态为准）\n\n");
     List<Map<String, Object>> faith = (List<Map<String, Object>>) report.getOrDefault("faithfulnessReview", List.of());
     for (Map<String, Object> f : faith) {
       sb.append("### ").append(f.get("id")).append("\n\n");
@@ -139,6 +151,10 @@ public final class RagEvalReportWriter {
       sb.append("- expectedEvidence: ").append(f.get("expectedEvidence")).append("\n");
       sb.append("- answer: ").append(f.get("answer")).append("\n");
       sb.append("- retrievedContext: ").append(f.get("retrievedContext")).append("\n");
+      if (f.containsKey("completenessReview")) {
+        sb.append("- faithfulnessReview: ").append(f.get("faithfulnessReview")).append("\n");
+        sb.append("- completenessReview: ").append(f.get("completenessReview")).append("\n");
+      }
       sb.append("- faithfulnessStatus: **").append(f.get("faithfulnessStatus")).append("**\n\n");
     }
     if (report.containsKey("semanticRejection")) {

@@ -222,3 +222,28 @@ tasks.register('ragRetrievalDiagnostics', JavaExec) {
     }
     args layout.buildDirectory.file('reports/rag-eval/retrieval-diagnostics.json').get().asFile.absolutePath
 }
+
+// 阶段 D：导出分阶段人工复核材料，或严格校验人工填写文件并另存报告。
+tasks.register('ragHumanReview', JavaExec) {
+    description = '导出/导入 RAG 语义、忠实度和要点人工复核（仅本地）'
+    group = 'verification'
+    workingDir rootProject.projectDir
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagHumanReview'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.register('ragDatasetReview', JavaExec) {
+    description = '导出/导入数据 v2 的人工可答性和参考要点确认（仅本地）'
+    group = 'verification'
+    workingDir rootProject.projectDir
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagDatasetReview'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}

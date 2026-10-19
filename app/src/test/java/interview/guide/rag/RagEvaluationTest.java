@@ -58,7 +58,8 @@ import static org.assertj.core.api.Assertions.fail;
 class RagEvaluationTest {
 
   private static final String EVAL_DB = "interview_guide_rag_eval";
-  private static final String DATASET = "rag-eval/dataset-v1.jsonl";
+  private static final String DATASET = System.getenv().getOrDefault("RAG_EVAL_DATASET_FILE",
+      RagEvalDataset.resourceName(System.getenv().getOrDefault("RAG_EVAL_DATASET", "v1")));
   private static final String REPORT_DIR =
       System.getProperty("ragEval.reportDir", "build/reports/rag-eval");
   private static final String RUN_ID =
@@ -215,6 +216,9 @@ class RagEvaluationTest {
     result.put("expectedEvidence", sample.expectedEvidence());
     result.put("shouldReject", sample.shouldReject());
     result.put("evaluateGeneration", sample.evaluateGeneration());
+    if (!sample.assessment().isEmpty()) {
+      result.put("assessment", sample.assessment());
+    }
     clearQualityFields(result);
     long totalStart = System.nanoTime();
     try {
@@ -289,7 +293,7 @@ class RagEvaluationTest {
       Boolean businessRejected = sample.evaluateGeneration()
           ? "NO_RESULT".equals(execution.outcome()) : null;
 
-      if (sample.evaluateGeneration() && !sample.shouldReject()) {
+      if (sample.evaluateGeneration() && !RagEvalDataset.expectedReject(result)) {
         faithfulnessReview.add(faithfulnessEntry(sample, execution));
       }
 
@@ -327,21 +331,26 @@ class RagEvaluationTest {
   private void collectBadCase(RagEvalSample sample, Map<String, Object> result, Integer firstHitRank,
                               double evidenceRecall, Boolean businessRejected,
                               List<Map<String, Object>> badCases) {
+    if (!RagEvalDataset.confirmed(result)) {
+      return;
+    }
     String reason = null;
     String detail = null;
-    if (sample.shouldReject() && Boolean.FALSE.equals(businessRejected)) {
+    if (RagEvalDataset.binaryEligible(result) && RagEvalDataset.expectedReject(result)
+        && Boolean.FALSE.equals(businessRejected)) {
       reason = "BUSINESS_OOS_NOT_REJECTED";
       detail = "知识库外问题未进入业务拒答状态；语义是否拒答待独立复核";
-    } else if (!sample.shouldReject() && Boolean.TRUE.equals(businessRejected)) {
+    } else if (RagEvalDataset.binaryEligible(result) && !RagEvalDataset.expectedReject(result)
+        && Boolean.TRUE.equals(businessRejected)) {
       reason = "BUSINESS_FALSE_REJECT";
       detail = "站内问题进入业务拒答状态；答案语义待独立复核";
-    } else if (!sample.shouldReject() && Boolean.FALSE.equals(result.get("hit"))) {
+    } else if (!RagEvalDataset.expectedReject(result) && Boolean.FALSE.equals(result.get("hit"))) {
       reason = "NO_EVIDENCE_HIT";
       detail = "Top-K 内未命中任何证据锚点";
-    } else if (!sample.shouldReject() && evidenceRecall < 1.0) {
+    } else if (!RagEvalDataset.expectedReject(result) && evidenceRecall < 1.0) {
       reason = "EVIDENCE_INCOMPLETE";
       detail = "证据锚点未全部召回，Recall=" + evidenceRecall;
-    } else if (!sample.shouldReject() && firstHitRank != null && firstHitRank > 3) {
+    } else if (!RagEvalDataset.expectedReject(result) && firstHitRank != null && firstHitRank > 3) {
       reason = "LOW_FIRST_RANK";
       detail = "首个命中排名=" + firstHitRank;
     }
@@ -406,18 +415,23 @@ class RagEvaluationTest {
     report.put("metrics", buildMetrics(sampleResults));
     report.put("businessRejection", RagEvalMetrics.businessRejectionMetrics(sampleResults));
     report.put("semanticRejection", RagEvalMetrics.semanticRejectionMetrics(sampleResults));
+    report.put("qualityReviewMetrics", RagHumanReview.qualityMetrics(sampleResults));
     report.put("badCases", badCases);
     report.put("faithfulnessReview", faithfulnessReview);
     report.put("samples", sampleResults);
     report.put("datasetVersion", DATASET);
     report.put("datasetSize", samples.size());
+    if (sampleResults.stream().anyMatch(r -> r.containsKey("assessment"))) {
+      report.put("answerabilityGroups", RagEvalDataset.groups(sampleResults));
+      report.put("datasetScoringPolicy", "answerability-confirmed-v2; PARTIAL excluded from binary refusal matrix");
+    }
     return report;
   }
 
   private Map<String, Object> buildEnvironment(Map<String, Integer> chunkCounts) throws Exception {
     Map<String, Object> env = new LinkedHashMap<>();
     env.put("gitSha", gitSha());
-    env.put("datasetSha256", shortSha256(new ClassPathResource(DATASET).getInputStream().readAllBytes()));
+    env.put("datasetSha256", shortSha256(RagEvalDataset.read(DATASET).getBytes(StandardCharsets.UTF_8)));
     for (String fixture : List.of("java-guide.md", "project-guide.md")) {
       env.put("fixtureSha256:" + fixture,
           shortSha256(new ClassPathResource("rag-eval/fixtures/" + fixture).getInputStream().readAllBytes()));
@@ -513,15 +527,7 @@ class RagEvaluationTest {
   // ========== 数据准备 ==========
 
   private List<RagEvalSample> loadSamples() throws IOException {
-    List<String> lines = new String(
-            new ClassPathResource(DATASET).getInputStream().readAllBytes(), StandardCharsets.UTF_8)
-        .lines().filter(line -> !line.isBlank()).toList();
-    List<RagEvalSample> samples = new ArrayList<>();
-    for (String line : lines) {
-      Map<String, Object> raw = objectMapper.readValue(line, Map.class);
-      samples.add(RagEvalSample.fromMap(raw));
-    }
-    return samples;
+    return RagEvalDataset.load(DATASET).stream().map(RagEvalSample::fromMap).toList();
   }
 
   private Map<String, String> loadFixtures(List<RagEvalSample> samples) throws IOException {

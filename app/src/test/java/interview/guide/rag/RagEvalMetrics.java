@@ -57,8 +57,12 @@ public final class RagEvalMetrics {
         .filter(r -> r.get("attemptedQueries") instanceof List<?> queries
             && queries.size() > 1).count());
     List<Map<String, Object>> inScope = valid.stream()
-        .filter(r -> !Boolean.TRUE.equals(r.get("shouldReject"))).toList();
+        .filter(RagEvalDataset::confirmed)
+        .filter(r -> !RagEvalDataset.expectedReject(r)).toList();
     m.put("inScope", inScope.size());
+    if (results.stream().anyMatch(r -> r.containsKey("assessment"))) {
+      m.put("unconfirmedExpectedLabels", results.stream().filter(r -> !RagEvalDataset.confirmed(r)).count());
+    }
     m.put("Hit@K(%)", inScope.isEmpty() ? null : round(100.0 * inScope.stream()
         .filter(r -> Boolean.TRUE.equals(r.get("hit"))).count() / inScope.size()));
     m.put("MRR", inScope.isEmpty() ? null : round(inScope.stream()
@@ -81,7 +85,8 @@ public final class RagEvalMetrics {
   public static Map<String, Object> businessRejectionMetrics(List<Map<String, Object>> results) {
     ConfusionMatrix matrix = new ConfusionMatrix();
     List<Map<String, Object>> eligible = results.stream().filter(RagEvalMetrics::isGenerated).toList();
-    eligible.forEach(s -> matrix.add(Boolean.TRUE.equals(s.get("shouldReject")),
+    eligible.stream().filter(RagEvalDataset::binaryEligible)
+        .forEach(s -> matrix.add(RagEvalDataset.expectedReject(s),
         "NO_RESULT".equals(s.get("outcome"))));
     Map<String, Object> metrics = matrix.metrics();
     metrics.putAll(coverage(results, eligible.size(), matrix.size()));
@@ -94,6 +99,7 @@ public final class RagEvalMetrics {
     int pending = 0;
     int unsure = 0;
     int invalid = 0;
+    int reviewed = 0;
     List<String> mismatches = new ArrayList<>();
     for (Map<String, Object> sample : results) {
       if (!isGenerated(sample)) {
@@ -111,8 +117,11 @@ public final class RagEvalMetrics {
           case "PENDING" -> pending++;
           case "UNSURE" -> unsure++;
           case "REVIEWED" -> {
+            reviewed++;
             boolean rejected = (Boolean) review.get("rejected");
-            matrix.add(Boolean.TRUE.equals(sample.get("shouldReject")), rejected);
+            if (RagEvalDataset.binaryEligible(sample)) {
+              matrix.add(RagEvalDataset.expectedReject(sample), rejected);
+            }
             if (rejected != "NO_RESULT".equals(sample.get("outcome"))) {
               mismatches.add((String) sample.get("id"));
             }
@@ -129,6 +138,7 @@ public final class RagEvalMetrics {
     metrics.put("pendingSamples", pending);
     metrics.put("unsureSamples", unsure);
     metrics.put("invalidReviewSamples", invalid);
+    metrics.put("reviewedSemanticSamples", reviewed);
     metrics.put("businessMismatchCount", mismatches.size());
     metrics.put("businessMismatchSampleIds", mismatches);
     return metrics;
@@ -144,6 +154,12 @@ public final class RagEvalMetrics {
     metrics.put("excludedExecutionSamples", requested - eligible);
     metrics.put("coverage", ratio(scored, eligible));
     metrics.put("overallCoverage", ratio(scored, requested));
+    if (results.stream().anyMatch(s -> s.containsKey("assessment"))) {
+      metrics.put("unconfirmedExpectedLabels", results.stream().filter(RagEvalMetrics::isGenerated)
+          .filter(s -> !RagEvalDataset.confirmed(s)).count());
+      metrics.put("partialExcludedFromBinary", results.stream().filter(RagEvalMetrics::isGenerated)
+          .filter(RagEvalDataset::confirmed).filter(s -> "PARTIAL".equals(RagEvalDataset.answerability(s))).count());
+    }
     return metrics;
   }
 

@@ -15,8 +15,16 @@ public record RagEvalSample(
     boolean shouldReject,
     List<String> tags,
     String split,
-    boolean evaluateGeneration
+    boolean evaluateGeneration,
+    Map<String, Object> assessment
 ) {
+
+  public RagEvalSample(String id, String question, List<HistoryMessage> history, String fixture,
+      List<Evidence> expectedEvidence, boolean shouldReject, List<String> tags, String split,
+      boolean evaluateGeneration) {
+    this(id, question, history, fixture, expectedEvidence, shouldReject, tags, split,
+        evaluateGeneration, Map.of());
+  }
 
   public record HistoryMessage(String role, String content) {
   }
@@ -43,7 +51,8 @@ public record RagEvalSample(
         Boolean.TRUE.equals(raw.get("shouldReject")),
         (List<String>) raw.getOrDefault("tags", List.of()),
         (String) raw.get("split"),
-        Boolean.TRUE.equals(raw.get("evaluateGeneration")));
+        Boolean.TRUE.equals(raw.get("evaluateGeneration")),
+        (Map<String, Object>) raw.getOrDefault("assessment", Map.of()));
   }
 
   /**
