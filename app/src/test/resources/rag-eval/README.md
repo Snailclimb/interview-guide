@@ -115,7 +115,7 @@ v3 先清理 Markdown、引用和代码展示格式，再区分直接无法作�
 
 ## 后续实施与交接
 
-详细任务拆分、审查发现、回归用例和验收标准见 [RAG 离线评测后续实施方案](../../../../../docs/testing/rag-offline-evaluation-handoff.md)。阶段 A/B 首轮代码、回归材料和验证结果见下文。最新状态：**阶段 B 扩展确定性回归通过，真实新答案待 F 验证**；B4/B5 的 10 条以及后续 v3 审查的 6 条回退已由 v4 修复，旧 18 条归档、成对变体及同步/流式契约通过，最新记录见下文 v4 段落。C 的配置修复与本地归因已完成；D 的工具和数据 v2 草案已完成；正式人工复核、E/F 与真实重跑仍未完成，不能解释为发布质量验收完成。
+详细任务拆分、审查发现、回归用例和验收标准见 [RAG 离线评测后续实施方案](../../../../../docs/testing/rag-offline-evaluation-handoff.md)。阶段 A/B 首轮代码、回归材料和验证结果见下文。最新状态：**阶段 B 扩展确定性回归通过，真实新答案待 F 验证**；B4/B5 的 10 条以及后续 v3 审查的 6 条回退已由 v4 修复，旧 18 条归档、成对变体及同步/流式契约通过，最新记录见下文 v4 段落。C 的配置修复与本地归因已完成；D 的工具和数据 v2 草案已完成；E 的筛选/比较/门禁工具已完成（见文末），正式人工复核、独立 holdout 与 F 的真实重跑仍未完成，不能解释为发布质量验收完成。
 
 ## 2026-10-19 阶段 A/B 实施记录
 
@@ -170,7 +170,7 @@ v3 先清理 Markdown、引用和代码展示格式，再区分直接无法作�
 
 `./gradlew :app:test --no-daemon`：683 项测试，638 项通过，45 项原有跳过，失败 0，错误 0，用时 1 分 55 秒。拒答规则测试 117 项、查询服务测试 59 项、runId/file_hash 边界 12 项、报告写入 4 项、人工复核 7 项。交接方案第 9 节的定向命令：249 项全部通过。本轮没有运行 `RUN_RAG_EVAL=true`，没有调用真实模型。
 
-状态：**扩展确定性回归通过，真实新答案待 F 验证**。C 的换行/分隔符绑定与本地检索归因已完成，见下节。D 的工具与 v2 草案见文末；未完成：D 的正式人工语义、忠实度、要点与可答性确认；E 的独立 split、holdout、比较工具和分级门禁；F 的固定条件真实重跑。当前 `full-answer-rules-v4` 在真实新答案上的漏判/误判仍需重跑统计，独立变体不构成盲测或统计显著性证明。历史 `baselines/`、`runs/2026-10-19-v3/` 未改写；旧报告仍保留 `full-answer-rules-v1` 标识。
+状态：**扩展确定性回归通过，真实新答案待 F 验证**。C 的换行/分隔符绑定与本地检索归因已完成，见下节。D 的工具与 v2 草案见文末；未完成：D 的正式人工语义、忠实度、要点与可答性确认；E 的独立最终 holdout 与发布门禁验收（工具已完成，见文末）；F 的固定条件真实重跑。当前 `full-answer-rules-v4` 在真实新答案上的漏判/误判仍需重跑统计，独立变体不构成盲测或统计显著性证明。历史 `baselines/`、`runs/2026-10-19-v3/` 未改写；旧报告仍保留 `full-answer-rules-v1` 标识。
 
 ### v4 后续三类回退修复
 
@@ -226,3 +226,16 @@ Codex 阅读完整答案并核对相关实际上下文后，判断 7 条明确�
 评测仍默认 v1；显式 `RAG_EVAL_DATASET=v2` 或 `RAG_EVAL_DATASET_FILE=/绝对路径/另存数据.jsonl` 选择新数据。PENDING 的预期不进入正式 Hit/MRR/Recall 或拒答矩阵；确认后的 PARTIAL 单列，不进入二元拒答矩阵。新报告记录数据哈希与 `datasetScoringPolicy`。CLI 文档中的真实评测环境变量仅为说明，本轮未执行真实评测。
 
 验证结果：RAG 定向测试 **90 项全部通过**；`./gradlew :app:test --no-daemon` 全量 **789 项，744 通过、45 项原有跳过、0 失败/错误**，用时 1 分 55 秒。测试覆盖材料重放、版本绑定、非法标注整批失败、PENDING/UNSURE 分母、数据 v2 直接加载校验与 v1 兼容。本轮没有调用真实模型或 Embedding。
+
+
+## 2026-10-20 阶段 E：工程工具完成，独立与发布验收待处理
+
+阶段 D 已提交 `8e753ca`。操作见 [evaluation-e/README.md](evaluation-e/README.md)。新增显式 split/generation 筛选、题目家族与输入哈希校验、本地报告比较、运行前实验声明、固定拒答 JUnit 取证和分级质量门禁。
+
+默认 `RAG_EVAL_SPLIT=dev`、`RAG_EVAL_GENERATION=dataset`。sidecar 将旧 40 题统一为 dev 回归，保留原始数据/历史 split；旧 holdout 不再当盲测。另有 20 条 AI 候选（10 FULL/5 PARTIAL/5 NONE），全部 PENDING，尚未独立维护。最终 holdout 须独立建立且避免题目家族泄漏。
+
+`ragEvalCompare` 重新匹配完整检索文本、逐题对齐，检查模型参数、语料、配置与源码等条件。第一版按 C 的哈希绑定重建材料算 MRR=0.7026；v3=0.7066。归档 [historical-comparison.json](evaluation-e/historical-comparison.json) 为 DESCRIPTIVE_ONLY，语义一致性 UNEVALUATED。当前生产 topP/maxTokens/seed 未显式固定，快照记录未知默认；F 前未解决时不得宣称受控提升。
+
+`ragRegressionEvidence` 强制重跑生产拒答及服务测试，绑定前后源码哈希与 JUnit XML；`ragQualityGate` 分开 executionPassed 和质量 PASS/FAIL/INCOMPLETE。PENDING/UNSURE/缺失证据不能通过；release 先保存门禁报告再失败退出。真实模型开关仍有双保险，本轮没有付费调用。
+
+验证：RAG 定向测试 **121 项全部通过**；`./gradlew :app:test --no-daemon` 全量 **820 项，775 通过、45 项原有跳过、0 失败/错误**，用时约 1 分 58 秒。D 的正式人工复核、新 holdout 独立性、F 的真实新答案及受控检索实验仍未完成，不能宣称发布质量验收通过。

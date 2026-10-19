@@ -247,3 +247,56 @@ tasks.register('ragDatasetReview', JavaExec) {
         languageVersion = JavaLanguageVersion.of(25)
     }
 }
+
+// 阶段 E：本地比较和发布门禁，不触发真实模型。
+['ragEvalCompare': 'RagEvalComparison', 'ragQualityGate': 'RagQualityGate'].each { taskName, entry ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        workingDir rootProject.projectDir
+        dependsOn testClasses
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'interview.guide.rag.' + entry
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    }
+}
+
+def ragRegressionStamp = layout.buildDirectory.file('reports/rag-regression/start.json')
+tasks.register('ragRegressionStart', JavaExec) {
+    dependsOn testClasses
+    workingDir rootProject.projectDir
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagRegressionEvidence'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    args 'start', ragRegressionStamp.get().asFile.absolutePath
+}
+tasks.register('ragRefusalRegression', Test) {
+    group = 'verification'
+    dependsOn ragRegressionStart
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { excludeTags 'rag-eval', 'voice-context-eval' }
+    filter {
+        includeTestsMatching '*RagRefusalDetectorTest'
+        includeTestsMatching '*KnowledgeBaseQueryServiceTest*'
+    }
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    doFirst {
+        if (!filter.commandLineIncludePatterns.empty) {
+            throw new GradleException('固定回归取证禁止使用 --tests 缩小测试范围')
+        }
+    }
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+tasks.register('ragRegressionEvidence', JavaExec) {
+    group = 'verification'
+    description = '重新运行固定拒答回归并生成绑定源码及 JUnit XML 的证据'
+    dependsOn ragRefusalRegression
+    workingDir rootProject.projectDir
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagRegressionEvidence'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    args 'finish', ragRegressionStamp.get().asFile.absolutePath,
+        layout.buildDirectory.dir('test-results/ragRefusalRegression').get().asFile.absolutePath,
+        layout.buildDirectory.dir('reports/rag-regression').get().asFile.absolutePath
+}

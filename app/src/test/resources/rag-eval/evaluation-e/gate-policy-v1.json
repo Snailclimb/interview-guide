@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "rag-gate-policy-v1",
+  "version": "initial-project-v1",
+  "rationale": "首版按交接 E3：完整执行、人工复核、零确定性不一致、检索不回退；尚无性能 SLO。UNSURE 暂不提供豁免以免绕过冲突。",
+  "minSuccessRate": 1,
+  "maxBusinessSemanticMismatches": 0,
+  "minFaithfulness": 1,
+  "retrievalMaxDrop": 0,
+  "requireIndependentHoldout": true,
+  "unsurePolicy": "INCOMPLETE",
+  "performanceSlo": null
+}

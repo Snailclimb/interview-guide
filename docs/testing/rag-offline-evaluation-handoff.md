@@ -1,17 +1,17 @@
 # RAG 离线评测后续实施方案与交接记录
 
-日期：2026-10-19。当前拒答规则为 `full-answer-rules-v4`。v2 的五类问题与 v3 后续三类回退均已纳入修复和回归；旧 18 条、B4 的 10 条、v3 审查的 6 条固定答案回放通过，另有成对用例与服务验证。最新实施记录见 B7；v1/v2/v3 的原始观测保持原样。C 的配置修复与本地取证已完成（见 C1）；D 的工具与数据 v2 草案已完成（见 D1），18 条语义、10 条质量和 40 条数据预期全部保留 PENDING；真实召回无净回退、E/F、正式人工复核和真实新答案验证仍未完成。
+日期：2026-10-20。当前拒答规则为 `full-answer-rules-v4`。v2 的五类问题与 v3 后续三类回退均已纳入修复和回归；旧 18 条、B4 的 10 条、v3 审查的 6 条固定答案回放通过，另有成对用例与服务验证。最新实施记录见 B7；v1/v2/v3 的原始观测保持原样。C 的配置修复与本地取证已完成（见 C1）；D 的工具与数据 v2 草案已完成（见 D1），18 条语义、10 条质量和 40 条数据预期全部保留 PENDING；E 的筛选、比较、分级门禁已实现（见 E4），新 20 题仅为 AI 候选；独立 holdout、真实召回无净回退、F 和正式人工复核仍未完成。
 
 ## 实施状态
 
 | 阶段 | 状态 | 说明 |
 | --- | --- | --- |
-| A1 部分回答口径 | 确定性回归通过，真实新答案待 F 验证 | 纯拒答才映射 `NO_RESULT`；B4-02/B4-04 的部分回答已修复。未改 v1 人工标签，v2 可答性字段待 D。 |
+| A1 部分回答口径 | 确定性回归通过，真实新答案待 F 验证 | 纯拒答才映射 `NO_RESULT`；B4-02/B4-04 的部分回答已修复。未改 v1 人工标签，D 已提供 v2 可答性草案，人工确认待完成。 |
 | A2 `file_hash` 与文件名边界 | 完成 | 完整 64 位 SHA-256、run tag 校验、导入输出使用安全新 ID。 |
 | B 拒答漏判/误判 | 扩展确定性回归通过，真实新答案待 F 验证 | 原 4 条漏判、2 条误判及 Netty 部分回答回放通过；B4 的 10 条及 v3 后续 6 条均由 v4 回归验证，34 条固定答案通过；真实新答案尚未重跑。 |
 | C 检索回退归因 | 配置修复与本地取证完成，真实召回待 F 验证 | 真实 YAML 绑定已修复；656 条历史召回哈希重建、六组逐题归因及单变量分块对照完成。未宣称新策略真实质量无回退。 |
 | D 正式复核与数据版本 | 工具与数据 v2 草案完成，人工验收未完成 | 18 条语义、10 条忠实度/要点、40 条数据预期待人工确认；分阶段导出、绑定导入、覆盖统计与回归已实现。 |
-| E split/比较/门禁 | 未实施 | 独立 holdout 与质量门禁尚未落地。 |
+| E split/比较/门禁 | 工具与候选草案完成，独立性及发布验收未完成 | 家族隔离、显式筛选、可比性检查、JUnit 取证与分级门禁已实现；新 20 题仍 AI_DRAFT/PENDING。 |
 | F 真实重跑与交付 | 未执行 | 本轮没有调用真实模型，不能替代新答案验证。 |
 
 ## 1. 接手目标与当前事实
@@ -267,7 +267,7 @@ v3 审查的三类、6 条失败已保存为 [refusal-review-v3-findings.json](.
 - v2/v3 共 16 条审查用例按逐字、17 字、整段分片构成 **48 个服务级组合**；每个组合同时验证同步与流式，检查完整正文、来源恰好一次或不附来源、每请求指标与 trace.outcome。
 - 验证结果：定向测试 296 项全部通过；`./gradlew :app:test --no-daemon` 全量 730 项，685 通过、45 原有跳过、0 失败/错误，用时 1 分 54 秒。没有运行真实模型评测，开发回归不是盲测或正式人工复核。
 
-当前阶段 B：**扩展确定性回归通过，真实新答案待 F 验证**。该结论只针对已列出的用例和契约，不保证中文启发式对所有表达正确。C 的配置与本地归因见下文 C1；D 的工具和数据 v2 草案见 D1，正式人工复核仍未完成；E 的独立 holdout/比较工具/门禁、F 的真实新答案重跑仍待完成。
+当前阶段 B：**扩展确定性回归通过，真实新答案待 F 验证**。该结论只针对已列出的用例和契约，不保证中文启发式对所有表达正确。C 的配置与本地归因见下文 C1；D 的工具和数据 v2 草案见 D1，正式人工复核仍未完成；E 的工具实施见 E4，独立最终 holdout 与发布验收、F 的真实新答案重跑仍待完成。
 
 ## 6. 阶段 C：定位检索回退，再做最小修复
 
@@ -341,7 +341,7 @@ v3 审查的三类、6 条失败已保存为 [refusal-review-v3-findings.json](.
 
 ### E3. 分级门禁
 
-以下作为待实现的初始项目规则，阈值版本化并写入报告，后续修改保留理由：
+以下初始项目规则已实现为 `initial-project-v1`，阈值版本化并写入报告，后续修改须新增版本和测试：
 
 | 门禁 | 通过要求 |
 | --- | --- |
@@ -355,6 +355,24 @@ v3 审查的三类、6 条失败已保存为 [refusal-review-v3-findings.json](.
 
 将 `executionPassed`、`qualityStatus=PASS|FAIL|INCOMPLETE` 分开，普通 run 保留诊断报告；发布验证入口遇 FAIL/INCOMPLETE 返回失败退出码。任何门禁失败也先保存报告。测试覆盖“执行成功但低质量”“覆盖率为零”“缺少期望样本”“UNSURE”“报告先保存再失败”。
 
+### E4. 实施记录（2026-10-20）
+
+阶段 D 已提交 `8e753ca`。操作、字段说明与命令见 [evaluation-e/README.md](../../app/src/test/resources/rag-eval/evaluation-e/README.md)。本轮仅运行本地工具和测试，没有 LLM/Embedding 调用。
+
+- 评测新增 dataset/manifest/split/generation 选择，默认 dev + dataset 开关。全量家族、身份哈希和参数在数据库操作前校验，选择后的 ID/完整输入哈希写入报告。sidecar 将旧 40 题统一登记为 dev 回归，未改旧 JSONL 或历史分组；旧 holdout 已使用，不能再算独立。
+- 新增 20 条 AI 候选（10 FULL、5 PARTIAL、5 NONE），包含多轮与同领域干扰，有出处的参考要点全部 PENDING。清单记录 AI_DEVELOPMENT_DRAFT，发布门禁拒绝以其冒充独立 holdout。仍须由与调参分离的维护者另建最终题集、声明并保管；工具只能核对家族与来源声明，不能证明人的现实独立性。
+- `ragEvalCompare` 按 ID 比较，核对数据、fixture、Prompt、模型/参数、分块、检索、评分/规则与源码快照。运行前 `prepare` 实验声明绑定 baseline 哈希和精确 from/to；事后声明、未知条件或意外差异只能是 DESCRIPTIVE_ONLY。冻结答案重放另查完整材料，不可替代真实生成。
+- 检索按完整文本重算；第一版使用哈希绑定的 C 重建材料，统一 MRR=0.7026，v3=0.7066。无完整证据显示未评估，不把旧 firstHitRank 当统一评分。实际历史比较已归档，结论仍仅描述性；语义一致性 UNEVALUATED，不将零冲突等同通过。
+- `ragRegressionEvidence` 在专用测试任务前后取源码指纹，强制重跑两套生产拒答/服务测试；从实际新鲜 JUnit XML 统计，失败/错误/跳过/缺套件/源码变化均不出 PASS。禁止 `--tests` 缩小范围及缓存复用。
+- `ragQualityGate` 独立核对预期输入与执行，分开 executionPassed 和 qualityStatus；要求已确认数据、语义/忠实度/要点覆盖、零确定冲突、同冻结集检索不回退、同源码回归证据及独立 holdout。UNSURE 暂保守地 INCOMPLETE；相同答案原有冲突改成 UNSURE 仍失败。诊断不以质量失败退出，release 则先保存报告再非零退出。
+- 性能/成本仅报告 P50/P95、数量、模型及 usage 可得性，没有凭空设 SLO。当前 maxTokens/topP/seed 未显式固定，记录 UNPINNED_PROVIDER_DEFAULT，因此后续新报告也不能自动宣称受控比较；F 前需落实供应商支持的显式参数。
+
+验证：RAG 定向测试 **121 项全部通过**；`./gradlew :app:test --no-daemon` 全量 **820 项，775 通过、45 项原有跳过、0 失败/错误**，用时约 1 分 58 秒。所有测试中的 REVIEWED 仅为合成校验数据，不写入正式复核材料。
+
+实际 CLI 核验：固定回归取证 **251 项通过（拒答规则 146、查询服务 105）**，前后源码指纹一致。对不满足新验收条件的历史报告执行 release，已验证先保存门禁报告再非零退出；这不是新模型运行，也不是质量通过。
+
+E 的工程能力已补齐，**独立 holdout 与发布验收未完成**。D 的 18 条语义、10 条质量、40 条数据预期仍 PENDING，另增 20 条候选预期 PENDING。F 的真实新答案、固定条件检索对照与无净回退尚未验证。固定规则回放、XML 测试证据、人工身份声明的格式校验均不能代替真实质量结果。
+
 ## 9. 阶段 F：固定条件真实重跑与交付
 
 先完成 A/B 的确定性验证及 C 的归因，再运行真实模型。不得在相同结果上反复改标签和调词表直到分数好看。
@@ -366,11 +384,12 @@ v3 审查的三类、6 条失败已保存为 [refusal-review-v3-findings.json](.
 ./gradlew :app:test --tests '*RagRefusalDetectorTest' --tests '*KnowledgeBaseQueryServiceTest*' --tests 'interview.guide.rag.*' --no-daemon
 ./gradlew :app:test --no-daemon
 
-# 真实评测：先确认下列独立环境已就绪；新 split 参数落地后按实现补充
+# 真实评测：先确认独立环境与显式模型参数；此例仅开发回归，不是最终盲测
 RUN_RAG_EVAL=true POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=15432 \
 REDIS_HOST=127.0.0.1 REDIS_PORT=16379 REDIS_DATABASE=1 \
 APP_AI_RAG_REWRITE_ENABLED=false APP_AI_RAG_MERGE_ORIGINAL_QUERY=false \
 APP_AI_RAG_VECTORIZATION_CHUNK_SIZE=800 RAG_EVAL_RUN_TAG=v4 \
+RAG_EVAL_DATASET=v2 RAG_EVAL_SPLIT=dev RAG_EVAL_GENERATION=all \
 ./gradlew :app:ragEvaluation --no-daemon
 ```
 
@@ -384,4 +403,4 @@ APP_AI_RAG_VECTORIZATION_CHUNK_SIZE=800 RAG_EVAL_RUN_TAG=v4 \
 
 可以把下面这段发给接手模型：
 
-> 请先阅读 AGENTS.md 和 docs/testing/rag-offline-evaluation-handoff.md，当前实现与验收记录见 B7/C1/D1。A2、旧 18 条、B4 的 10 条和后续 6 条回退已由 full-answer-rules-v4 验证，另有成对测试和同步/流式契约；不要改写历史观测，对比见 app/src/test/resources/rag-eval/refusal-fix-v4-comparison.json。C 已完成配置修复与本地取证，详见 retrieval-c；D 的工具与数据草案已经完成，人工标签仍为 PENDING，下一步可安排人工复核并推进 E；真实模型评测需按 F 的独立环境与运行范围执行，并补新旧分隔符的受控检索对照。D 的人工验收、E/F、真实召回无净回退仍未完成，不用固定答案回放替代真实新答案，不将工程测试通过描述为发布质量验收通过。
+> 请先阅读 AGENTS.md 和 docs/testing/rag-offline-evaluation-handoff.md，当前实现与验收记录见 B7/C1/D1/E4。A2、旧 18 条、B4 的 10 条和后续 6 条回退已由 full-answer-rules-v4 验证，另有成对测试和同步/流式契约；不要改写历史观测，对比见 app/src/test/resources/rag-eval/refusal-fix-v4-comparison.json。C 已完成配置修复与本地取证，详见 retrieval-c；D 的工具与数据草案已经完成，人工标签仍为 PENDING，E 的工程工具与 AI 候选已完成，独立最终 holdout 仍须另行维护；下一步安排人工复核，并按 E4 排除未固定参数后推进 F；真实模型评测需按 F 的独立环境与运行范围执行，并补新旧分隔符的受控检索对照。D 的人工验收、E 的独立性与发布门禁验收、F 及真实召回无净回退仍未完成，不用固定答案回放替代真实新答案，不将工程测试通过描述为发布质量验收通过。

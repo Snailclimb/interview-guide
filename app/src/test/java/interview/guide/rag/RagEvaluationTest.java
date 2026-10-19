@@ -33,6 +33,7 @@ import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -68,6 +69,10 @@ class RagEvaluationTest {
   private static String evalDbUrl;
   private static String sourceDbUrl;
   private static boolean dbCreated;
+  private static RagEvalSelection selection;
+  private static Map<String, Object> provenance;
+  private static Map<String, Object> experiment = Map.of();
+  private static String startedAt;
 
   @Autowired
   private KnowledgeBaseRepository knowledgeBaseRepository;
@@ -91,7 +96,21 @@ class RagEvaluationTest {
   }
 
   @BeforeAll
-  static void recreateDatabase() {
+  static void recreateDatabase() throws IOException {
+    // 数据与参数错误在任何数据库操作和付费调用之前失败。
+    startedAt = Instant.now().toString();
+    selection = RagEvalSelection.fromEnvironment(DATASET);
+    provenance = RagEvalProvenance.snapshot();
+    String experimentFile = System.getenv("RAG_EVAL_EXPERIMENT_FILE");
+    if (experimentFile != null) {
+      experiment = RagEvalComparison.read(experimentFile);
+      if (!"rag-experiment-v1".equals(experiment.get("schemaVersion"))
+          || !(experiment.get("changes") instanceof Map<?, ?>)
+          || !Instant.parse((String) experiment.get("createdAt"))
+              .isBefore(Instant.parse(startedAt))) {
+        throw new IllegalArgumentException("实验声明必须在运行前创建，包含 changes 与正确 schemaVersion");
+      }
+    }
     // rag-eval Profile 已把 Redis database 固定为 1（可用 REDIS_DATABASE 覆盖），
     // 这里兜底拒绝显式指定 database 0 的运行，防止消费开发环境 Stream 消息
     String redisDatabase = System.getenv("REDIS_DATABASE");
@@ -410,7 +429,13 @@ class RagEvaluationTest {
     Map<String, Object> report = new LinkedHashMap<>();
     report.put("runId", RUN_ID);
     report.put("evaluatorVersion", RagEvalMetrics.EVALUATOR_VERSION);
-    report.put("timestamp", java.time.Instant.now().toString());
+    report.put("timestamp", Instant.now().toString());
+    report.put("startedAt", startedAt);
+    report.put("runKind", "END_TO_END");
+    report.put("selection", selection.snapshot());
+    if (!experiment.isEmpty()) {
+      report.put("experimentSha256", RagHumanReview.hash(experiment));
+    }
     report.put("environment", buildEnvironment(chunkCounts));
     report.put("metrics", buildMetrics(sampleResults));
     report.put("businessRejection", RagEvalMetrics.businessRejectionMetrics(sampleResults));
@@ -430,8 +455,9 @@ class RagEvaluationTest {
 
   private Map<String, Object> buildEnvironment(Map<String, Integer> chunkCounts) throws Exception {
     Map<String, Object> env = new LinkedHashMap<>();
-    env.put("gitSha", gitSha());
-    env.put("datasetSha256", shortSha256(RagEvalDataset.read(DATASET).getBytes(StandardCharsets.UTF_8)));
+    env.putAll(provenance);
+    env.put("sourceStable", provenance.get("sourceSha256").equals(RagEvalProvenance.snapshot().get("sourceSha256")));
+    env.put("datasetSha256", RagEvalDataset.sha256(RagEvalDataset.read(DATASET)));
     for (String fixture : List.of("java-guide.md", "project-guide.md")) {
       env.put("fixtureSha256:" + fixture,
           shortSha256(new ClassPathResource("rag-eval/fixtures/" + fixture).getInputStream().readAllBytes()));
@@ -446,7 +472,18 @@ class RagEvaluationTest {
     env.put("evalDatabase", EVAL_DB + "（每 run 重建）");
     env.put("tokenUsage", "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）");
     env.put("springAiVersion", springAiVersion());
-    env.putAll(providerSnapshot());
+    Map<String, Object> providers = providerSnapshot();
+    env.putAll(providers);
+    String chat = "provider:" + providers.get("defaultChatProvider");
+    String embedding = "provider:" + providers.get("defaultEmbeddingProvider");
+    Map<String, Object> models = new LinkedHashMap<>();
+    models.put("chat", providers.get(chat + ".model"));
+    models.put("embedding", providers.get(embedding + ".embeddingModel"));
+    models.put("temperature", providers.get(chat + ".temperature") == null ? 0.2 : providers.get(chat + ".temperature"));
+    models.put("maxTokens", "UNPINNED_PROVIDER_DEFAULT");
+    models.put("topP", "UNPINNED_PROVIDER_DEFAULT");
+    models.put("seed", "UNPINNED_PROVIDER_DEFAULT");
+    env.put("modelParameters", models);
     chunkCounts.forEach((fixture, count) -> env.put("chunkCount:" + fixture, count));
     return env;
   }
@@ -527,7 +564,7 @@ class RagEvaluationTest {
   // ========== 数据准备 ==========
 
   private List<RagEvalSample> loadSamples() throws IOException {
-    return RagEvalDataset.load(DATASET).stream().map(RagEvalSample::fromMap).toList();
+    return selection.rows().stream().map(RagEvalSample::fromMap).toList();
   }
 
   private Map<String, String> loadFixtures(List<RagEvalSample> samples) throws IOException {
@@ -632,18 +669,6 @@ class RagEvaluationTest {
     return Math.round(value * 10000) / 10000.0;
   }
 
-  private static String gitSha() {
-    try {
-      Process p = new ProcessBuilder("git", "rev-parse", "HEAD")
-          .redirectErrorStream(true).start();
-      p.waitFor();
-      return new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-    } catch (Exception e) {
-      return "unknown";
-    }
-  }
-
-  /** 报告快照沿用历史 16 位展示摘要；fixture file_hash 另用完整 64 位 helper。 */
   private static String shortSha256(byte[] data) throws Exception {
     MessageDigest digest = MessageDigest.getInstance("SHA-256");
     return HexFormat.of().formatHex(digest.digest(data)).substring(0, 16);
