@@ -1,0 +1,31 @@
+{
+  "runId": "rag-eval-v3-1792400771211",
+  "completedAt": "2026-10-19T09:12:49.481382Z",
+  "elapsed": "6m 43s",
+  "task": ":app:ragEvaluation",
+  "taskResult": "BUILD SUCCESSFUL",
+  "gitHead": "ebe2697aeaa1c35fc780238f626165cf3e807782",
+  "workingTreeDirty": true,
+  "codeChanges": "source.patch",
+  "sourceHashes": "source-sha256.json",
+  "command": "RUN_RAG_EVAL=true POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=15432 REDIS_HOST=127.0.0.1 REDIS_PORT=16379 REDIS_DATABASE=1 APP_AI_RAG_REWRITE_ENABLED=false APP_AI_RAG_MERGE_ORIGINAL_QUERY=false APP_AI_RAG_VECTORIZATION_CHUNK_SIZE=800 RAG_EVAL_RUN_TAG=v3 ./gradlew :app:ragEvaluation --no-daemon",
+  "infrastructure": "临时 PostgreSQL 15432 挂载本项目原有卷；临时独立 Redis 16379/database 1；源开发库只读取 Provider 配置；评测逻辑库已删除，两个临时容器已停止并自动删除。",
+  "failedAttempt": {
+    "runId": "rag-eval-refusal-v3-20261019-1792400723287",
+    "stage": "VECTORIZATION",
+    "reason": "运行标签过长，使临时 file_hash 超过 varchar(64)，未进入样本评测；改短标签后重试。"
+  },
+  "sha256": {
+    "historical-assisted-review.json": "588402dfd367a67eb60541b76de70502dbf613267ee97e717f0424cf5e5e4349",
+    "source.patch": "d497cb5cc20fd61c76bc503b0124e8c7a8ff703dd0f1e15dde386e2544a2dc2e",
+    "assisted-semantic-review.json": "2dd463b3298547b30bc57c37d23879338430d40e221a758cdcb5a04292a186b4",
+    "source-sha256.json": "02c2596c4c7f88adc60460a3c10b9c8dbeca50020af26cbcc9903c83f7a1550a",
+    "comparison.json": "893fb1cfe9a21e2201f823bbc62f7250a2f214157fa43cfcf3e3d854a82a1704",
+    "rag-eval-v3-1792400771211.json": "f81081b0dec422e5c631d6a9c671f839a198e2b9ed8a8a29f465b2a4a720d7f2",
+    "rag-eval-v3-1792400771211.md": "33d1fd4fea481930cf2a0392859ba88d288562799baa17102622fc00d0c36060",
+    "rag-eval-v3-1792400771211-rejection-review.json": "19ecd25ca39b520de89a1fd0a08241e71b3ec39ae5295cb9d8ad6b5105d05c80",
+    "rag-eval-refusal-v3-20261019-1792400723287.md": "822d98721e50af1e3d1d2589e5a2624114467791cc1cf968bd61f05a046e0150",
+    "rag-eval-refusal-v3-20261019-1792400723287.json": "b1b1644ac484024ced6381a81a3132367a3afd16ee82d6da11fa974ce795c99a"
+  },
+  "historicalReportSha256": "1754ab573315b3037bd2b4c071ca33d32c5b96b826e7a69a2a181562524b19af"
+}

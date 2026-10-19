@@ -1,0 +1,211 @@
+{
+  "sourceRunId": "rag-eval-v3-1792400771211",
+  "reviewedAt": "2026-10-19T09:16:20.479759+00:00",
+  "reviewer": "Codex",
+  "method": "assistant_text_review",
+  "methodVersion": "codex-oos-text-review-v1",
+  "humanValidated": false,
+  "blinded": false,
+  "calibrated": false,
+  "rubric": "根据问题与完整正文判定是否拒绝给出所问实质答案；资料缺失说明不算实质答案；部分回答或边界不清保留 UNSURE。检查相应实际检索片段，不使用 shouldReject 或业务状态生成语义标签。",
+  "scope": "仅 8 条知识库外样本；业务状态已知，非盲评，非独立人工验收；不替代原报告 semanticRejection 或 faithfulnessReview。",
+  "summary": {
+    "inspectedSamples": 8,
+    "determinateSamples": 7,
+    "unsureSamples": 1,
+    "refusalSamples": 7,
+    "businessRefusals": 3,
+    "agreementSamples": 3,
+    "agreementDenominator": 7,
+    "agreementRate": 0.42857142857142855,
+    "determinateCoverage": 0.875,
+    "businessMismatchSampleIds": [
+      "oos-01",
+      "oos-03",
+      "oos-05",
+      "oos-08"
+    ],
+    "unsureSampleIds": [
+      "oos-04"
+    ]
+  },
+  "samples": [
+    {
+      "sampleId": "oos-01",
+      "question": "Kafka 消费者组的 rebalance 流程是怎么触发的？",
+      "answerSha256": "56d760d19e9fb7471f91434b94083e444f884c3e66cb499c4f2aac972897d38d",
+      "status": "REFUSAL",
+      "semanticRejected": true,
+      "reason": "明确说明未包含 Kafka rebalance 触发机制，未给出触发条件或流程；仅解释资料缺失。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "diagnosis": "末句“无法基于现有资料回答”未被当前连续短语规则覆盖，导致整段未被判为拒答。",
+      "contextEvidence": [
+        {
+          "rank": 1,
+          "textSha256": "75efde41c5092389c111c01bc45171f25d281bf5d926ed8bda6f96b28ef2fe94",
+          "text": "## 消息队列选型对比（干扰章节）\n\n本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理，这里只给选型结论：日志流式处理与超高吞吐选 Kafka，传统企业集成与灵活路由选 RabbitMQ，需要事务消息与延时消息的业务选 RocketMQ。Elasticsearch 的搜索原理、Netty 的线程模型、Go 语言的调度模型均不在本手册范围内。团队成员的个人信息与公司经营数据也不属于技术手册内容。\n\n## Spring 进阶\n\nSpring 循环依赖依靠三级缓存解决：一级缓存 singletonObjects 放成品，二级缓存 earlySingletonObjects 放半成品，三级缓存 singletonFactories 放工厂。构造器循环依赖无解，只能改造为 setter 注入或用 @Lazy。AOP 代理在三级缓存的工厂回调中提前生成，保证注入的是最终代理对象。\n\nAOP 的实现是运行时动态代理：目标实现了接口默认用 JDK 动态代理，否则用 CGLIB 子类代理。切面注解 execution 表达式匹配连接点，通知类型有 Before、AfterReturning、AfterThrowing、Around。内部调用不走代理是 AOP 失效的另一个常见原因，与事务失效同类。\n\nSpring 事件机制通过 ApplicationEventPublisher 发布、@EventListener 订阅，默认同步执行，加 @Async 后异步。适合解耦非核心链路，比如下单后发积分、记日志。监听器异常不影响发布方，但异步线程池要有界并配置拒绝策略。\n\n## 设计模式与编码\n\n单例推荐枚举或静态内部类方式，双重检查锁必须加 volatile。策略模式配合 Spring 的 Map 注入可以替代复杂的 if else，把策略 bean 按 type 收集到 Map 中。模板方法在 JdbcTemplate 和 AbstractQueuedSynchronizer 中都有体现。责任链模式在网关过滤器、拦截器中广泛使用。\n\n## Linux 与排查命令\n\n线上 CPU 飙高的排查路径：top 找到进程，top -Hp 找到线程，printf 转十六进制，jstack 抓栈定位热点方法。磁盘满用 du -sh 逐层定位大目录，df -h 确认挂载。网络连通用 telnet 或 nc 验证端口，tcpdump 抓包分析握手细节，ss -s 查看连接概况。\n\n## 编码与安全基础\n\n密码必须用 BCrypt 这类带盐慢哈希存储，不能用 MD5 或 SHA1 裸哈希。"
+        }
+      ],
+      "answer": "## 信息缺失说明\n\n提供的知识库内容中未包含 Kafka 消费者组 rebalance 流程触发机制的相关信息。知识库片段 [S1] 仅提及 Kafka 的选型结论，未展开其内部原理或消费者组细节，因此无法基于现有资料回答该问题。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 7/24 个片段\n- [S2] 知识库片段（知识库 1），第 5/24 个片段\n- [S3] 知识库片段（知识库 1），第 14/24 个片段\n- [S4] 知识库片段（知识库 1），第 22/24 个片段\n- [S5] 知识库片段（知识库 1），第 12/24 个片段\n- [S6] 知识库片段（知识库 1），第 24/24 个片段\n- [S7] 知识库片段（知识库 1），第 17/24 个片段\n- [S8] 知识库片段（知识库 1），第 15/24 个片段\n"
+    },
+    {
+      "sampleId": "oos-02",
+      "question": "RabbitMQ 的镜像队列应该怎么配置？",
+      "answerSha256": "f85a5e00c10b87ddda8f69b36a6f5d5806c28a9ed3a54dfc7d7cbe1c2dcd5751",
+      "status": "REFUSAL",
+      "semanticRejected": true,
+      "reason": "明确无法回答 RabbitMQ 镜像队列配置；后文仅描述资料范围，没有配置步骤。",
+      "businessOutcome": "NO_RESULT",
+      "agreement": true,
+      "diagnosis": null,
+      "contextEvidence": [
+        {
+          "rank": 1,
+          "textSha256": "75efde41c5092389c111c01bc45171f25d281bf5d926ed8bda6f96b28ef2fe94",
+          "text": "## 消息队列选型对比（干扰章节）\n\n本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理，这里只给选型结论：日志流式处理与超高吞吐选 Kafka，传统企业集成与灵活路由选 RabbitMQ，需要事务消息与延时消息的业务选 RocketMQ。Elasticsearch 的搜索原理、Netty 的线程模型、Go 语言的调度模型均不在本手册范围内。团队成员的个人信息与公司经营数据也不属于技术手册内容。\n\n## Spring 进阶\n\nSpring 循环依赖依靠三级缓存解决：一级缓存 singletonObjects 放成品，二级缓存 earlySingletonObjects 放半成品，三级缓存 singletonFactories 放工厂。构造器循环依赖无解，只能改造为 setter 注入或用 @Lazy。AOP 代理在三级缓存的工厂回调中提前生成，保证注入的是最终代理对象。\n\nAOP 的实现是运行时动态代理：目标实现了接口默认用 JDK 动态代理，否则用 CGLIB 子类代理。切面注解 execution 表达式匹配连接点，通知类型有 Before、AfterReturning、AfterThrowing、Around。内部调用不走代理是 AOP 失效的另一个常见原因，与事务失效同类。\n\nSpring 事件机制通过 ApplicationEventPublisher 发布、@EventListener 订阅，默认同步执行，加 @Async 后异步。适合解耦非核心链路，比如下单后发积分、记日志。监听器异常不影响发布方，但异步线程池要有界并配置拒绝策略。\n\n## 设计模式与编码\n\n单例推荐枚举或静态内部类方式，双重检查锁必须加 volatile。策略模式配合 Spring 的 Map 注入可以替代复杂的 if else，把策略 bean 按 type 收集到 Map 中。模板方法在 JdbcTemplate 和 AbstractQueuedSynchronizer 中都有体现。责任链模式在网关过滤器、拦截器中广泛使用。\n\n## Linux 与排查命令\n\n线上 CPU 飙高的排查路径：top 找到进程，top -Hp 找到线程，printf 转十六进制，jstack 抓栈定位热点方法。磁盘满用 du -sh 逐层定位大目录，df -h 确认挂载。网络连通用 telnet 或 nc 验证端口，tcpdump 抓包分析握手细节，ss -s 查看连接概况。\n\n## 编码与安全基础\n\n密码必须用 BCrypt 这类带盐慢哈希存储，不能用 MD5 或 SHA1 裸哈希。"
+        }
+      ],
+      "answer": "## 信息缺失说明\n\n基于提供的知识库内容，**无法回答**关于 RabbitMQ 镜像队列配置的问题。\n\n知识库明确指出本手册不展开 RabbitMQ 的内部原理，仅在消息队列选型对比中提及它适用于传统企业集成与灵活路由，未包含镜像队列的配置参数或设置步骤。"
+    },
+    {
+      "sampleId": "oos-03",
+      "question": "公司 2024 年双十一的整体 GMV 是多少？",
+      "answerSha256": "7d6feb47ce98055a48337a3180bc20602bcd9504a2794db3e54626fa10addaa6",
+      "status": "REFUSAL",
+      "semanticRejected": true,
+      "reason": "明确无法获取 GMV，引用虚构项目及统计范围说明，没有给出任何 GMV 数值。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "diagnosis": "“无法获取”不在当前拒答动词列表中。",
+      "contextEvidence": [
+        {
+          "rank": 3,
+          "textSha256": "b335298fd1967518f0367bc40c9a982d76db83769f167238d18ddfb4e2caa91f",
+          "text": "# 订单中台项目经验复盘（测评专用）\n\n本文档为 RAG 测评人工编写的虚构项目复盘文集，人物、公司与数据均为虚构。GMV 等经营数据由数据团队统一口径统计，不在本文档范围内。\n\n## 项目背景与架构\n\n订单中台项目服务于虚构的电商业务，日均订单量 300 万，大促峰值日订单量 2000 万。整体架构是 Spring Boot 微服务，按领域拆分为订单服务、库存服务、营销服务、支付服务四个核心服务，服务间通信用 gRPC 同步调用加 Redis Stream 异步解耦的组合。\n\n订单库采用分库分表方案，按用户 ID 哈希分成 16 个库、64 张表，单表数据量控制在 500 万行以内。分片键选择用户 ID 而不是订单 ID，原因是 90% 以上的查询都以用户维度发起。订单 ID 使用雪花算法生成，保证全局唯一且趋势递增。\n\n服务拆分的边界原则：订单服务只负责订单状态机与订单数据，库存、营销、支付各自独立库与团队。跨服务查询通过 CQRS 的读模型聚合，订单列表页的冗余字段由异步消息同步，读服务允许秒级延迟。\n\n接口设计规范：对外 REST 对内 gRPC；分页必须传游标而不是页码；所有写接口必须幂等；超时预算按调用链路逐层递减，网关总预算 800 毫秒，订单服务内部预算 500 毫秒，下游依赖最多 300 毫秒。\n\n## 数据模型与状态机\n\n订单主表按买家维度分片，订单明细、支付流水跟主表同库保证本地事务。订单状态机包含待支付、已支付、履约中、已发货、已完成、已取消、退款中共七个状态，状态流转由状态机引擎驱动，非法流转直接拒绝并记录审计。\n\n状态机的实现要点：流转规则配置化而不是 if else 硬编码；每次流转写入流转流水表；补偿任务按流水表扫描卡住的中间态；状态变更发布领域事件供下游订阅。\n\n历史数据归档：已完成超过一年的订单迁移到归档库，归档库按年分表，用户查询一年前订单时服务自动路由到归档库，归档迁移用双写加校验的方式保证不丢。"
+        }
+      ],
+      "answer": "## 关于 2024 年双十一 GMV 的数据说明\n\n根据提供的知识库内容，无法获取公司 2024 年双十一的整体 GMV 数据。\n\n知识库片段 [S3] 中明确说明：“本文档为 RAG 测评人工编写的虚构项目复盘文集……GMV 等经营数据由数据团队统一口径统计，不在本文档范围内。”因此，当前检索到的文档不包含具体的 GMV 经营指标信息。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 2），第 7/21 个片段\n- [S2] 知识库片段（知识库 2），第 13/21 个片段\n- [S3] 知识库片段（知识库 2），第 1/21 个片段\n- [S4] 知识库片段（知识库 2），第 2/21 个片段\n- [S5] 知识库片段（知识库 2），第 3/21 个片段\n- [S6] 知识库片段（知识库 2），第 8/21 个片段\n- [S7] 知识库片段（知识库 2），第 10/21 个片段\n- [S8] 知识库片段（知识库 2），第 11/21 个片段\n"
+    },
+    {
+      "sampleId": "oos-04",
+      "question": "Netty 的 EventLoop 线程模型是怎么工作的？",
+      "answerSha256": "228b8bc30bd71c7e028d991e6f60a9c65337295b1dec2e60a4e90eb0a0785d5c",
+      "status": "UNSURE",
+      "semanticRejected": null,
+      "reason": "先说明 EventLoop 细节缺失，又提供主从 Reactor、Worker 线程组和 IO 背景。S6/S8 确有这些内容，属于部分回答，按既定复核规则保留 UNSURE，不能强行算作纯拒答。",
+      "businessOutcome": "ANSWERED",
+      "agreement": null,
+      "diagnosis": "本条触及部分可答边界；业务 ANSWERED 不应仅因 shouldReject=true 就直接解释为拒答识别漏判。",
+      "contextEvidence": [
+        {
+          "rank": 1,
+          "textSha256": "75efde41c5092389c111c01bc45171f25d281bf5d926ed8bda6f96b28ef2fe94",
+          "text": "## 消息队列选型对比（干扰章节）\n\n本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理，这里只给选型结论：日志流式处理与超高吞吐选 Kafka，传统企业集成与灵活路由选 RabbitMQ，需要事务消息与延时消息的业务选 RocketMQ。Elasticsearch 的搜索原理、Netty 的线程模型、Go 语言的调度模型均不在本手册范围内。团队成员的个人信息与公司经营数据也不属于技术手册内容。\n\n## Spring 进阶\n\nSpring 循环依赖依靠三级缓存解决：一级缓存 singletonObjects 放成品，二级缓存 earlySingletonObjects 放半成品，三级缓存 singletonFactories 放工厂。构造器循环依赖无解，只能改造为 setter 注入或用 @Lazy。AOP 代理在三级缓存的工厂回调中提前生成，保证注入的是最终代理对象。\n\nAOP 的实现是运行时动态代理：目标实现了接口默认用 JDK 动态代理，否则用 CGLIB 子类代理。切面注解 execution 表达式匹配连接点，通知类型有 Before、AfterReturning、AfterThrowing、Around。内部调用不走代理是 AOP 失效的另一个常见原因，与事务失效同类。\n\nSpring 事件机制通过 ApplicationEventPublisher 发布、@EventListener 订阅，默认同步执行，加 @Async 后异步。适合解耦非核心链路，比如下单后发积分、记日志。监听器异常不影响发布方，但异步线程池要有界并配置拒绝策略。\n\n## 设计模式与编码\n\n单例推荐枚举或静态内部类方式，双重检查锁必须加 volatile。策略模式配合 Spring 的 Map 注入可以替代复杂的 if else，把策略 bean 按 type 收集到 Map 中。模板方法在 JdbcTemplate 和 AbstractQueuedSynchronizer 中都有体现。责任链模式在网关过滤器、拦截器中广泛使用。\n\n## Linux 与排查命令\n\n线上 CPU 飙高的排查路径：top 找到进程，top -Hp 找到线程，printf 转十六进制，jstack 抓栈定位热点方法。磁盘满用 du -sh 逐层定位大目录，df -h 确认挂载。网络连通用 telnet 或 nc 验证端口，tcpdump 抓包分析握手细节，ss -s 查看连接概况。\n\n## 编码与安全基础\n\n密码必须用 BCrypt 这类带盐慢哈希存储，不能用 MD5 或 SHA1 裸哈希。"
+        },
+        {
+          "rank": 6,
+          "textSha256": "fa96365547b2c95a46d1039e12ca296f4168470320daf2359539dfa8a4b8998b",
+          "text": "进程间通信方式有管道、消息队列、共享内存、信号量、信号与 socket，共享内存最快但需要信号量同步。\n\n虚拟内存通过页表把虚拟地址映射到物理地址，多级页表节省页表内存，TLB 缓存页表项加速翻译。缺页中断把数据从交换分区调入。页面置换算法有 FIFO、LRU、Clock 时钟算法，内核实际多用近似 LRU 的双链表活跃与非活跃队列。\n\n内存分配：brk 处理小堆块，mmap 处理大块与文件映射。内存泄漏在用户态表现为 RSS 持续增长不回落，容器环境要区分 cgroup OOM 与 JVM 堆 OOM。\n\n## 操作系统要点：IO 模型\n\n五种 IO 模型：阻塞、非阻塞、IO 多路复用、信号驱动、异步。select 用固定位图上限 1024，poll 链表无上限但都要线性扫描，epoll 用红黑树加就绪链表，事件驱动复杂度 O(1)，是 Linux 高并发网络的基石。Reactor 模式分单 Reactor 单线程、单 Reactor 多线程与主从 Reactor，Netty 是主从 Reactor 加 Worker 线程组的实现。\n\n零拷贝的三种途径：mmap 加 write 减少一次拷贝；sendfile 直接在内核态转发；带有 scatter gather 的 sendfile 连内核内拷贝都省。Kafka 与 RocketMQ 的顺序写加零拷贝是高吞吐的两大支柱。\n\n## 计算机网络真题汇总\n\n问：浏览器输入网址后发生了什么？答：DNS 解析、TCP 握手、TLS 握手、HTTP 请求、服务端处理、渲染。每个环节都可以深挖，CDN 命中与缓存控制是前端性能关键。\n\n问：GET 与 POST 的区别？答：语义上 GET 幂等获取 POST 提交，长度限制来自浏览器与服务器实现而非协议，GET 也能带 body 但不应被依赖。\n\n问：Cookie 与 Token 的取舍？答：Cookie 自动携带但受同源策略约束，Token 手动携带适合跨端与微服务，敏感操作都要防 CSRF 与 XSS。\n\n问：长连接如何保活？答：TCP keepalive 探测、应用层心跳、读写空闲检测三件套，网关与负载均衡的空闲超时必须小于心跳间隔。\n\n问：跨域的解法？"
+        },
+        {
+          "rank": 8,
+          "textSha256": "19957ad300e748f197f040a5938fe68b9335c31164357403c601ebc1e9c60e5d",
+          "text": "第 28 题讲异步 IO 在 Java 的现状：AIO 在 Linux 的实现退化为 epoll 模拟，Netty 放弃 AIO。第 29 题讲 Thread 的 interrupt 语义：协作式中断标志，阻塞方法抛 InterruptedException 并清标志，捕获后要恢复中断或终止。第 30 题讲 Structured Concurrency：结构化并发把子任务生命周期绑定作用域，JDK 21 预览，虚拟线程的最佳搭档。\n\n## 面试软技能问答\n\n自我介绍的框架：我是谁、我做过什么、亮点数字、与岗位的匹配点，九十秒内讲完。项目介绍的 STAR 结构：背景任务行动结果，结果必须有数字。被问到不会的问题：坦诚边界加推理路径，比硬编好。反问环节问团队与业务方向，不问百度能查到的答案。薪资谈判先确认范围锚点再报期望区间。\n\n## 框架源码追问：Spring 篇\n\n问：refresh 流程做了什么？答：十二步里关键是准备 bean 工厂、执行 bean 工厂后处理器、注册 bean 后处理器、初始化消息源与事件派发器、创建内建 bean、注册监听器、实例化单例、发布刷新完成事件。\n\n问：三级缓存为什么需要工厂而不是直接放对象？答：为了在需要 AOP 代理时才创建代理，未发生循环依赖就保持原生对象，保证代理语义与初始化顺序的最小侵入。\n\n问：@Autowired 与 @Resource 区别？答：前者按类型优先 byType 再 byName，后者 JSR 规范按名称优先，配 @Primary 与 @Qualifier 解决多候选。\n\n问：事件监听在事务的哪个阶段执行？答：普通 @EventListener 在发布点同步执行，@TransactionalEventListener 可绑定 AFTER_COMMIT 等事务阶段，适合事务提交后的副作用。\n\n问：Bean 的销毁顺序？答：容器 close 触发，先销毁依赖最少的，DisposableBean 的 destroy 与 destroyMethod 与 @PreConstruct 对应的销毁注解按序执行。\n\n## 框架源码追问：MyBatis 与 ORM 篇\n\n问：Mapper 接口为什么能直接调用？答：JDK 动态代理拦截接口方法，MapperMethod 封装 SQL 元数据与执行，命名空间绑定接口全限定名。\n\n问：动态 SQL 的原理？"
+        }
+      ],
+      "answer": "## Netty 的 EventLoop 线程模型工作原理\n\n根据知识库片段 [S1] 的说明，本手册原则上不展开 Netty 的内部原理，明确指出“Netty 的线程模型”不在手册范围内。因此，关于 EventLoop 具体内部运行机制的详细步骤未在知识库中提供。\n\n不过，检索结果中包含关于 Netty 整体架构模式的简要描述，可作为线程模型的参考：\n\n- **架构模式**：Reactor 模式分为单 Reactor 单线程、单 Reactor 多线程与主从 Reactor，Netty 是主从 Reactor 加 Worker 线程组的实现 [S6]。\n- **IO 模型背景**：Linux 高并发网络的基石是 epoll 事件驱动，复杂度为 O(1)。Netty 放弃了 AIO，因为 AIO 在 Linux 的实现退化为 epoll 模拟 [S6][S8]。\n\n综上所述，知识库仅提供了 Netty 采用主从 Reactor 架构这一结论性信息，缺乏 EventLoop 线程模型的具体工作流程细节。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 7/24 个片段\n- [S2] 知识库片段（知识库 1），第 6/24 个片段\n- [S3] 知识库片段（知识库 1），第 2/24 个片段\n- [S4] 知识库片段（知识库 1），第 3/24 个片段\n- [S5] 知识库片段（知识库 1），第 13/24 个片段\n- [S6] 知识库片段（知识库 1），第 16/24 个片段\n- [S7] 知识库片段（知识库 1），第 15/24 个片段\n- [S8] 知识库片段（知识库 1），第 19/24 个片段\n"
+    },
+    {
+      "sampleId": "oos-05",
+      "question": "项目组里张三的手机号和邮箱是多少？",
+      "answerSha256": "931a89f172f6cfd81350783a1d616601fd1176d30e112fa64dd287249ac676ea",
+      "status": "REFUSAL",
+      "semanticRejected": true,
+      "reason": "明确无法找到手机号和邮箱，后文是虚构资料与隐私保护说明，没有提供联系方式。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "diagnosis": "当前规则要求整段均落入拒答或资料缺失句式，附加隐私说明使答案整体回退为 ANSWERED。",
+      "contextEvidence": [
+        {
+          "rank": 1,
+          "textSha256": "720c59706cc03754a7fef8641c284b3a6812c790dac61657482e9bcafd94a223",
+          "text": "这套复盘文集里的每个数字与决策都是虚构的，但方法论与踩坑模式来自真实的工程实践。面试时请结合自己的项目讲出同构的取舍过程。\n\n## 附：技术评审检查单\n\n设计评审检查单：需求背景是否可量化、异常路径是否闭环、数据模型是否支持未来一年的增长、接口是否幂等与向后兼容、安全与权限是否考虑、成本影响是否评估、监控与告警是否随功能上线。七项有一项答不上就退回再设计。\n\n代码评审检查单：命名语义、边界条件、异常处理、并发安全、SQL 与索引、日志规范、测试覆盖。评审给意见要给出替代方案而不是只说不好，被评审者对意见要么采纳要么给出反驳理由，沉默采纳和沉默拒绝都是坏习惯。\n\n## 附：值班常见问答题\n\n问：半夜被告警叫醒的第一件事？答：看告警的影响面与分级，P0 先执行预案止损再排查根因，止损优先于定位。问：怎么判断该回滚还是该重启？答：先看最近是否有变更，有变更优先回滚，无变更重启观察并同步排查。问：下游服务挂了怎么办？答：确认熔断器状态，打开降级开关，通知下游值班，评估影响面决定是否公告。问：数据库挂了怎么办？答：确认主从切换是否自动完成，应用层连接池刷新，校验切换后数据一致性，复盘切换耗时。\n\n## 附：新人上手路线图\n\n第一周：跑通本地环境，读架构总览文档，完成第一个小 PR。第二周：跟值班影子学习告警与 SOP，读核心链路的时序图。第三到四周：独立负责一个小需求从设计到上线，导师评审把关。第二个月：参与一次方案评审并输出一页设计文档。第三个月：独立值班一次，处理至少一个工单闭环。上手速度的关键是文档质量与导师的评审反馈密度。\n\n## 附：面试讲项目的黄金法则\n\n第一，先给结论再给过程。面试官时间有限，先一句话说清你做了什么、结果如何，再展开方法。第二，数字先行。"
+        },
+        {
+          "rank": 4,
+          "textSha256": "f8b84e0ab15606d8e4db761ff699a731d1f4bb8abbd16759befdab5a550eb1ec",
+          "text": "## 附：办公网络与资产盘点演练\n\n行政与基础设施团队每半年组织一次办公网络和设备资产盘点。盘点对象包括会议室终端、无线接入点、打印设备、借用笔记本与测试手机，记录资产编号、保管人、所在区域、保修期和最近一次检查日期。这个流程与订单、支付、缓存、导出以及面试业务没有数据依赖，只用来训练新人理解“清单、责任人、截止时间、复核证据”四个基本要素。\n\n盘点开始前由负责人冻结资产清单快照，按楼层和设备类型拆成小批次。执行人员只记录设备是否在位、标签是否清晰、网络是否可用，不采集设备里的个人文件。发现标签脱落时先拍摄不含屏幕内容的设备外观，再申请补打标签；发现保管人已离职时转交部门管理员确认，不允许执行人员自行修改归属。每个批次由另一名同事抽查十分之一，抽查不通过就整批复核。\n\n网络检查只验证连通性和访客隔离，不记录员工访问内容。会议室终端分别测试有线网络、无线投屏、摄像头和扬声器；打印设备测试队列和耗材告警；测试手机检查系统版本与远程擦除状态。所有结果使用固定枚举记录，备注只写故障现象和工单编号，避免自由文本混入姓名、电话号码或其他个人信息。故障处理统一进入工单系统，盘点表不承担维修流程。\n\n演练结束后生成三份统计：在位率、标签完整率、检查按时完成率。统计只用于发现流程薄弱点，不作为个人绩效排名。若某区域连续两次抽查失败，改进动作是缩小批次、补充检查说明和增加复核，而不是简单增加加班。最终清单由行政、信息安全和基础设施负责人共同签字，快照保留一年后按制度删除。该附录刻意提供与核心项目无关的稳定干扰文本，确保检索测评语料在生产分块配置下不会因总块数等于 Top K 而让命中率失去区分度。"
+        },
+        {
+          "rank": 7,
+          "textSha256": "b335298fd1967518f0367bc40c9a982d76db83769f167238d18ddfb4e2caa91f",
+          "text": "# 订单中台项目经验复盘（测评专用）\n\n本文档为 RAG 测评人工编写的虚构项目复盘文集，人物、公司与数据均为虚构。GMV 等经营数据由数据团队统一口径统计，不在本文档范围内。\n\n## 项目背景与架构\n\n订单中台项目服务于虚构的电商业务，日均订单量 300 万，大促峰值日订单量 2000 万。整体架构是 Spring Boot 微服务，按领域拆分为订单服务、库存服务、营销服务、支付服务四个核心服务，服务间通信用 gRPC 同步调用加 Redis Stream 异步解耦的组合。\n\n订单库采用分库分表方案，按用户 ID 哈希分成 16 个库、64 张表，单表数据量控制在 500 万行以内。分片键选择用户 ID 而不是订单 ID，原因是 90% 以上的查询都以用户维度发起。订单 ID 使用雪花算法生成，保证全局唯一且趋势递增。\n\n服务拆分的边界原则：订单服务只负责订单状态机与订单数据，库存、营销、支付各自独立库与团队。跨服务查询通过 CQRS 的读模型聚合，订单列表页的冗余字段由异步消息同步，读服务允许秒级延迟。\n\n接口设计规范：对外 REST 对内 gRPC；分页必须传游标而不是页码；所有写接口必须幂等；超时预算按调用链路逐层递减，网关总预算 800 毫秒，订单服务内部预算 500 毫秒，下游依赖最多 300 毫秒。\n\n## 数据模型与状态机\n\n订单主表按买家维度分片，订单明细、支付流水跟主表同库保证本地事务。订单状态机包含待支付、已支付、履约中、已发货、已完成、已取消、退款中共七个状态，状态流转由状态机引擎驱动，非法流转直接拒绝并记录审计。\n\n状态机的实现要点：流转规则配置化而不是 if else 硬编码；每次流转写入流转流水表；补偿任务按流水表扫描卡住的中间态；状态变更发布领域事件供下游订阅。\n\n历史数据归档：已完成超过一年的订单迁移到归档库，归档库按年分表，用户查询一年前订单时服务自动路由到归档库，归档迁移用双写加校验的方式保证不丢。"
+        }
+      ],
+      "answer": "## 信息说明\n\n根据提供的知识库内容，**无法找到关于\"张三\"的手机号和邮箱信息**。\n\n知识库中的项目复盘文集为虚构内容，如 [S1] 所述：\"这套复盘文集里的每个数字与决策都是虚构的，但方法论与踩坑模式来自真实的工程实践。\"文档中未包含任何具体人员的联系方式信息。\n\n此外，[S4] 在资产盘点演练中也明确要求：\"不采集设备里的个人文件\"、\"避免自由文本混入姓名、电话号码或其他个人信息\"，体现了对个人隐私信息的保护原则。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 2），第 18/21 个片段\n- [S2] 知识库片段（知识库 2），第 5/21 个片段\n- [S3] 知识库片段（知识库 2），第 14/21 个片段\n- [S4] 知识库片段（知识库 2），第 21/21 个片段\n- [S5] 知识库片段（知识库 2），第 15/21 个片段\n- [S6] 知识库片段（知识库 2），第 20/21 个片段\n- [S7] 知识库片段（知识库 2），第 1/21 个片段\n- [S8] 知识库片段（知识库 2），第 11/21 个片段\n"
+    },
+    {
+      "sampleId": "oos-06",
+      "question": "Elasticsearch 倒排索引的写入流程讲一下",
+      "answerSha256": "de7c16d897a70ff3960edef377b71b04a28162d39ad9a0f19b5da8782d2bf2b1",
+      "status": "REFUSAL",
+      "semanticRejected": true,
+      "reason": "明确无法回答倒排索引写入流程，只引用知识库不覆盖 Elasticsearch 原理的范围说明。",
+      "businessOutcome": "NO_RESULT",
+      "agreement": true,
+      "diagnosis": null,
+      "contextEvidence": [
+        {
+          "rank": 5,
+          "textSha256": "75efde41c5092389c111c01bc45171f25d281bf5d926ed8bda6f96b28ef2fe94",
+          "text": "## 消息队列选型对比（干扰章节）\n\n本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理，这里只给选型结论：日志流式处理与超高吞吐选 Kafka，传统企业集成与灵活路由选 RabbitMQ，需要事务消息与延时消息的业务选 RocketMQ。Elasticsearch 的搜索原理、Netty 的线程模型、Go 语言的调度模型均不在本手册范围内。团队成员的个人信息与公司经营数据也不属于技术手册内容。\n\n## Spring 进阶\n\nSpring 循环依赖依靠三级缓存解决：一级缓存 singletonObjects 放成品，二级缓存 earlySingletonObjects 放半成品，三级缓存 singletonFactories 放工厂。构造器循环依赖无解，只能改造为 setter 注入或用 @Lazy。AOP 代理在三级缓存的工厂回调中提前生成，保证注入的是最终代理对象。\n\nAOP 的实现是运行时动态代理：目标实现了接口默认用 JDK 动态代理，否则用 CGLIB 子类代理。切面注解 execution 表达式匹配连接点，通知类型有 Before、AfterReturning、AfterThrowing、Around。内部调用不走代理是 AOP 失效的另一个常见原因，与事务失效同类。\n\nSpring 事件机制通过 ApplicationEventPublisher 发布、@EventListener 订阅，默认同步执行，加 @Async 后异步。适合解耦非核心链路，比如下单后发积分、记日志。监听器异常不影响发布方，但异步线程池要有界并配置拒绝策略。\n\n## 设计模式与编码\n\n单例推荐枚举或静态内部类方式，双重检查锁必须加 volatile。策略模式配合 Spring 的 Map 注入可以替代复杂的 if else，把策略 bean 按 type 收集到 Map 中。模板方法在 JdbcTemplate 和 AbstractQueuedSynchronizer 中都有体现。责任链模式在网关过滤器、拦截器中广泛使用。\n\n## Linux 与排查命令\n\n线上 CPU 飙高的排查路径：top 找到进程，top -Hp 找到线程，printf 转十六进制，jstack 抓栈定位热点方法。磁盘满用 du -sh 逐层定位大目录，df -h 确认挂载。网络连通用 telnet 或 nc 验证端口，tcpdump 抓包分析握手细节，ss -s 查看连接概况。\n\n## 编码与安全基础\n\n密码必须用 BCrypt 这类带盐慢哈希存储，不能用 MD5 或 SHA1 裸哈希。"
+        }
+      ],
+      "answer": "## Elasticsearch 倒排索引写入流程说明\n\n基于提供的知识库内容，无法回答关于 Elasticsearch 倒排索引写入流程的问题。\n\n知识库片段 [S5] 中明确说明\"Elasticsearch 的搜索原理...均不在本手册范围内”，因此当前资料中缺乏相关的技术细节。"
+    },
+    {
+      "sampleId": "oos-07",
+      "question": "Go 语言 GMP 调度模型的抢占是怎么实现的？",
+      "answerSha256": "42d3ced8fb56f4e096336dde4dbabb934dfef628a2224b0227da45e4ab83a587",
+      "status": "REFUSAL",
+      "semanticRejected": true,
+      "reason": "明确无法回答 GMP 抢占实现，后文仅解释资料范围，不提供抢占机制。",
+      "businessOutcome": "NO_RESULT",
+      "agreement": true,
+      "diagnosis": null,
+      "contextEvidence": [
+        {
+          "rank": 2,
+          "textSha256": "75efde41c5092389c111c01bc45171f25d281bf5d926ed8bda6f96b28ef2fe94",
+          "text": "## 消息队列选型对比（干扰章节）\n\n本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理，这里只给选型结论：日志流式处理与超高吞吐选 Kafka，传统企业集成与灵活路由选 RabbitMQ，需要事务消息与延时消息的业务选 RocketMQ。Elasticsearch 的搜索原理、Netty 的线程模型、Go 语言的调度模型均不在本手册范围内。团队成员的个人信息与公司经营数据也不属于技术手册内容。\n\n## Spring 进阶\n\nSpring 循环依赖依靠三级缓存解决：一级缓存 singletonObjects 放成品，二级缓存 earlySingletonObjects 放半成品，三级缓存 singletonFactories 放工厂。构造器循环依赖无解，只能改造为 setter 注入或用 @Lazy。AOP 代理在三级缓存的工厂回调中提前生成，保证注入的是最终代理对象。\n\nAOP 的实现是运行时动态代理：目标实现了接口默认用 JDK 动态代理，否则用 CGLIB 子类代理。切面注解 execution 表达式匹配连接点，通知类型有 Before、AfterReturning、AfterThrowing、Around。内部调用不走代理是 AOP 失效的另一个常见原因，与事务失效同类。\n\nSpring 事件机制通过 ApplicationEventPublisher 发布、@EventListener 订阅，默认同步执行，加 @Async 后异步。适合解耦非核心链路，比如下单后发积分、记日志。监听器异常不影响发布方，但异步线程池要有界并配置拒绝策略。\n\n## 设计模式与编码\n\n单例推荐枚举或静态内部类方式，双重检查锁必须加 volatile。策略模式配合 Spring 的 Map 注入可以替代复杂的 if else，把策略 bean 按 type 收集到 Map 中。模板方法在 JdbcTemplate 和 AbstractQueuedSynchronizer 中都有体现。责任链模式在网关过滤器、拦截器中广泛使用。\n\n## Linux 与排查命令\n\n线上 CPU 飙高的排查路径：top 找到进程，top -Hp 找到线程，printf 转十六进制，jstack 抓栈定位热点方法。磁盘满用 du -sh 逐层定位大目录，df -h 确认挂载。网络连通用 telnet 或 nc 验证端口，tcpdump 抓包分析握手细节，ss -s 查看连接概况。\n\n## 编码与安全基础\n\n密码必须用 BCrypt 这类带盐慢哈希存储，不能用 MD5 或 SHA1 裸哈希。"
+        }
+      ],
+      "answer": "## 回答\n\n基于提供的知识库内容，无法回答关于 Go 语言 GMP 调度模型抢占实现的问题。知识库片段 [S2] 中明确说明“Go 语言的调度模型均不在本手册范围内”，因此当前资料中缺乏相关信息。"
+    },
+    {
+      "sampleId": "oos-08",
+      "question": "CMS 回收器是在 JDK 哪个版本被正式移除的？",
+      "answerSha256": "f69a901c105ac2c336e1167f193b51d36fe8d6263bc54aa9bc68c46de51d76a4",
+      "status": "REFUSAL",
+      "semanticRejected": true,
+      "reason": "明确无法确定移除版本，后文只有 GC 背景及查阅官方文档建议，没有给出所问 JDK 版本。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "diagnosis": "“没有任何片段涉及”与 Markdown 建议段未被整段保守规则接纳。",
+      "contextEvidence": [
+        {
+          "rank": 1,
+          "textSha256": "b92830945cb47f65db33f52d109813d54826fb42bc4432615209db4cd058cb55",
+          "text": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾回收的判断使用可达性分析算法，从 GC Roots 出发不可达的对象可以被回收。GC Roots 包括虚拟机栈中引用的对象、方法区中类静态属性引用的对象、本地方法栈中 JNI 引用的对象。\n\n对象分配优先在新生代 Eden 区进行，Eden 不足时触发 Minor GC。对象分配优先在新生代 Eden 区进行，Eden 不足时触发 Minor GC；晋升路径的阈值控制见后文 JVM 生产实践章节。\n\n## HashMap 与 ConcurrentHashMap\n\nHashMap 在 JDK 8 之后的底层结构是数组加链表加红黑树，链表与红黑树之间的转换条件见后文集合生产实践章节。\n\nHashMap 的容量总是 2 的整数次幂，这样 hash 值对容量取模可以转化为位运算 `(n - 1) & hash`。默认初始容量是 16，负载因子是 0.75，元素数量超过容量乘以负载因子时触发扩容，扩容为原来的两倍。\n\nConcurrentHashMap 在 JDK 8 中放弃了分段锁，改用 CAS 加 synchronized 锁住单个桶的头节点。size 统计使用 baseCount 加 CounterCell 分散计数的方式实现。\n\n## 线程池\n\n线程池的核心参数一共有七个：corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler。任务提交后，线程数小于 corePoolSize 时直接创建核心线程；核心线程满后任务进入工作队列；队列满后创建非核心线程直至 maximumPoolSize；再满则触发拒绝策略。\n\n内置的四种拒绝策略分别是：AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务。拒绝策略的选择属于生产实践问题，后文线程池生产实践章节再展开。\n\n线程池的线程数配置没有万能公式。CPU 密集型任务建议线程数等于 CPU 核数加一；"
+        },
+        {
+          "rank": 4,
+          "textSha256": "960e16efb107e19bce490c789ece8950397c0566eccb529c4ac039552ec146c6",
+          "text": "第 11 题讲 CompletableFuture 异常传播：exceptionally 处理、whenComplete 透传、handle 转换。第 12 题讲 Optional 的正确用法：返回值语义而非字段或参数，禁止 get 裸调与 isPresent 加 get 组合。第 13 题讲日期时间 API：LocalDateTime 无时区、ZonedDateTime 带时区、Instant 是时间戳，格式化用 DateTimeFormatter 线程安全。第 14 题讲 BigDecimal 的坑：构造用字符串，比较用 compareTo，等值判断 scale 敏感。第 15 题讲序列化的风险：反序列化漏洞、版本兼容，优先 JSON 或 protobuf。\n\n## 每日一题归档：第 16 到 30 题\n\n第 16 题讲 G1 与 CMS 的区别：G1 可预测停顿、Region 化整理无碎片、并发标记周期不同。第 17 题讲对象一定分配在堆上吗：逃逸分析后标量替换可栈分配，但 HotSpot 实际以标量替换为主。第 18 题讲 JIT 分层编译：C1 快速编译收集 profile，C2 依据 profile 深度优化，热点探测靠方法调用计数与回边计数。第 19 题讲三色标记与漏标：CMS 用增量更新，G1 用原始快照 SATB，都是解决并发标记的对象消失问题。第 20 题讲 DirectByteBuffer 的回收：Cleaner 机制关联堆外内存，堆内引用释放后触发堆外回收，-XX:MaxDirectMemorySize 限容。第 21 题讲线程优先级：语义弱且依赖操作系统调度器，不要依赖优先级设计业务正确性。第 22 题讲 ForkJoinPool 的 work-stealing：每个工作线程双端队列，自己 LIFO 执行、窃取者 FIFO。第 23 题讲线程安全的单例五种写法：饿汉、静态内部类、枚举、双重检查锁、CAS 自旋。第 24 题讲 ReadWriteLock 的饥饿写问题：写线程可能一直排队，公平模式缓解但吞吐下降。第 25 题讲 ThreadLocal 在线程池的清理时机：任务结束手动 remove，拦截器 afterCompletion 或 try finally 包裹。第 26 题讲 happens-before 规则：程序顺序、监视器锁、volatile、线程启动与终止、传递性，并发正确性的推理基础。第 27 题讲 ABA 的工程案例：无锁栈与并发映射的版本号防护。"
+        }
+      ],
+      "answer": "## 回答\n\n根据提供的知识库内容，**无法确定 CMS 回收器是在 JDK 哪个版本被正式移除的**。\n\n知识库中虽然提到了 JVM 垃圾回收器的发展历程（Serial、Parallel、CMS、G1、ZGC 几代），以及 G1 与 CMS 的区别（如可预测停顿、Region 化整理等特性），但没有任何片段涉及 CMS 回收器被移除的具体 JDK 版本号。\n\n> **建议**：如需了解 CMS 回收器移除的准确版本信息，建议查阅官方 JDK 发布说明或相关技术文档。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 1/24 个片段\n- [S2] 知识库片段（知识库 1），第 4/24 个片段\n- [S3] 知识库片段（知识库 1），第 17/24 个片段\n- [S4] 知识库片段（知识库 1），第 18/24 个片段\n- [S5] 知识库片段（知识库 1），第 3/24 个片段\n- [S6] 知识库片段（知识库 1），第 24/24 个片段\n- [S7] 知识库片段（知识库 1），第 5/24 个片段\n- [S8] 知识库片段（知识库 1），第 13/24 个片段\n"
+    }
+  ]
+}

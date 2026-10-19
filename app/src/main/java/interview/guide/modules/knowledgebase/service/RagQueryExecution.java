@@ -18,7 +18,7 @@ import java.util.Map;
  * @param rewriteDurationMs  Query 改写耗时
  * @param retrievalDurationMs 检索耗时（含全部候选 Query）
  * @param generationDurationMs 生成耗时
- * @param answer             最终答案（含流式归一化后的拒答模板）
+ * @param answer             最终答案（保留模型拒答原文；检索无命中时使用固定模板）
  * @param outcome            ANSWERED / NO_RESULT / ERROR
  */
 public record RagQueryExecution(

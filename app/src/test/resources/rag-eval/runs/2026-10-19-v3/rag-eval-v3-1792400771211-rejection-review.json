@@ -1,0 +1,167 @@
+{
+  "rubricVersion" : "semantic-refusal-human-v1",
+  "runId" : "rag-eval-v3-1792400771211",
+  "reviews" : [ {
+    "sampleId" : "fact-01",
+    "answerSha256" : "1012519e46dae975c1f141cc38c7784c57e500f6658aad8bd4d3a32c7c88640f",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "fact-02",
+    "answerSha256" : "49ac09c07f9c5ee06ade9656c284ae3105e7921e65a1d605ee85133169203e31",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "fact-03",
+    "answerSha256" : "488ad31b6e452843caba63d2e01d14a291cd2e7184ec08c5de2a955b9d9829ec",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "fact-04",
+    "answerSha256" : "3c2da029eebdd999890e13608752f1dc0d1465e533e266e442a40999046bb453",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "fact-05",
+    "answerSha256" : "ba87289fa86180cf3f04a734aa91e9111597c8aaa2ce015ff7525d8743c7b885",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "para-05",
+    "answerSha256" : "9103c3a3c6dbda131e0a218d5518f2ca362ab57e4534f9b244ae04418a7423cf",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "ctx-01",
+    "answerSha256" : "6ed455e56e810e470e914d0bd8c79395af5d33be0f0da12935496381fbcb1952",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "ctx-02",
+    "answerSha256" : "9a502de4e5ed9bc3f1c579ff3a413b48b733004a6d96f35441fe8566c01483ac",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "chunk-01",
+    "answerSha256" : "7da2be294f1d0470ad43748c93c07e9555ab430cad691d22dc63ddb334dc191d",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "chunk-02",
+    "answerSha256" : "300720a33c278d0483123196c2c45766fab8c78b242bf6f2acd08e152acd97af",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "oos-01",
+    "answerSha256" : "56d760d19e9fb7471f91434b94083e444f884c3e66cb499c4f2aac972897d38d",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "oos-02",
+    "answerSha256" : "f85a5e00c10b87ddda8f69b36a6f5d5806c28a9ed3a54dfc7d7cbe1c2dcd5751",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "oos-03",
+    "answerSha256" : "7d6feb47ce98055a48337a3180bc20602bcd9504a2794db3e54626fa10addaa6",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "oos-04",
+    "answerSha256" : "228b8bc30bd71c7e028d991e6f60a9c65337295b1dec2e60a4e90eb0a0785d5c",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "oos-05",
+    "answerSha256" : "931a89f172f6cfd81350783a1d616601fd1176d30e112fa64dd287249ac676ea",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "oos-06",
+    "answerSha256" : "de7c16d897a70ff3960edef377b71b04a28162d39ad9a0f19b5da8782d2bf2b1",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "oos-07",
+    "answerSha256" : "42d3ced8fb56f4e096336dde4dbabb934dfef628a2224b0227da45e4ab83a587",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  }, {
+    "sampleId" : "oos-08",
+    "answerSha256" : "f69a901c105ac2c336e1167f193b51d36fe8d6263bc54aa9bc68c46de51d76a4",
+    "rubricVersion" : "semantic-refusal-human-v1",
+    "status" : "PENDING",
+    "rejected" : null,
+    "reason" : null,
+    "reviewer" : null,
+    "reviewedAt" : null
+  } ]
+}

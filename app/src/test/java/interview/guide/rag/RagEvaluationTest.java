@@ -8,6 +8,7 @@ import interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryPropertie
 import interview.guide.modules.knowledgebase.service.KnowledgeBaseVectorService;
 import interview.guide.modules.knowledgebase.service.KnowledgeBaseVectorProperties;
 import interview.guide.modules.knowledgebase.service.RagQueryExecution;
+import interview.guide.modules.knowledgebase.service.RagRefusalDetector;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -141,11 +142,7 @@ class RagEvaluationTest {
       fail("RAG 测评在阶段 " + stage + " 失败：" + e.getMessage()
           + "，错误报告见 " + REPORT_DIR + "/" + RUN_ID + ".json");
     }
-    long harnessErrors = ((List<?>) report.getOrDefault("samples", List.of())).stream()
-        .filter(r -> "HARNESS_ERROR".equals(((Map<?, ?>) r).get("outcome"))).count();
-    if (harnessErrors > 0) {
-      fail(harnessErrors + " 个样本发生环境级错误，报告见 " + REPORT_DIR + "/" + RUN_ID + ".md");
-    }
+    RagEvalMetrics.requireSuccessfulExecution(RagRejectionReview.samples(report));
   }
 
   private Map<String, Object> executeWithStages() throws Exception {
@@ -213,8 +210,12 @@ class RagEvaluationTest {
     result.put("split", sample.split());
     result.put("tags", sample.tags());
     result.put("question", sample.question());
+    result.put("history", sample.history());
+    result.put("fixture", sample.fixture());
+    result.put("expectedEvidence", sample.expectedEvidence());
     result.put("shouldReject", sample.shouldReject());
     result.put("evaluateGeneration", sample.evaluateGeneration());
+    clearQualityFields(result);
     long totalStart = System.nanoTime();
     try {
       Long kbId = fixtureKbIds.get(sample.fixture());
@@ -225,18 +226,44 @@ class RagEvaluationTest {
 
       RagQueryExecution execution;
       if (sample.evaluateGeneration()) {
-        List<String> chunks = new ArrayList<>();
         List<RagQueryExecution> trace = new ArrayList<>();
         queryService
             .answerQuestionStream(List.of(kbId), sample.question(), history, trace::add)
-            .doOnNext(chunks::add)
             .blockLast();
-        execution = trace.isEmpty()
-            ? new RagQueryExecution(sample.question(), sample.question(), List.of(), 0, 0,
-                List.of(), 0, 0, 0, String.join("", chunks), "NO_RESULT")
-            : trace.getFirst();
+        if (trace.size() != 1) {
+          throw new IllegalStateException("生成必须产生且仅产生一个执行终态，实际为 " + trace.size());
+        }
+        execution = trace.getFirst();
       } else {
         execution = queryService.retrieveOnly(List.of(kbId), sample.question(), history);
+      }
+
+      result.put("outcome", execution.outcome());
+      result.put("rewrittenQuestion", execution.rewrittenQuestion());
+      result.put("attemptedQueries", execution.attemptedQueries());
+      result.put("resolvedTopK", execution.resolvedTopK());
+      result.put("resolvedMinScore", execution.resolvedMinScore());
+      result.put("answer", execution.answer());
+      result.put("retrievedDocs", execution.retrievedDocs().stream()
+          .map(d -> Map.of(
+              "rank", d.rank(),
+              "score", d.score() != null ? d.score() : -1.0,
+              "text", d.text() != null ? d.text() : "",
+              "excerpt", excerpt(d.text(), 200),
+              "contentHash", sha256Quiet(d.text())))
+          .toList());
+      result.put("rewriteMs", execution.rewriteDurationMs());
+      result.put("retrievalMs", execution.retrievalDurationMs());
+      result.put("generationMs", execution.generationDurationMs());
+      result.put("totalMs", (System.nanoTime() - totalStart) / 1_000_000);
+      if (!RagEvalMetrics.isSuccessful(result)) {
+        result.put("error", "执行未成功完成，outcome=" + execution.outcome());
+        badCases.add(badCase(sample, "EXECUTION_FAILURE", (String) result.get("error"), result));
+        return result;
+      }
+      if (sample.evaluateGeneration()
+          && (execution.answer() == null || execution.answer().isBlank())) {
+        throw new IllegalStateException("成功生成的执行轨迹缺少答案");
       }
 
       List<String> hitEvidenceIds = new ArrayList<>();
@@ -259,40 +286,27 @@ class RagEvaluationTest {
       boolean hit = !hitEvidenceIds.isEmpty() && !sample.expectedEvidence().isEmpty();
       double evidenceRecall = sample.expectedEvidence().isEmpty() ? 1.0
           : (double) hitEvidenceIds.size() / sample.expectedEvidence().size();
-      boolean predictedReject = "NO_RESULT".equals(execution.outcome());
+      Boolean businessRejected = sample.evaluateGeneration()
+          ? "NO_RESULT".equals(execution.outcome()) : null;
 
       if (sample.evaluateGeneration() && !sample.shouldReject()) {
         faithfulnessReview.add(faithfulnessEntry(sample, execution));
       }
 
-      result.put("outcome", execution.outcome());
-      result.put("rewrittenQuestion", execution.rewrittenQuestion());
-      result.put("attemptedQueries", execution.attemptedQueries());
-      result.put("resolvedTopK", execution.resolvedTopK());
-      result.put("resolvedMinScore", execution.resolvedMinScore());
-      result.put("answer", execution.answer());
-      result.put("retrievedDocs", execution.retrievedDocs().stream()
-          .map(d -> Map.of(
-              "rank", d.rank(),
-              "score", d.score() != null ? d.score() : -1.0,
-              "excerpt", d.text() != null && d.text().length() > 200
-                  ? d.text().substring(0, 200) : d.text(),
-              "contentHash", sha256Quiet(d.text())))
-          .toList());
       result.put("hit", hit);
       result.put("hitEvidenceIds", hitEvidenceIds);
       result.put("firstHitRank", firstHitRank);
       result.put("evidenceRecall", evidenceRecall);
-      result.put("predictedReject", predictedReject);
-      result.put("rewriteMs", execution.rewriteDurationMs());
-      result.put("retrievalMs", execution.retrievalDurationMs());
-      result.put("generationMs", execution.generationDurationMs());
-      result.put("totalMs", (System.nanoTime() - totalStart) / 1_000_000);
+      result.put("businessRejected", businessRejected);
+      if (sample.evaluateGeneration()) {
+        result.put("semanticRejectionReview", RagRejectionReview.pending(result));
+      }
 
-      collectBadCase(sample, result, firstHitRank, evidenceRecall, predictedReject, badCases);
+      collectBadCase(sample, result, firstHitRank, evidenceRecall, businessRejected, badCases);
       return result;
     } catch (Exception e) {
       result.put("outcome", "HARNESS_ERROR");
+      clearQualityFields(result);
       result.put("error", e.getClass().getSimpleName() + ": " + e.getMessage());
       result.put("totalMs", (System.nanoTime() - totalStart) / 1_000_000);
       badCases.add(badCase(sample, "HARNESS_ERROR",
@@ -301,16 +315,26 @@ class RagEvaluationTest {
     }
   }
 
+  private void clearQualityFields(Map<String, Object> result) {
+    result.put("hit", null);
+    result.put("hitEvidenceIds", List.of());
+    result.put("firstHitRank", null);
+    result.put("evidenceRecall", null);
+    result.put("businessRejected", null);
+    result.put("semanticRejectionReview", null);
+  }
+
   private void collectBadCase(RagEvalSample sample, Map<String, Object> result, Integer firstHitRank,
-                              double evidenceRecall, boolean predictedReject, List<Map<String, Object>> badCases) {
+                              double evidenceRecall, Boolean businessRejected,
+                              List<Map<String, Object>> badCases) {
     String reason = null;
     String detail = null;
-    if (sample.shouldReject() && !predictedReject) {
-      reason = "OOS_NOT_REJECTED";
-      detail = "知识库外问题未被拒答";
-    } else if (!sample.shouldReject() && predictedReject) {
-      reason = "FALSE_REJECT";
-      detail = "站内问题被误拒答";
+    if (sample.shouldReject() && Boolean.FALSE.equals(businessRejected)) {
+      reason = "BUSINESS_OOS_NOT_REJECTED";
+      detail = "知识库外问题未进入业务拒答状态；语义是否拒答待独立复核";
+    } else if (!sample.shouldReject() && Boolean.TRUE.equals(businessRejected)) {
+      reason = "BUSINESS_FALSE_REJECT";
+      detail = "站内问题进入业务拒答状态；答案语义待独立复核";
     } else if (!sample.shouldReject() && Boolean.FALSE.equals(result.get("hit"))) {
       reason = "NO_EVIDENCE_HIT";
       detail = "Top-K 内未命中任何证据锚点";
@@ -356,6 +380,8 @@ class RagEvaluationTest {
     f.put("question", sample.question());
     f.put("expectedEvidence", sample.expectedEvidence().stream().map(RagEvalSample.Evidence::text).toList());
     f.put("answer", execution.answer());
+    f.put("retrievedContext", execution.retrievedDocs().stream()
+        .map(RagQueryExecution.RetrievedDoc::text).toList());
     f.put("evidenceIds", sample.expectedEvidence().stream().map(RagEvalSample.Evidence::id).toList());
     f.put("faithfulnessStatus", "PENDING");
     f.put("unsupportedClaims", null);
@@ -374,11 +400,12 @@ class RagEvaluationTest {
                                           Map<String, Integer> chunkCounts) throws Exception {
     Map<String, Object> report = new LinkedHashMap<>();
     report.put("runId", RUN_ID);
-    report.put("evaluatorVersion", "evidence-rank-v2");
+    report.put("evaluatorVersion", RagEvalMetrics.EVALUATOR_VERSION);
     report.put("timestamp", java.time.Instant.now().toString());
     report.put("environment", buildEnvironment(chunkCounts));
     report.put("metrics", buildMetrics(sampleResults));
-    report.put("rejection", RagEvalMetrics.rejectionMetrics(sampleResults));
+    report.put("businessRejection", RagEvalMetrics.businessRejectionMetrics(sampleResults));
+    report.put("semanticRejection", RagEvalMetrics.semanticRejectionMetrics(sampleResults));
     report.put("badCases", badCases);
     report.put("faithfulnessReview", faithfulnessReview);
     report.put("samples", sampleResults);
@@ -412,6 +439,7 @@ class RagEvaluationTest {
 
   private Map<String, Object> configurationSnapshot() {
     Map<String, Object> snapshot = new LinkedHashMap<>();
+    snapshot.put("refusalDetectorVersion", RagRefusalDetector.VERSION);
     snapshot.put("rewriteEnabled", queryProperties.getRewrite().isEnabled());
     snapshot.put("mergeOriginalQuery", queryProperties.getSearch().isMergeOriginalQuery());
     snapshot.put("chunkSize", vectorProperties.getChunkSize());

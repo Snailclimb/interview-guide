@@ -1,0 +1,237 @@
+{
+  "historicalRunId": "rag-eval-baseline-1788403462034",
+  "currentRunId": "rag-eval-v3-1792400771211",
+  "historicalOverall": {
+    "samples": 40,
+    "harnessErrorCount": 0,
+    "inScope": 32,
+    "Hit@K(%)": 96.875,
+    "MRR": 0.6818,
+    "EvidenceRecall@K": 0.9531,
+    "retrievalMsP50": 161,
+    "retrievalMsP95": 207,
+    "rewriteMsP50": 0,
+    "rewriteMsP95": 0,
+    "generationMsP50": 18730,
+    "generationMsP95": 29928,
+    "endToEndMsP50": 18873,
+    "endToEndMsP95": 30137
+  },
+  "currentOverall": {
+    "samples": 40,
+    "validSamples": 40,
+    "executionFailureCount": 0,
+    "executionSuccessRate": 1.0,
+    "harnessErrorCount": 0,
+    "errorCount": 0,
+    "cancelledCount": 0,
+    "invalidOutcomeCount": 0,
+    "rewriteChangedSamples": 0,
+    "multiQuerySamples": 0,
+    "inScope": 32,
+    "Hit@K(%)": 87.5,
+    "MRR": 0.7066,
+    "EvidenceRecall@K": 0.8281,
+    "retrievalSamples": 40,
+    "retrievalMsP50": 210,
+    "retrievalMsP95": 618,
+    "rewriteSamples": 40,
+    "rewriteMsP50": 0,
+    "rewriteMsP95": 0,
+    "generationSamples": 18,
+    "generationMsP50": 20898,
+    "generationMsP95": 44147,
+    "endToEndSamples": 18,
+    "endToEndMsP50": 21507,
+    "endToEndMsP95": 44667,
+    "failedExecutionSamples": 0
+  },
+  "historicalBusinessRejection": {
+    "tp": 0,
+    "fn": 8,
+    "fp": 0,
+    "tn": 10,
+    "accuracy": 0.5556,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "currentBusinessRejection": {
+    "tp": 3,
+    "fn": 5,
+    "fp": 0,
+    "tn": 10,
+    "samples": 18,
+    "accuracy": 0.7222,
+    "precision": 1.0,
+    "recall": 0.375,
+    "f1": 0.5455,
+    "requestedSamples": 18,
+    "eligibleSamples": 18,
+    "excludedExecutionSamples": 0,
+    "coverage": 1.0,
+    "overallCoverage": 1.0
+  },
+  "currentAssistedSemanticReview": {
+    "inspectedSamples": 8,
+    "determinateSamples": 7,
+    "unsureSamples": 1,
+    "refusalSamples": 7,
+    "businessRefusals": 3,
+    "agreementSamples": 3,
+    "agreementDenominator": 7,
+    "agreementRate": 0.42857142857142855,
+    "determinateCoverage": 0.875,
+    "businessMismatchSampleIds": [
+      "oos-01",
+      "oos-03",
+      "oos-05",
+      "oos-08"
+    ],
+    "unsureSampleIds": [
+      "oos-04"
+    ]
+  },
+  "officialSemanticReview": {
+    "tp": 0,
+    "fn": 0,
+    "fp": 0,
+    "tn": 0,
+    "samples": 0,
+    "accuracy": null,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "requestedSamples": 18,
+    "eligibleSamples": 18,
+    "excludedExecutionSamples": 0,
+    "coverage": 0.0,
+    "overallCoverage": 0.0,
+    "pendingSamples": 18,
+    "unsureSamples": 0,
+    "invalidReviewSamples": 0,
+    "businessMismatchCount": 0,
+    "businessMismatchSampleIds": []
+  },
+  "environmentDifferences": {
+    "gitSha": {
+      "historical": "e247d8e8fc371e49655223620fd006bbbd64fa13",
+      "current": "ebe2697aeaa1c35fc780238f626165cf3e807782"
+    },
+    "fixtureSha256:project-guide.md": {
+      "historical": "e139cc1db203f1e6",
+      "current": "b42adf280a1c671f"
+    },
+    "promptSha256:knowledgebase-query-system.st": {
+      "historical": "fe8d276e4d7ad6e1",
+      "current": "fb8d3e91ee57870d"
+    },
+    "refusalDetectorVersion": {
+      "historical": null,
+      "current": "full-answer-rules-v1"
+    },
+    "rewriteEnabled": {
+      "historical": "false(rag-eval Profile 默认)",
+      "current": false
+    },
+    "mergeOriginalQuery": {
+      "historical": null,
+      "current": false
+    },
+    "chunkSize": {
+      "historical": null,
+      "current": 800
+    },
+    "vectorization": {
+      "historical": null,
+      "current": {
+        "chunkSize": 800,
+        "keepSeparator": true,
+        "maxNumChunks": 10000,
+        "minChunkLengthToEmbed": 5,
+        "minChunkSizeChars": 350,
+        "punctuationMarks": [
+          ".",
+          "?",
+          "!",
+          "\\\\n",
+          "。",
+          "？",
+          "！",
+          "；"
+        ],
+        "splitter": "token",
+        "strategyVersion": "token-v1"
+      }
+    },
+    "search": {
+      "historical": null,
+      "current": {
+        "mergeOriginalQuery": false,
+        "minScoreDefault": 0.28,
+        "minScoreShort": 0.18,
+        "shortQueryLength": 4,
+        "topkLong": 8,
+        "topkMedium": 12,
+        "topkShort": 20
+      }
+    },
+    "history": {
+      "historical": null,
+      "current": {
+        "enabled": true,
+        "maxMessages": 10
+      }
+    },
+    "redisDatabase": {
+      "historical": "1(rag-eval Profile 默认)",
+      "current": "1"
+    },
+    "chunkCount:java-guide.md": {
+      "historical": 25,
+      "current": 24
+    }
+  },
+  "retrievalChanges": [
+    {
+      "sampleId": "fact-03",
+      "question": "HashMap 链表什么时候会转换成红黑树？",
+      "historicalHit": true,
+      "currentHit": false,
+      "historicalRecall": 1.0,
+      "currentRecall": 0.0
+    },
+    {
+      "sampleId": "para-02",
+      "question": "HashMap 里链子拖得太长性能差，啥条件下会变成树结构？",
+      "historicalHit": true,
+      "currentHit": false,
+      "historicalRecall": 1.0,
+      "currentRecall": 0.0
+    },
+    {
+      "sampleId": "ctx-04",
+      "question": "默认自带那个直接抛异常的策略叫什么名字？",
+      "historicalHit": true,
+      "currentHit": false,
+      "historicalRecall": 1.0,
+      "currentRecall": 0.0
+    },
+    {
+      "sampleId": "chunk-03",
+      "question": "HashMap 的扩容触发条件和树化触发条件分别是什么？",
+      "historicalHit": true,
+      "currentHit": true,
+      "historicalRecall": 1.0,
+      "currentRecall": 0.5
+    },
+    {
+      "sampleId": "chunk-04",
+      "question": "订单缓存是怎么防止雪崩的？大促预热的实际效果如何？",
+      "historicalHit": true,
+      "currentHit": true,
+      "historicalRecall": 1.0,
+      "currentRecall": 0.5
+    }
+  ]
+}

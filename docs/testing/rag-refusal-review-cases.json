@@ -1,0 +1,24 @@
+{
+  "reviewDate": "2026-10-19",
+  "detectorVersion": "full-answer-rules-v1",
+  "source": "Codex 审查时直接执行当前编译后的 RagRefusalDetector.isRefusal",
+  "status": "待接入自动回归；当前两个用例均失败，不属于已经通过的测试",
+  "cases": [
+    {
+      "id": "technical-negation-scope",
+      "question": "Redis 是否提供跨节点强一致性？",
+      "answer": "知识库说明 Redis 不提供跨节点强一致性。",
+      "observedRefusal": true,
+      "expectedRefusal": false,
+      "reason": "技术能力的否定陈述是在回答问题，不是助手无法作答。"
+    },
+    {
+      "id": "colon-substantive-answer",
+      "question": "Redis 的默认端口是多少？",
+      "answer": "信息不足：Redis 的默认端口是 6379。",
+      "observedRefusal": true,
+      "expectedRefusal": false,
+      "reason": "虽然以信息不足开头，后文已给出所问实质答案；不能用冒号前短语决定整个回答。"
+    }
+  ]
+}

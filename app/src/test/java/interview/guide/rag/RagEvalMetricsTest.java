@@ -3,10 +3,13 @@ package interview.guide.rag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * RAG 测评指标计算单元测试（不调用模型）。
@@ -17,14 +20,16 @@ class RagEvalMetricsTest {
   private Map<String, Object> sample(String outcome, boolean shouldReject, boolean evaluateGeneration,
                                      Boolean hit, Integer firstHitRank, double evidenceRecall,
                                      boolean predictedReject) {
-    Map<String, Object> m = new java.util.HashMap<>();
+    Map<String, Object> m = new HashMap<>();
     m.put("outcome", outcome);
     m.put("shouldReject", shouldReject);
     m.put("evaluateGeneration", evaluateGeneration);
     m.put("hit", hit);
     m.put("firstHitRank", firstHitRank);
     m.put("evidenceRecall", evidenceRecall);
-    m.put("predictedReject", predictedReject);
+    m.put("businessRejected", predictedReject);
+    m.put("id", "sample");
+    m.put("answer", "测试回答");
     m.put("retrievalMs", 100L);
     m.put("rewriteMs", 50L);
     m.put("generationMs", 5000L);
@@ -57,7 +62,7 @@ class RagEvalMetricsTest {
         sample("ANSWERED", false, true, true, 1, 1.0, false),       // tn
         sample("RETRIEVED", false, false, true, 1, 1.0, false));    // 非生成样本不计入
 
-    Map<String, Object> rejection = RagEvalMetrics.rejectionMetrics(results);
+    Map<String, Object> rejection = RagEvalMetrics.businessRejectionMetrics(results);
 
     assertThat(rejection.get("tp")).isEqualTo(1);
     assertThat(rejection.get("fn")).isEqualTo(1);
@@ -128,7 +133,7 @@ class RagEvalMetricsTest {
         .containsEntry("rewriteChangedSamples", 1L)
         .containsEntry("multiQuerySamples", 1L)
         .containsEntry("generationSamples", 1);
-    assertThat(RagEvalMetrics.rejectionMetrics(results)).containsEntry("samples", 1);
+    assertThat(RagEvalMetrics.businessRejectionMetrics(results)).containsEntry("samples", 1);
   }
 
   @Test
@@ -140,5 +145,79 @@ class RagEvalMetricsTest {
     assertThat(metrics).containsEntry("generationSamples", 0)
         .containsEntry("endToEndSamples", 0)
         .doesNotContainKeys("generationMsP50", "generationMsP95", "endToEndMsP50");
+  }
+
+  @Test
+  @DisplayName("ERROR、环境错误、取消和未知终态不污染质量、拒答及成功耗时")
+  void failedExecutionsAreExcludedFromEveryQualityDenominator() {
+    Map<String, Object> success = sample("ANSWERED", false, true, true, 1, 1, false);
+    List<Map<String, Object>> failures = List.of(
+        sample("ERROR", false, true, false, null, 0, false),
+        sample("HARNESS_ERROR", true, true, false, null, 0, false),
+        sample("CANCELLED", true, true, false, null, 0, true),
+        sample("UNKNOWN", false, true, false, null, 0, false));
+    failures.forEach(s -> {
+      s.put("retrievalMs", 90000L);
+      s.put("generationMs", 90000L);
+      s.put("totalMs", 100000L);
+    });
+    List<Map<String, Object>> results = new ArrayList<>(failures);
+    results.add(success);
+
+    assertThat(RagEvalMetrics.metricsOf(results))
+        .containsEntry("samples", 5).containsEntry("validSamples", 1)
+        .containsEntry("executionSuccessRate", 0.2)
+        .containsEntry("executionFailureCount", 4)
+        .containsEntry("errorCount", 1).containsEntry("harnessErrorCount", 1)
+        .containsEntry("cancelledCount", 1).containsEntry("invalidOutcomeCount", 1)
+        .containsEntry("Hit@K(%)", 100.0).containsEntry("MRR", 1.0)
+        .containsEntry("EvidenceRecall@K", 1.0)
+        .containsEntry("retrievalMsP95", 100L).containsEntry("generationMsP95", 5000L)
+        .containsEntry("failedExecutionSamples", 4)
+        .containsEntry("failedExecutionMsP95", 100000L);
+    assertThat(RagEvalMetrics.businessRejectionMetrics(results))
+        .containsEntry("tn", 1).containsEntry("fn", 0).containsEntry("fp", 0)
+        .containsEntry("samples", 1).containsEntry("requestedSamples", 5)
+        .containsEntry("excludedExecutionSamples", 4).containsEntry("overallCoverage", 0.2);
+    assertThat(RagEvalMetrics.semanticRejectionMetrics(results))
+        .containsEntry("samples", 0).containsEntry("pendingSamples", 1)
+        .containsEntry("excludedExecutionSamples", 4).containsEntry("accuracy", null);
+    assertThatThrownBy(() -> RagEvalMetrics.requireSuccessfulExecution(results))
+        .isInstanceOf(AssertionError.class).hasMessageContaining("4/5");
+  }
+
+  @Test
+  @DisplayName("全部失败或零样本时质量未定义，不产生 TN 或伪造零分")
+  void allFailuresAndEmptyPopulationHaveNoQualityScore() {
+    for (List<Map<String, Object>> results : List.of(
+        List.of(sample("ERROR", false, true, false, null, 0, false)),
+        List.<Map<String, Object>>of())) {
+      assertThat(RagEvalMetrics.metricsOf(results))
+          .containsEntry("validSamples", 0).containsEntry("inScope", 0)
+          .containsEntry("Hit@K(%)", null).containsEntry("MRR", null)
+          .containsEntry("EvidenceRecall@K", null)
+          .doesNotContainKeys("generationMsP50", "retrievalMsP95");
+      assertThat(RagEvalMetrics.businessRejectionMetrics(results))
+          .containsEntry("samples", 0).containsEntry("tn", 0)
+          .containsEntry("accuracy", null).containsEntry("precision", null)
+          .containsEntry("recall", null).containsEntry("f1", null);
+      assertThatThrownBy(() -> RagEvalMetrics.requireSuccessfulExecution(results))
+          .isInstanceOf(AssertionError.class);
+    }
+  }
+
+  @Test
+  @DisplayName("按执行模式校验终态，业务拒答不能从旧 predictedReject 字段推断")
+  void terminalStatusIsValidatedForTheExecutionMode() {
+    Map<String, Object> wrongMode = sample("RETRIEVED", false, true, true, 1, 1, false);
+    Map<String, Object> missing = sample(null, false, true, true, 1, 1, false);
+    Map<String, Object> answered = sample("ANSWERED", true, true, true, 1, 1, false);
+    answered.put("predictedReject", true);
+    assertThat(RagEvalMetrics.isSuccessful(wrongMode)).isFalse();
+    assertThat(RagEvalMetrics.isSuccessful(missing)).isFalse();
+    assertThat(RagEvalMetrics.businessRejectionMetrics(List.of(answered)))
+        .containsEntry("fn", 1).containsEntry("tp", 0).containsEntry("precision", null)
+        .containsEntry("f1", 0.0);
+    RagEvalMetrics.requireSuccessfulExecution(List.of(answered));
   }
 }

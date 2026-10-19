@@ -75,7 +75,7 @@ public class RagMetrics {
     }
   }
 
-  /** 拒答：reason=invalid_request|no_hit；异常与取消不记 */
+  /** 拒答：reason=invalid_request|no_hit|model_refusal；异常与取消不记 */
   public void recordRefusal(String reason) {
     if (enabled) {
       registry.counter(REFUSALS, "reason", reason).increment();

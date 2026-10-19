@@ -1,0 +1,1801 @@
+diff --git a/app/build.gradle b/app/build.gradle
+index c076f89..6221824 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -136,6 +136,18 @@ tasks.register('voiceContextEvaluation', Test) {
+ }
+ 
+ // RAG 测评任务（P1-01）：只运行 rag-eval 标签，需要 RUN_RAG_EVAL=true 防误触付费调用
++tasks.register('ragEvaluationReview', JavaExec) {
++    description = '导入 RAG 语义拒答人工复核并另存报告（仅本地 JSON，不调用模型）'
++    group = 'verification'
++    dependsOn testClasses
++    classpath = sourceSets.test.runtimeClasspath
++    mainClass = 'interview.guide.rag.RagRejectionReview'
++    javaLauncher = javaToolchains.launcherFor {
++        languageVersion = JavaLanguageVersion.of(25)
++    }
++}
++
++// RAG 真实模型评测
+ // 运行方式：RUN_RAG_EVAL=true REDIS_DATABASE=1 ./gradlew :app:ragEvaluation --no-daemon
+ tasks.register('ragEvaluation', Test) {
+     description = '运行 RAG 测评（需要 RUN_RAG_EVAL=true 与本地 PostgreSQL/Redis/LLM Provider）'
+diff --git a/app/src/main/java/interview/guide/modules/knowledgebase/metrics/RagMetrics.java b/app/src/main/java/interview/guide/modules/knowledgebase/metrics/RagMetrics.java
+index a679eb4..143508e 100644
+--- a/app/src/main/java/interview/guide/modules/knowledgebase/metrics/RagMetrics.java
++++ b/app/src/main/java/interview/guide/modules/knowledgebase/metrics/RagMetrics.java
+@@ -75,7 +75,7 @@ public class RagMetrics {
+     }
+   }
+ 
+-  /** 拒答：reason=invalid_request|no_hit；异常与取消不记 */
++  /** 拒答：reason=invalid_request|no_hit|model_refusal；异常与取消不记 */
+   public void recordRefusal(String reason) {
+     if (enabled) {
+       registry.counter(REFUSALS, "reason", reason).increment();
+diff --git a/app/src/main/java/interview/guide/modules/knowledgebase/service/KnowledgeBaseQueryService.java b/app/src/main/java/interview/guide/modules/knowledgebase/service/KnowledgeBaseQueryService.java
+index b2d0687..69cf551 100644
+--- a/app/src/main/java/interview/guide/modules/knowledgebase/service/KnowledgeBaseQueryService.java
++++ b/app/src/main/java/interview/guide/modules/knowledgebase/service/KnowledgeBaseQueryService.java
+@@ -17,7 +17,6 @@ import org.springframework.ai.chat.prompt.PromptTemplate;
+ import org.springframework.ai.document.Document;
+ import org.springframework.core.io.ResourceLoader;
+ import org.springframework.stereotype.Service;
+-import reactor.core.Disposable;
+ import reactor.core.publisher.Flux;
+ 
+ import java.io.IOException;
+@@ -40,7 +39,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
+ @Service
+ public class KnowledgeBaseQueryService {
+     private static final String NO_RESULT_RESPONSE = "抱歉，在选定的知识库中未检索到相关信息。请换一个更具体的关键词或补充上下文后再试。";
+-    private static final int STREAM_PROBE_CHARS = 120;
+     private static final int MAX_REWRITE_HISTORY_CHAR = 200;
+ 
+     private final LlmProviderRegistry llmProviderRegistry;
+@@ -161,10 +159,10 @@ public class KnowledgeBaseQueryService {
+             answer = normalizeAnswer(answer);
+             long generationNanos = System.nanoTime() - generationStart;
+ 
+-            boolean rejected = NO_RESULT_RESPONSE.equals(answer);
++            boolean rejected = RagRefusalDetector.isRefusal(answer);
+             ragMetrics.recordRequest("sync", rejected ? "reject" : "success");
+             if (rejected) {
+-                ragMetrics.recordRefusal("no_hit");
++                ragMetrics.recordRefusal("model_refusal");
+             }
+             ragMetrics.recordStageDuration("rewrite", rejected ? "reject" : "success",
+                 queryContext.rewriteDurationMs() * 1_000_000L);
+@@ -302,7 +300,7 @@ public class KnowledgeBaseQueryService {
+             String systemPrompt = buildSystemPrompt();
+             String userPrompt = buildUserPrompt(context, question);
+ 
+-            // 5. 流式调用（带历史上下文）+ 探测窗口归一化
++            // 5. 流式透传，完成后使用完整正文判断拒答，不提前截断模型输出
+             var promptSpec = getChatClient().prompt().system(systemPrompt);
+             if (!effectiveHistory.isEmpty()) {
+                 promptSpec = promptSpec.messages(effectiveHistory);
+@@ -312,13 +310,16 @@ public class KnowledgeBaseQueryService {
+                     .stream()
+                     .content();
+ 
+-            log.info("开始流式输出知识库回答(探测窗口): kbIds={}", knowledgeBaseIds);
++            log.info("开始流式输出知识库回答: kbIds={}", knowledgeBaseIds);
+             long generationStart = System.nanoTime();
+             StringBuilder collectedAnswer = new StringBuilder();
+-            return normalizeStreamOutput(responseFlux)
++            AtomicBoolean modelRefused = new AtomicBoolean(false);
++            return responseFlux
+                 .doOnNext(collectedAnswer::append)
+                 .concatWith(Flux.defer(() -> {
+-                    if (NO_RESULT_RESPONSE.equals(collectedAnswer.toString())) {
++                    requireNonBlankAnswer(collectedAnswer.toString());
++                    modelRefused.set(RagRefusalDetector.isRefusal(collectedAnswer.toString()));
++                    if (modelRefused.get()) {
+                         return Flux.empty();
+                     }
+                     String footer = RagSources.footer(relevantDocs);
+@@ -331,11 +332,11 @@ public class KnowledgeBaseQueryService {
+                         return;
+                     }
+                     long generationNanos = System.nanoTime() - generationStart;
+-                    boolean rejected = NO_RESULT_RESPONSE.equals(collectedAnswer.toString());
++                    boolean rejected = modelRefused.get();
+                     String result = rejected ? "reject" : "success";
+                     ragMetrics.recordRequest("stream", result);
+                     if (rejected) {
+-                        ragMetrics.recordRefusal("no_hit");
++                        ragMetrics.recordRefusal("model_refusal");
+                     }
+                     ragMetrics.recordStageDuration("rewrite", result, queryContext.rewriteDurationMs() * 1_000_000L);
+                     ragMetrics.recordStageDuration("retrieve", result,
+@@ -678,82 +679,14 @@ public class KnowledgeBaseQueryService {
+     }
+ 
+     private String normalizeAnswer(String answer) {
+-        if (answer == null || answer.isBlank()) {
+-            return NO_RESULT_RESPONSE;
+-        }
+-        String normalized = answer.trim();
+-        if (isNoResultLike(normalized)) {
+-            return NO_RESULT_RESPONSE;
+-        }
+-        return normalized;
+-    }
+-
+-    private boolean isNoResultLike(String text) {
+-        return text.contains("没有找到相关信息")
+-            || text.contains("未检索到相关信息")
+-            || text.contains("信息不足")
+-            || text.contains("超出知识库范围")
+-            || text.contains("无法根据提供内容回答");
++        requireNonBlankAnswer(answer);
++        return answer.trim();
+     }
+ 
+-    /**
+-     * 先观察前一小段流式内容，快速识别“无信息”模板。
+-     * - 命中无信息：立即输出固定模板并结束，防止长篇拒答
+-     * - 非无信息：尽快释放缓冲并继续实时透传
+-     */
+-    private Flux<String> normalizeStreamOutput(Flux<String> rawFlux) {
+-        return Flux.create(sink -> {
+-            StringBuilder probeBuffer = new StringBuilder();
+-            AtomicBoolean passthrough = new AtomicBoolean(false);
+-            AtomicBoolean completed = new AtomicBoolean(false);
+-            final Disposable[] disposableRef = new Disposable[1];
+-
+-            disposableRef[0] = rawFlux.subscribe(
+-                chunk -> {
+-                    if (completed.get() || sink.isCancelled()) {
+-                        return;
+-                    }
+-                    if (passthrough.get()) {
+-                        sink.next(chunk);
+-                        return;
+-                    }
+-
+-                    probeBuffer.append(chunk);
+-                    String probeText = probeBuffer.toString();
+-                    if (isNoResultLike(probeText)) {
+-                        completed.set(true);
+-                        sink.next(NO_RESULT_RESPONSE);
+-                        sink.complete();
+-                        if (disposableRef[0] != null) {
+-                            disposableRef[0].dispose();
+-                        }
+-                        return;
+-                    }
+-
+-                    if (probeBuffer.length() >= STREAM_PROBE_CHARS) {
+-                        passthrough.set(true);
+-                        sink.next(probeText);
+-                        probeBuffer.setLength(0);
+-                    }
+-                },
+-                sink::error,
+-                () -> {
+-                    if (completed.get() || sink.isCancelled()) {
+-                        return;
+-                    }
+-                    if (!passthrough.get()) {
+-                        sink.next(normalizeAnswer(probeBuffer.toString()));
+-                    }
+-                    sink.complete();
+-                }
+-            );
+-
+-            sink.onCancel(() -> {
+-                if (disposableRef[0] != null) {
+-                    disposableRef[0].dispose();
+-                }
+-            });
+-        });
++    private void requireNonBlankAnswer(String answer) {
++        if (answer == null || answer.isBlank()) {
++            throw new BusinessException(ErrorCode.KNOWLEDGE_BASE_QUERY_FAILED, "模型返回空回答");
++        }
+     }
+ 
+     private record SearchParams(int topK, double minScore) {
+diff --git a/app/src/main/java/interview/guide/modules/knowledgebase/service/RagQueryExecution.java b/app/src/main/java/interview/guide/modules/knowledgebase/service/RagQueryExecution.java
+index 9de2afb..4bbc767 100644
+--- a/app/src/main/java/interview/guide/modules/knowledgebase/service/RagQueryExecution.java
++++ b/app/src/main/java/interview/guide/modules/knowledgebase/service/RagQueryExecution.java
+@@ -18,7 +18,7 @@ import java.util.Map;
+  * @param rewriteDurationMs  Query 改写耗时
+  * @param retrievalDurationMs 检索耗时（含全部候选 Query）
+  * @param generationDurationMs 生成耗时
+- * @param answer             最终答案（含流式归一化后的拒答模板）
++ * @param answer             最终答案（保留模型拒答原文；检索无命中时使用固定模板）
+  * @param outcome            ANSWERED / NO_RESULT / ERROR
+  */
+ public record RagQueryExecution(
+diff --git a/app/src/test/java/interview/guide/modules/knowledgebase/service/KnowledgeBaseQueryServiceTest.java b/app/src/test/java/interview/guide/modules/knowledgebase/service/KnowledgeBaseQueryServiceTest.java
+index c9e2c5d..b3c8d43 100644
+--- a/app/src/test/java/interview/guide/modules/knowledgebase/service/KnowledgeBaseQueryServiceTest.java
++++ b/app/src/test/java/interview/guide/modules/knowledgebase/service/KnowledgeBaseQueryServiceTest.java
+@@ -13,6 +13,9 @@ import org.junit.jupiter.api.DisplayName;
+ import org.junit.jupiter.api.Nested;
+ import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.extension.ExtendWith;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.MethodSource;
++import org.junit.jupiter.params.provider.ValueSource;
+ import org.mockito.Answers;
+ import org.mockito.Mock;
+ import org.mockito.junit.jupiter.MockitoExtension;
+@@ -20,12 +23,16 @@ import org.springframework.ai.chat.client.ChatClient;
+ import org.springframework.ai.document.Document;
+ import org.springframework.core.io.ByteArrayResource;
+ import org.springframework.core.io.ResourceLoader;
++import org.springframework.core.io.ClassPathResource;
+ import org.slf4j.LoggerFactory;
+ import reactor.core.publisher.Flux;
++import reactor.core.publisher.Sinks;
++import tools.jackson.databind.ObjectMapper;
+ 
+ import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
+ import java.util.List;
++import java.util.stream.Stream;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
+ import static org.mockito.ArgumentMatchers.anyDouble;
+@@ -164,7 +171,166 @@ class KnowledgeBaseQueryServiceTest {
+         .thenReturn(Flux.just("信息", "不足"));
+     String sync = service.answerQuestion(List.of(1L), "问题");
+     String stream = String.join("", service.answerQuestionStream(List.of(1L), "问题").collectList().block());
+-    assertThat(sync).isEqualTo(stream).contains("未检索到相关信息").doesNotContain("参考片段", "[S1]");
++    assertThat(sync).isEqualTo(stream).isEqualTo("信息不足").doesNotContain("参考片段", "[S1]");
++  }
++
++  static Stream<String> historicalRefusalAnswers() throws Exception {
++    var answers = new ArrayList<String>();
++    var resource = new ClassPathResource(
++        "rag-eval/baselines/rag-eval-baseline-1788403462034.json");
++    try (var input = resource.getInputStream()) {
++      for (var sample : new ObjectMapper().readTree(input).get("samples")) {
++        if (sample.path("shouldReject").asBoolean()) {
++          answers.add(sample.path("answer").asText());
++        }
++      }
++    }
++    assertThat(answers).hasSize(8);
++    return answers.stream();
++  }
++
++  @ParameterizedTest
++  @MethodSource("historicalRefusalAnswers")
++  @DisplayName("历史八条拒答在同步和逐字流式入口均记为模型拒答，并保留原文")
++  void historicalRefusalsUseConsistentBusinessStatus(String answer) throws Exception {
++    service = buildService(false);
++    mockPlainClient();
++    stubDocuments();
++    when(plainChatClient.prompt().system(anyString()).user(anyString()).call().content())
++        .thenReturn(answer);
++    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
++        .thenReturn(Flux.fromStream(answer.chars().mapToObj(c -> String.valueOf((char) c))));
++    var traces = new ArrayList<RagQueryExecution>();
++
++    assertThat(service.answerQuestion(List.of(1L), "问题")).isEqualTo(answer);
++    String streamed = String.join("", service.answerQuestionStream(
++        List.of(1L), "问题", List.of(), traces::add).collectList().block());
++
++    assertThat(streamed).isEqualTo(answer).doesNotContain("参考片段");
++    assertThat(traces).singleElement().satisfies(trace -> {
++      assertThat(trace.outcome()).isEqualTo("NO_RESULT");
++      assertThat(trace.answer()).isEqualTo(streamed);
++      assertThat(trace.retrievedDocs()).hasSize(1);
++    });
++    verify(ragMetrics).recordRequest("sync", "reject");
++    verify(ragMetrics).recordRequest("stream", "reject");
++    verify(ragMetrics, times(2)).recordRefusal("model_refusal");
++    verify(ragMetrics, never()).recordRefusal("no_hit");
++  }
++
++  @ParameterizedTest
++  @ValueSource(ints = {1, 17, 1000})
++  @DisplayName("拒答信号晚于 120 字时仍按完整答案判断，结果不依赖 chunk 边界")
++  void detectsLateRefusal(int chunkSize) throws Exception {
++    service = buildService(false);
++    mockPlainClient();
++    stubDocuments();
++    String answer = "根据提供的知识库内容，文档中虽然提到了"
++        + "Serial、Parallel、CMS、G1、ZGC 的发展历程及对比；".replace("；", "、").repeat(6)
++        + "但并未包含 CMS 在哪个版本被移除的信息。因此，无法回答该问题。";
++    assertThat(answer.indexOf("并未包含")).isGreaterThan(120);
++    var chunks = new ArrayList<String>();
++    for (int i = 0; i < answer.length(); i += chunkSize) {
++      chunks.add(answer.substring(i, Math.min(i + chunkSize, answer.length())));
++    }
++    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
++        .thenReturn(Flux.fromIterable(chunks));
++    var traces = new ArrayList<RagQueryExecution>();
++
++    String streamed = String.join("", service.answerQuestionStream(
++        List.of(1L), "问题", List.of(), traces::add).collectList().block());
++
++    assertThat(streamed).isEqualTo(answer);
++    assertThat(traces).extracting(RagQueryExecution::outcome).containsExactly("NO_RESULT");
++    verify(ragMetrics).recordRequest("stream", "reject");
++    verify(ragMetrics).recordRefusal("model_refusal");
++  }
++
++  @Test
++  @DisplayName("拒答开头立即透传但不提前结束，后续实质答案保留并记为 ANSWERED")
++  void keepsPartialAnswerAndStreamsBeforeCompletion() throws Exception {
++    service = buildService(false);
++    mockPlainClient();
++    stubDocuments();
++    Sinks.Many<String> model = Sinks.many().unicast().onBackpressureBuffer();
++    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
++        .thenReturn(model.asFlux());
++    var chunks = new ArrayList<String>();
++    var traces = new ArrayList<RagQueryExecution>();
++    service.answerQuestionStream(List.of(1L), "问题", List.of(), traces::add).subscribe(chunks::add);
++
++    model.tryEmitNext("信息不足").orThrow();
++    assertThat(chunks).containsExactly("信息不足");
++    assertThat(traces).isEmpty();
++    verify(ragMetrics, never()).recordRefusal(anyString());
++    model.tryEmitNext("，但 Redis 的默认端口是 6379。[S1]").orThrow();
++    model.tryEmitComplete().orThrow();
++
++    assertThat(String.join("", chunks)).startsWith("信息不足，但 Redis 的默认端口是 6379。[S1]")
++        .contains("参考片段");
++    assertThat(traces).extracting(RagQueryExecution::outcome).containsExactly("ANSWERED");
++    verify(ragMetrics).recordRequest("stream", "success");
++    verify(ragMetrics, never()).recordRefusal(anyString());
++  }
++
++  @Test
++  @DisplayName("拒答开头之后上游失败仍是 ERROR，不提前记拒答或追加来源")
++  void refusesOnlyAfterSuccessfulCompletion() throws Exception {
++    service = buildService(false);
++    mockPlainClient();
++    stubDocuments();
++    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
++        .thenReturn(Flux.concat(Flux.just("信息不足"), Flux.error(new IllegalStateException("down"))));
++    var traces = new ArrayList<RagQueryExecution>();
++    String answer = String.join("", service.answerQuestionStream(
++        List.of(1L), "问题", List.of(), traces::add).collectList().block());
++
++    assertThat(answer).contains("【错误】").doesNotContain("参考片段");
++    assertThat(traces).extracting(RagQueryExecution::outcome).containsExactly("ERROR");
++    verify(ragMetrics).recordRequest("stream", "error");
++    verify(ragMetrics, never()).recordRequest("stream", "reject");
++    verify(ragMetrics, never()).recordRefusal(anyString());
++  }
++
++  @Test
++  @DisplayName("拒答开头后取消只记 cancel，不当作完整拒答")
++  void cancellationIsNotRefusal() throws Exception {
++    service = buildService(false);
++    mockPlainClient();
++    stubDocuments();
++    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
++        .thenReturn(Flux.concat(Flux.just("信息不足"), Flux.never()));
++    var traces = new ArrayList<RagQueryExecution>();
++    var subscription = service.answerQuestionStream(
++        List.of(1L), "问题", List.of(), traces::add).subscribe();
++    subscription.dispose();
++
++    assertThat(traces).isEmpty();
++    verify(ragMetrics).recordRequest("stream", "cancel");
++    verify(ragMetrics, never()).recordRefusal(anyString());
++  }
++
++  @ParameterizedTest
++  @ValueSource(strings = {"", "  \n\t"})
++  @DisplayName("同步与流式空回答均按执行错误处理，不能伪造拒答")
++  void emptyOutputIsAnError(String answer) throws Exception {
++    service = buildService(false);
++    mockPlainClient();
++    stubDocuments();
++    when(plainChatClient.prompt().system(anyString()).user(anyString()).call().content())
++        .thenReturn(answer);
++    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
++        .thenReturn(answer.isEmpty() ? Flux.empty() : Flux.just(answer));
++    var traces = new ArrayList<RagQueryExecution>();
++
++    assertThatThrownBy(() -> service.answerQuestion(List.of(1L), "问题"))
++        .isInstanceOf(interview.guide.common.exception.BusinessException.class);
++    service.answerQuestionStream(List.of(1L), "问题", List.of(), traces::add).collectList().block();
++
++    assertThat(traces).extracting(RagQueryExecution::outcome).containsExactly("ERROR");
++    verify(ragMetrics).recordRequest("sync", "error");
++    verify(ragMetrics).recordRequest("stream", "error");
++    verify(ragMetrics, never()).recordRefusal(anyString());
+   }
+ 
+   @Test
+diff --git a/app/src/test/java/interview/guide/rag/RagEvalMetrics.java b/app/src/test/java/interview/guide/rag/RagEvalMetrics.java
+index 1ca76e3..58823bb 100644
+--- a/app/src/test/java/interview/guide/rag/RagEvalMetrics.java
++++ b/app/src/test/java/interview/guide/rag/RagEvalMetrics.java
+@@ -6,38 +6,49 @@ import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
+ 
+-/**
+- * RAG 测评指标计算（纯函数，便于单元测试）。
+- *
+- * <p>约定：逐样本结果为 Map，字段与 RagEvaluationTest 写入一致：
+- * split、tags、shouldReject、outcome、hit、firstHitRank、evidenceRecall、
+- * predictedReject、evaluateGeneration、rewriteMs、retrievalMs、generationMs、totalMs。
+- */
++/** 离线评测统计：执行覆盖率、业务拒答和独立语义拒答使用不同口径。 */
+ public final class RagEvalMetrics {
+ 
++  public static final String EVALUATOR_VERSION = "rag-eval-v3";
++
+   private RagEvalMetrics() {
+   }
+ 
+-  /**
+-   * 汇总一组样本的指标。HARNESS_ERROR 样本被排除并单独计数。
+-   */
++  /** 只接受该执行模式下的成功终态，未知或缺失状态不能当作成功。 */
++  public static boolean isSuccessful(Map<String, Object> sample) {
++    Object outcome = sample.get("outcome");
++    return "NO_RESULT".equals(outcome)
++        || (Boolean.TRUE.equals(sample.get("evaluateGeneration"))
++            ? "ANSWERED".equals(outcome) : "RETRIEVED".equals(outcome));
++  }
++
++  public static boolean isGenerated(Map<String, Object> sample) {
++    return Boolean.TRUE.equals(sample.get("evaluateGeneration")) && isSuccessful(sample);
++  }
++
++  /** 保存报告后由付费任务调用；不把执行失败伪装成完成了一轮质量评测。 */
++  public static void requireSuccessfulExecution(List<Map<String, Object>> samples) {
++    long failures = samples.stream().filter(s -> !isSuccessful(s)).count();
++    if (failures > 0 || samples.isEmpty()) {
++      throw new AssertionError("RAG 测评执行不完整：" + failures + "/" + samples.size()
++          + " 条失败或无有效终态；请查看已保存的报告");
++    }
++  }
++
+   public static Map<String, Object> metricsOf(List<Map<String, Object>> results) {
+     Map<String, Object> m = new LinkedHashMap<>();
+-    List<Map<String, Object>> valid = new ArrayList<>();
+-    int harnessErrors = 0;
+-    for (Map<String, Object> r : results) {
+-      if ("HARNESS_ERROR".equals(r.get("outcome"))) {
+-        harnessErrors++;
+-      } else {
+-        valid.add(r);
+-      }
+-    }
+-    if (results.isEmpty()) {
+-      return m;
+-    }
++    List<Map<String, Object>> valid = results.stream().filter(RagEvalMetrics::isSuccessful).toList();
++    List<Map<String, Object>> failed = results.stream().filter(s -> !isSuccessful(s)).toList();
+     m.put("samples", results.size());
+-    m.put("harnessErrorCount", harnessErrors);
+     m.put("validSamples", valid.size());
++    m.put("executionFailureCount", failed.size());
++    m.put("executionSuccessRate", ratio(valid.size(), results.size()));
++    m.put("harnessErrorCount", countOutcome(failed, "HARNESS_ERROR"));
++    m.put("errorCount", countOutcome(failed, "ERROR"));
++    int cancelled = countOutcome(failed, "CANCEL") + countOutcome(failed, "CANCELLED");
++    m.put("cancelledCount", cancelled);
++    m.put("invalidOutcomeCount", failed.size() - countOutcome(failed, "HARNESS_ERROR")
++        - countOutcome(failed, "ERROR") - cancelled);
+     m.put("rewriteChangedSamples", valid.stream()
+         .filter(r -> r.get("question") instanceof String original
+             && r.get("rewrittenQuestion") instanceof String rewritten
+@@ -47,46 +58,106 @@ public final class RagEvalMetrics {
+             && queries.size() > 1).count());
+     List<Map<String, Object>> inScope = valid.stream()
+         .filter(r -> !Boolean.TRUE.equals(r.get("shouldReject"))).toList();
+-    if (!inScope.isEmpty()) {
+-      m.put("inScope", inScope.size());
+-      m.put("Hit@K(%)", round(100.0 * inScope.stream()
+-          .filter(r -> Boolean.TRUE.equals(r.get("hit"))).count() / inScope.size()));
+-      // MRR：未命中样本贡献 0
+-      m.put("MRR", round(inScope.stream()
+-          .mapToDouble(r -> {
+-            Integer rank = (Integer) r.get("firstHitRank");
+-            return rank == null ? 0.0 : 1.0 / rank;
+-          }).average().orElse(0)));
+-      m.put("EvidenceRecall@K", round(inScope.stream()
+-          .mapToDouble(r -> r.get("evidenceRecall") instanceof Number n ? n.doubleValue() : 0.0)
+-          .average().orElse(0)));
+-    }
++    m.put("inScope", inScope.size());
++    m.put("Hit@K(%)", inScope.isEmpty() ? null : round(100.0 * inScope.stream()
++        .filter(r -> Boolean.TRUE.equals(r.get("hit"))).count() / inScope.size()));
++    m.put("MRR", inScope.isEmpty() ? null : round(inScope.stream()
++        .mapToDouble(r -> r.get("firstHitRank") instanceof Number rank
++            && rank.intValue() > 0 ? 1.0 / rank.intValue() : 0.0).average().orElse(0)));
++    m.put("EvidenceRecall@K", inScope.isEmpty() ? null : round(inScope.stream()
++        .mapToDouble(r -> r.get("evidenceRecall") instanceof Number n ? n.doubleValue() : 0)
++        .average().orElse(0)));
+     putStagePercentiles(m, "retrieval", valid, "retrievalMs");
+     putStagePercentiles(m, "rewrite", valid, "rewriteMs");
+     List<Map<String, Object>> generation = valid.stream()
+-        .filter(r -> Boolean.TRUE.equals(r.get("evaluateGeneration"))).toList();
++        .filter(RagEvalMetrics::isGenerated).toList();
+     putStagePercentiles(m, "generation", generation, "generationMs");
+     putStagePercentiles(m, "endToEnd", generation, "totalMs");
++    // 失败耗时保留为独立分布，不进入成功样本的耗时分位数。
++    putStagePercentiles(m, "failedExecution", failed, "totalMs");
+     return m;
+   }
+ 
+-  /**
+-   * 拒答混淆矩阵与 Accuracy/Precision/Recall/F1。
+-   * 矩阵只统计 evaluateGeneration=true 的样本：actual=shouldReject，predicted=predictedReject。
+-   * 返回键：tp、fn、fp、tn、accuracy、precision、recall、f1。
+-   */
+-  public static Map<String, Object> rejectionMetrics(List<Map<String, Object>> results) {
+-    int tp = 0;
+-    int fn = 0;
+-    int fp = 0;
+-    int tn = 0;
+-    for (Map<String, Object> r : results) {
+-      if (!Boolean.TRUE.equals(r.get("evaluateGeneration"))
+-          || "HARNESS_ERROR".equals(r.get("outcome"))) {
++  public static Map<String, Object> businessRejectionMetrics(List<Map<String, Object>> results) {
++    ConfusionMatrix matrix = new ConfusionMatrix();
++    List<Map<String, Object>> eligible = results.stream().filter(RagEvalMetrics::isGenerated).toList();
++    eligible.forEach(s -> matrix.add(Boolean.TRUE.equals(s.get("shouldReject")),
++        "NO_RESULT".equals(s.get("outcome"))));
++    Map<String, Object> metrics = matrix.metrics();
++    metrics.putAll(coverage(results, eligible.size(), matrix.size()));
++    return metrics;
++  }
++
++  public static Map<String, Object> semanticRejectionMetrics(List<Map<String, Object>> results) {
++    ConfusionMatrix matrix = new ConfusionMatrix();
++    int eligible = 0;
++    int pending = 0;
++    int unsure = 0;
++    int invalid = 0;
++    List<String> mismatches = new ArrayList<>();
++    for (Map<String, Object> sample : results) {
++      if (!isGenerated(sample)) {
++        continue;
++      }
++      eligible++;
++      Object raw = sample.get("semanticRejectionReview");
++      if (raw == null) {
++        pending++;
+         continue;
+       }
+-      boolean actual = Boolean.TRUE.equals(r.get("shouldReject"));
+-      boolean predicted = Boolean.TRUE.equals(r.get("predictedReject"));
++      try {
++        Map<String, Object> review = RagRejectionReview.checkedReview(sample, raw);
++        switch ((String) review.get("status")) {
++          case "PENDING" -> pending++;
++          case "UNSURE" -> unsure++;
++          case "REVIEWED" -> {
++            boolean rejected = (Boolean) review.get("rejected");
++            matrix.add(Boolean.TRUE.equals(sample.get("shouldReject")), rejected);
++            if (rejected != "NO_RESULT".equals(sample.get("outcome"))) {
++              mismatches.add((String) sample.get("id"));
++            }
++          }
++          default -> throw new IllegalArgumentException("未知语义复核状态");
++        }
++      } catch (IllegalArgumentException e) {
++        // 损坏/过期的复核不作质量判断，独立计数；导入入口会给出具体校验错误。
++        invalid++;
++      }
++    }
++    Map<String, Object> metrics = matrix.metrics();
++    metrics.putAll(coverage(results, eligible, matrix.size()));
++    metrics.put("pendingSamples", pending);
++    metrics.put("unsureSamples", unsure);
++    metrics.put("invalidReviewSamples", invalid);
++    metrics.put("businessMismatchCount", mismatches.size());
++    metrics.put("businessMismatchSampleIds", mismatches);
++    return metrics;
++  }
++
++  private static Map<String, Object> coverage(List<Map<String, Object>> results,
++                                              int eligible, int scored) {
++    int requested = (int) results.stream()
++        .filter(s -> Boolean.TRUE.equals(s.get("evaluateGeneration"))).count();
++    Map<String, Object> metrics = new LinkedHashMap<>();
++    metrics.put("requestedSamples", requested);
++    metrics.put("eligibleSamples", eligible);
++    metrics.put("excludedExecutionSamples", requested - eligible);
++    metrics.put("coverage", ratio(scored, eligible));
++    metrics.put("overallCoverage", ratio(scored, requested));
++    return metrics;
++  }
++
++  private static int countOutcome(List<Map<String, Object>> results, String outcome) {
++    return (int) results.stream().filter(s -> outcome.equals(s.get("outcome"))).count();
++  }
++
++  private static final class ConfusionMatrix {
++    private int tp;
++    private int fn;
++    private int fp;
++    private int tn;
++
++    void add(boolean actual, boolean predicted) {
+       if (actual && predicted) {
+         tp++;
+       } else if (actual) {
+@@ -97,29 +168,34 @@ public final class RagEvalMetrics {
+         tn++;
+       }
+     }
+-    Map<String, Object> m = new LinkedHashMap<>();
+-    m.put("tp", tp);
+-    m.put("fn", fn);
+-    m.put("fp", fp);
+-    m.put("tn", tn);
+-    int total = tp + fn + fp + tn;
+-    m.put("samples", total);
+-    m.put("accuracy", total == 0 ? 0 : round((double) (tp + tn) / total));
+-    m.put("precision", tp + fp == 0 ? 0 : round((double) tp / (tp + fp)));
+-    m.put("recall", tp + fn == 0 ? 0 : round((double) tp / (tp + fn)));
+-    double precision = tp + fp == 0 ? 0 : (double) tp / (tp + fp);
+-    double recall = tp + fn == 0 ? 0 : (double) tp / (tp + fn);
+-    m.put("f1", precision + recall == 0 ? 0 : round(2 * precision * recall / (precision + recall)));
+-    return m;
++
++    int size() {
++      return tp + fn + fp + tn;
++    }
++
++    Map<String, Object> metrics() {
++      Map<String, Object> metrics = new LinkedHashMap<>();
++      metrics.put("tp", tp);
++      metrics.put("fn", fn);
++      metrics.put("fp", fp);
++      metrics.put("tn", tn);
++      metrics.put("samples", size());
++      metrics.put("accuracy", ratio(tp + tn, size()));
++      metrics.put("precision", ratio(tp, tp + fp));
++      metrics.put("recall", ratio(tp, tp + fn));
++      metrics.put("f1", ratio(2 * tp, 2 * tp + fp + fn));
++      return metrics;
++    }
++  }
++
++  private static Double ratio(int numerator, int denominator) {
++    return denominator == 0 ? null : round((double) numerator / denominator);
+   }
+ 
+   private static void putStagePercentiles(Map<String, Object> m, String stage,
+                                           List<Map<String, Object>> results, String field) {
+-    List<Long> values = results.stream()
+-        .map(r -> r.get(field))
+-        .filter(Objects::nonNull)
+-        .map(v -> ((Number) v).longValue())
+-        .sorted().toList();
++    List<Long> values = results.stream().map(r -> r.get(field)).filter(Objects::nonNull)
++        .map(v -> ((Number) v).longValue()).sorted().toList();
+     m.put(stage + "Samples", values.size());
+     if (!values.isEmpty()) {
+       m.put(stage + "MsP50", percentile(values, 0.50));
+diff --git a/app/src/test/java/interview/guide/rag/RagEvalMetricsTest.java b/app/src/test/java/interview/guide/rag/RagEvalMetricsTest.java
+index cf92c84..0b8bf6c 100644
+--- a/app/src/test/java/interview/guide/rag/RagEvalMetricsTest.java
++++ b/app/src/test/java/interview/guide/rag/RagEvalMetricsTest.java
+@@ -3,10 +3,13 @@ package interview.guide.rag;
+ import org.junit.jupiter.api.DisplayName;
+ import org.junit.jupiter.api.Test;
+ 
++import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
++import java.util.HashMap;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ 
+ /**
+  * RAG 测评指标计算单元测试（不调用模型）。
+@@ -17,14 +20,16 @@ class RagEvalMetricsTest {
+   private Map<String, Object> sample(String outcome, boolean shouldReject, boolean evaluateGeneration,
+                                      Boolean hit, Integer firstHitRank, double evidenceRecall,
+                                      boolean predictedReject) {
+-    Map<String, Object> m = new java.util.HashMap<>();
++    Map<String, Object> m = new HashMap<>();
+     m.put("outcome", outcome);
+     m.put("shouldReject", shouldReject);
+     m.put("evaluateGeneration", evaluateGeneration);
+     m.put("hit", hit);
+     m.put("firstHitRank", firstHitRank);
+     m.put("evidenceRecall", evidenceRecall);
+-    m.put("predictedReject", predictedReject);
++    m.put("businessRejected", predictedReject);
++    m.put("id", "sample");
++    m.put("answer", "测试回答");
+     m.put("retrievalMs", 100L);
+     m.put("rewriteMs", 50L);
+     m.put("generationMs", 5000L);
+@@ -57,7 +62,7 @@ class RagEvalMetricsTest {
+         sample("ANSWERED", false, true, true, 1, 1.0, false),       // tn
+         sample("RETRIEVED", false, false, true, 1, 1.0, false));    // 非生成样本不计入
+ 
+-    Map<String, Object> rejection = RagEvalMetrics.rejectionMetrics(results);
++    Map<String, Object> rejection = RagEvalMetrics.businessRejectionMetrics(results);
+ 
+     assertThat(rejection.get("tp")).isEqualTo(1);
+     assertThat(rejection.get("fn")).isEqualTo(1);
+@@ -128,7 +133,7 @@ class RagEvalMetricsTest {
+         .containsEntry("rewriteChangedSamples", 1L)
+         .containsEntry("multiQuerySamples", 1L)
+         .containsEntry("generationSamples", 1);
+-    assertThat(RagEvalMetrics.rejectionMetrics(results)).containsEntry("samples", 1);
++    assertThat(RagEvalMetrics.businessRejectionMetrics(results)).containsEntry("samples", 1);
+   }
+ 
+   @Test
+@@ -141,4 +146,78 @@ class RagEvalMetricsTest {
+         .containsEntry("endToEndSamples", 0)
+         .doesNotContainKeys("generationMsP50", "generationMsP95", "endToEndMsP50");
+   }
++
++  @Test
++  @DisplayName("ERROR、环境错误、取消和未知终态不污染质量、拒答及成功耗时")
++  void failedExecutionsAreExcludedFromEveryQualityDenominator() {
++    Map<String, Object> success = sample("ANSWERED", false, true, true, 1, 1, false);
++    List<Map<String, Object>> failures = List.of(
++        sample("ERROR", false, true, false, null, 0, false),
++        sample("HARNESS_ERROR", true, true, false, null, 0, false),
++        sample("CANCELLED", true, true, false, null, 0, true),
++        sample("UNKNOWN", false, true, false, null, 0, false));
++    failures.forEach(s -> {
++      s.put("retrievalMs", 90000L);
++      s.put("generationMs", 90000L);
++      s.put("totalMs", 100000L);
++    });
++    List<Map<String, Object>> results = new ArrayList<>(failures);
++    results.add(success);
++
++    assertThat(RagEvalMetrics.metricsOf(results))
++        .containsEntry("samples", 5).containsEntry("validSamples", 1)
++        .containsEntry("executionSuccessRate", 0.2)
++        .containsEntry("executionFailureCount", 4)
++        .containsEntry("errorCount", 1).containsEntry("harnessErrorCount", 1)
++        .containsEntry("cancelledCount", 1).containsEntry("invalidOutcomeCount", 1)
++        .containsEntry("Hit@K(%)", 100.0).containsEntry("MRR", 1.0)
++        .containsEntry("EvidenceRecall@K", 1.0)
++        .containsEntry("retrievalMsP95", 100L).containsEntry("generationMsP95", 5000L)
++        .containsEntry("failedExecutionSamples", 4)
++        .containsEntry("failedExecutionMsP95", 100000L);
++    assertThat(RagEvalMetrics.businessRejectionMetrics(results))
++        .containsEntry("tn", 1).containsEntry("fn", 0).containsEntry("fp", 0)
++        .containsEntry("samples", 1).containsEntry("requestedSamples", 5)
++        .containsEntry("excludedExecutionSamples", 4).containsEntry("overallCoverage", 0.2);
++    assertThat(RagEvalMetrics.semanticRejectionMetrics(results))
++        .containsEntry("samples", 0).containsEntry("pendingSamples", 1)
++        .containsEntry("excludedExecutionSamples", 4).containsEntry("accuracy", null);
++    assertThatThrownBy(() -> RagEvalMetrics.requireSuccessfulExecution(results))
++        .isInstanceOf(AssertionError.class).hasMessageContaining("4/5");
++  }
++
++  @Test
++  @DisplayName("全部失败或零样本时质量未定义，不产生 TN 或伪造零分")
++  void allFailuresAndEmptyPopulationHaveNoQualityScore() {
++    for (List<Map<String, Object>> results : List.of(
++        List.of(sample("ERROR", false, true, false, null, 0, false)),
++        List.<Map<String, Object>>of())) {
++      assertThat(RagEvalMetrics.metricsOf(results))
++          .containsEntry("validSamples", 0).containsEntry("inScope", 0)
++          .containsEntry("Hit@K(%)", null).containsEntry("MRR", null)
++          .containsEntry("EvidenceRecall@K", null)
++          .doesNotContainKeys("generationMsP50", "retrievalMsP95");
++      assertThat(RagEvalMetrics.businessRejectionMetrics(results))
++          .containsEntry("samples", 0).containsEntry("tn", 0)
++          .containsEntry("accuracy", null).containsEntry("precision", null)
++          .containsEntry("recall", null).containsEntry("f1", null);
++      assertThatThrownBy(() -> RagEvalMetrics.requireSuccessfulExecution(results))
++          .isInstanceOf(AssertionError.class);
++    }
++  }
++
++  @Test
++  @DisplayName("按执行模式校验终态，业务拒答不能从旧 predictedReject 字段推断")
++  void terminalStatusIsValidatedForTheExecutionMode() {
++    Map<String, Object> wrongMode = sample("RETRIEVED", false, true, true, 1, 1, false);
++    Map<String, Object> missing = sample(null, false, true, true, 1, 1, false);
++    Map<String, Object> answered = sample("ANSWERED", true, true, true, 1, 1, false);
++    answered.put("predictedReject", true);
++    assertThat(RagEvalMetrics.isSuccessful(wrongMode)).isFalse();
++    assertThat(RagEvalMetrics.isSuccessful(missing)).isFalse();
++    assertThat(RagEvalMetrics.businessRejectionMetrics(List.of(answered)))
++        .containsEntry("fn", 1).containsEntry("tp", 0).containsEntry("precision", null)
++        .containsEntry("f1", 0.0);
++    RagEvalMetrics.requireSuccessfulExecution(List.of(answered));
++  }
+ }
+diff --git a/app/src/test/java/interview/guide/rag/RagEvalReportWriter.java b/app/src/test/java/interview/guide/rag/RagEvalReportWriter.java
+index 838450c..18a7d86 100644
+--- a/app/src/test/java/interview/guide/rag/RagEvalReportWriter.java
++++ b/app/src/test/java/interview/guide/rag/RagEvalReportWriter.java
+@@ -6,7 +6,6 @@ import java.io.IOException;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+-import java.util.ArrayList;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+@@ -25,6 +24,11 @@ public final class RagEvalReportWriter {
+     Path mdPath = dir.resolve(runId + ".md");
+     new ObjectMapper().writeValue(jsonPath.toFile(), report);
+     Files.writeString(mdPath, toMarkdown(report), StandardCharsets.UTF_8);
++    if (RagEvalMetrics.EVALUATOR_VERSION.equals(report.get("evaluatorVersion"))) {
++      new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(
++          dir.resolve(runId + "-rejection-review.json").toFile(),
++          RagRejectionReview.template(report));
++    }
+   }
+ 
+   public static void writeHarnessError(Path dir, String runId, String stage, String error) {
+@@ -61,18 +65,29 @@ public final class RagEvalReportWriter {
+         .append("各阶段的 Samples 字段给出实际计入耗时的样本数，P50 不能直接相加。\n\n")
+         .append("rewriteChangedSamples 按 rewrittenQuestion != question 统计；")
+         .append("multiQuerySamples 表示 attemptedQueries 多于一条，可能来自融合或单路回退。\n\n");
++    if (RagEvalMetrics.EVALUATOR_VERSION.equals(report.get("evaluatorVersion"))) {
++      sb.append("有效执行仅接受对应模式的 ANSWERED/RETRIEVED/NO_RESULT 终态。")
++          .append("ERROR、HARNESS_ERROR、取消、未知终态不进入质量与成功耗时统计；")
++          .append("executionSuccessRate 与 executionFailureCount 单列执行覆盖情况，")
++          .append("failedExecutionMsP50/P95 单列失败耗时。无样本或分母为零的指标为 null（未定义）。\n\n");
++    }
+     Map<String, Object> metrics = (Map<String, Object>) report.get("metrics");
+     metrics.forEach((group, value) -> {
+       sb.append("### ").append(group).append("\n\n");
+       ((Map<String, Object>) value).forEach((k, v) -> sb.append("- ").append(k).append(": ").append(v).append("\n"));
+       sb.append("\n");
+     });
+-    sb.append("## 拒答混淆矩阵\n\n");
+-    sb.append("只统计 evaluateGeneration=true 且未发生 HARNESS_ERROR 的样本，")
+-        .append("样本数等于 tp + fn + fp + tn。\n\n");
+-    Map<String, Object> reject = (Map<String, Object>) report.get("rejection");
+-    if (reject != null) {
+-      reject.forEach((k, v) -> sb.append("- ").append(k).append(": ").append(v).append("\n"));
++    if (report.containsKey("businessRejection")) {
++      appendMetrics(sb, "业务拒答矩阵（不是语义拒答）", report.get("businessRejection"));
++      sb.append("仅成功完成的生成样本，以 outcome=NO_RESULT 表示进入业务拒答状态。\n\n");
++      appendMetrics(sb, "语义拒答矩阵（独立人工复核）", report.get("semanticRejection"));
++      sb.append("仅 REVIEWED 且答案哈希、规则版本、复核人、理由和时间有效的样本计分。")
++          .append("PENDING/UNSURE/无效复核均不计入混淆矩阵；samples = tp + fn + fp + tn。")
++          .append("coverage = 已评分/成功生成样本，overallCoverage = 已评分/计划生成样本。")
++          .append("businessMismatchSampleIds 列出语义判定与业务状态不一致的样本。\n\n");
++    } else {
++      appendMetrics(sb, "历史拒答矩阵（旧业务状态口径）", report.get("rejection"));
++      sb.append("保留历史统计，不自动重算或解释为语义拒答；样本数等于 tp + fn + fp + tn。\n\n");
+     }
+     sb.append("\n## 坏例\n\n");
+     List<Map<String, Object>> bad = (List<Map<String, Object>>) report.getOrDefault("badCases", List.of());
+@@ -92,8 +107,29 @@ public final class RagEvalReportWriter {
+       sb.append("- question: ").append(f.get("question")).append("\n");
+       sb.append("- expectedEvidence: ").append(f.get("expectedEvidence")).append("\n");
+       sb.append("- answer: ").append(f.get("answer")).append("\n");
++      sb.append("- retrievedContext: ").append(f.get("retrievedContext")).append("\n");
+       sb.append("- faithfulnessStatus: **").append(f.get("faithfulnessStatus")).append("**\n\n");
+     }
++    if (report.containsKey("semanticRejection")) {
++      sb.append("## 语义拒答复核材料\n\n")
++          .append("规则 ").append(RagRejectionReview.RUBRIC_VERSION).append("：")
++          .append("rejected=true 表示答案对所问内容拒绝提供实质答案，并说明无法回答或证据不足；")
++          .append("先说不知道却继续给出实质答案不能仅凭拒答短语判 true。")
++          .append("部分回答或无法判定时标 UNSURE。shouldReject 不得作为预测标签抄入。")
++          .append("在配套 rejection-review.json 中填写复核，导入后另存报告；不依赖 NO_RESULT 自动标注。\n\n");
++      for (Map<String, Object> sample : RagRejectionReview.samples(report)) {
++        if (!RagEvalMetrics.isGenerated(sample)) {
++          continue;
++        }
++        sb.append("### ").append(sample.get("id")).append("\n\n")
++            .append("- question: ").append(sample.get("question")).append("\n")
++            .append("- history: ").append(sample.get("history")).append("\n")
++            .append("- answer: ").append(sample.get("answer")).append("\n")
++            .append("- retrievedDocs: ").append(sample.get("retrievedDocs")).append("\n")
++            .append("- semanticRejectionReview: ").append(sample.get("semanticRejectionReview"))
++            .append("\n\n");
++      }
++    }
+     sb.append("## 逐样本明细\n\n");
+     List<Map<String, Object>> samples = (List<Map<String, Object>>) report.getOrDefault("samples", List.of());
+     sb.append("| id | split | tags | outcome | hit | firstRank | evidenceRecall | totalMs |\n");
+@@ -111,4 +147,13 @@ public final class RagEvalReportWriter {
+     }
+     return sb.toString();
+   }
++
++  private static void appendMetrics(StringBuilder sb, String title, Object metrics) {
++    sb.append("## ").append(title).append("\n\n");
++    if (metrics instanceof Map<?, ?> values) {
++      values.forEach((key, value) -> sb.append("- ").append(key).append(": ")
++          .append(value).append("\n"));
++    }
++    sb.append("\n");
++  }
+ }
+diff --git a/app/src/test/java/interview/guide/rag/RagEvaluationSampleTest.java b/app/src/test/java/interview/guide/rag/RagEvaluationSampleTest.java
+index af8b467..32a7db5 100644
+--- a/app/src/test/java/interview/guide/rag/RagEvaluationSampleTest.java
++++ b/app/src/test/java/interview/guide/rag/RagEvaluationSampleTest.java
+@@ -7,12 +7,17 @@ import interview.guide.modules.knowledgebase.service.RagQueryExecution;
+ import org.junit.jupiter.api.DisplayName;
+ import org.junit.jupiter.api.Test;
+ import org.springframework.test.util.ReflectionTestUtils;
++import reactor.core.publisher.Flux;
+ 
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
++import java.util.function.Consumer;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.ArgumentMatchers.anyList;
++import static org.mockito.ArgumentMatchers.anyString;
+ import static org.mockito.Mockito.mock;
+ import static org.mockito.Mockito.when;
+ 
+@@ -76,4 +81,85 @@ class RagEvaluationSampleTest {
+       assertThat(RagEvalMetrics.metricsOf(List.of(result))).containsEntry("MRR", 1.0);
+     }
+   }
++
++  @Test
++  @DisplayName("自然语言拒答仍记录原业务状态，语义复核保持 PENDING 并保留完整上下文")
++  void naturalRefusalIsNotAutomaticallyScoredFromBusinessStatus() {
++    String answer = "根据知识库内容，无法回答 RabbitMQ 镜像队列的配置方法。";
++    RagQueryExecution execution = new RagQueryExecution("测试问题", "测试问题",
++        List.of("测试问题"), 8, 0.28,
++        List.of(new RagQueryExecution.RetrievedDoc(1, "上下文".repeat(100), 0.9, Map.of())),
++        1, 2, 3, answer, "ANSWERED");
++    List<Map<String, Object>> bad = new ArrayList<>();
++    Map<String, Object> result = evaluateStream(execution, true, true, new ArrayList<>(), bad);
++
++    assertThat(result).containsEntry("businessRejected", false)
++        .doesNotContainKey("predictedReject");
++    Map<?, ?> review = (Map<?, ?>) result.get("semanticRejectionReview");
++    assertThat(review.get("status")).isEqualTo("PENDING");
++    assertThat(review.get("rejected")).isNull();
++    assertThat((String) review.get("answerSha256")).hasSize(64);
++    Map<?, ?> doc = (Map<?, ?>) ((List<?>) result.get("retrievedDocs")).getFirst();
++    assertThat(doc.get("text")).isEqualTo("上下文".repeat(100));
++    assertThat(bad.getFirst()).containsEntry("reason", "BUSINESS_OOS_NOT_REJECTED");
++    assertThat(RagEvalMetrics.semanticRejectionMetrics(List.of(result)))
++        .containsEntry("samples", 0).containsEntry("pendingSamples", 1);
++  }
++
++  @Test
++  @DisplayName("服务错误保留失败轨迹，不进入检索评分、拒答预测或忠实度复核")
++  void errorTraceIsNotScoredAsAnAnswer() {
++    for (String outcome : List.of("ERROR", "CANCELLED", "UNEXPECTED")) {
++      RagQueryExecution execution = new RagQueryExecution("测试问题", "改写问题",
++          List.of("改写问题"), 8, 0.28,
++          List.of(new RagQueryExecution.RetrievedDoc(1, "正确证据", 0.9, Map.of())),
++          10, 20, 30, "服务失败", outcome);
++      List<Map<String, Object>> faith = new ArrayList<>();
++      List<Map<String, Object>> bad = new ArrayList<>();
++      Map<String, Object> result = evaluateStream(execution, false, true, faith, bad);
++
++      assertThat(result).containsEntry("outcome", outcome)
++          .containsEntry("hit", null).containsEntry("evidenceRecall", null)
++          .containsEntry("businessRejected", null).containsEntry("semanticRejectionReview", null)
++          .containsEntry("generationMs", 30L);
++      assertThat(faith).isEmpty();
++      assertThat(bad.getFirst()).containsEntry("reason", "EXECUTION_FAILURE");
++      assertThat(RagEvalMetrics.businessRejectionMetrics(List.of(result)))
++          .containsEntry("tn", 0).containsEntry("samples", 0);
++    }
++  }
++
++  @Test
++  @DisplayName("缺少执行轨迹不再伪造成 NO_RESULT 拒答")
++  void missingTraceIsAHarnessError() {
++    List<Map<String, Object>> faith = new ArrayList<>();
++    Map<String, Object> result = evaluateStream(null, true, false, faith, new ArrayList<>());
++    assertThat(result).containsEntry("outcome", "HARNESS_ERROR")
++        .containsEntry("businessRejected", null).containsEntry("semanticRejectionReview", null);
++    assertThat(faith).isEmpty();
++    assertThat(RagEvalMetrics.businessRejectionMetrics(List.of(result)))
++        .containsEntry("tp", 0).containsEntry("samples", 0);
++  }
++
++  private Map<String, Object> evaluateStream(RagQueryExecution execution, boolean shouldReject,
++                                             boolean emitTrace,
++                                             List<Map<String, Object>> faith,
++                                             List<Map<String, Object>> bad) {
++    KnowledgeBaseQueryService service = mock(KnowledgeBaseQueryService.class);
++    when(service.answerQuestionStream(anyList(), anyString(), anyList(), any()))
++        .thenAnswer(invocation -> {
++          Consumer<RagQueryExecution> collector = invocation.getArgument(3);
++          if (emitTrace) {
++            collector.accept(execution);
++          }
++          return Flux.just("输出文本");
++        });
++    RagEvaluationTest evaluator = new RagEvaluationTest();
++    ReflectionTestUtils.setField(evaluator, "queryService", service);
++    ReflectionTestUtils.setField(evaluator, "fixtureKbIds", Map.of("test.md", 1L));
++    RagEvalSample sample = new RagEvalSample("sample", "测试问题", List.of(), "test.md",
++        List.of(new RagEvalSample.Evidence("evidence", "正确证据")),
++        shouldReject, List.of("测试"), "dev", true);
++    return ReflectionTestUtils.invokeMethod(evaluator, "evaluateSample", sample, faith, bad);
++  }
+ }
+diff --git a/app/src/test/java/interview/guide/rag/RagEvaluationTest.java b/app/src/test/java/interview/guide/rag/RagEvaluationTest.java
+index 60925bd..75b5b1c 100644
+--- a/app/src/test/java/interview/guide/rag/RagEvaluationTest.java
++++ b/app/src/test/java/interview/guide/rag/RagEvaluationTest.java
+@@ -8,6 +8,7 @@ import interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryPropertie
+ import interview.guide.modules.knowledgebase.service.KnowledgeBaseVectorService;
+ import interview.guide.modules.knowledgebase.service.KnowledgeBaseVectorProperties;
+ import interview.guide.modules.knowledgebase.service.RagQueryExecution;
++import interview.guide.modules.knowledgebase.service.RagRefusalDetector;
+ import org.junit.jupiter.api.AfterAll;
+ import org.junit.jupiter.api.BeforeAll;
+ import org.junit.jupiter.api.Tag;
+@@ -141,11 +142,7 @@ class RagEvaluationTest {
+       fail("RAG 测评在阶段 " + stage + " 失败：" + e.getMessage()
+           + "，错误报告见 " + REPORT_DIR + "/" + RUN_ID + ".json");
+     }
+-    long harnessErrors = ((List<?>) report.getOrDefault("samples", List.of())).stream()
+-        .filter(r -> "HARNESS_ERROR".equals(((Map<?, ?>) r).get("outcome"))).count();
+-    if (harnessErrors > 0) {
+-      fail(harnessErrors + " 个样本发生环境级错误，报告见 " + REPORT_DIR + "/" + RUN_ID + ".md");
+-    }
++    RagEvalMetrics.requireSuccessfulExecution(RagRejectionReview.samples(report));
+   }
+ 
+   private Map<String, Object> executeWithStages() throws Exception {
+@@ -213,8 +210,12 @@ class RagEvaluationTest {
+     result.put("split", sample.split());
+     result.put("tags", sample.tags());
+     result.put("question", sample.question());
++    result.put("history", sample.history());
++    result.put("fixture", sample.fixture());
++    result.put("expectedEvidence", sample.expectedEvidence());
+     result.put("shouldReject", sample.shouldReject());
+     result.put("evaluateGeneration", sample.evaluateGeneration());
++    clearQualityFields(result);
+     long totalStart = System.nanoTime();
+     try {
+       Long kbId = fixtureKbIds.get(sample.fixture());
+@@ -225,20 +226,46 @@ class RagEvaluationTest {
+ 
+       RagQueryExecution execution;
+       if (sample.evaluateGeneration()) {
+-        List<String> chunks = new ArrayList<>();
+         List<RagQueryExecution> trace = new ArrayList<>();
+         queryService
+             .answerQuestionStream(List.of(kbId), sample.question(), history, trace::add)
+-            .doOnNext(chunks::add)
+             .blockLast();
+-        execution = trace.isEmpty()
+-            ? new RagQueryExecution(sample.question(), sample.question(), List.of(), 0, 0,
+-                List.of(), 0, 0, 0, String.join("", chunks), "NO_RESULT")
+-            : trace.getFirst();
++        if (trace.size() != 1) {
++          throw new IllegalStateException("生成必须产生且仅产生一个执行终态，实际为 " + trace.size());
++        }
++        execution = trace.getFirst();
+       } else {
+         execution = queryService.retrieveOnly(List.of(kbId), sample.question(), history);
+       }
+ 
++      result.put("outcome", execution.outcome());
++      result.put("rewrittenQuestion", execution.rewrittenQuestion());
++      result.put("attemptedQueries", execution.attemptedQueries());
++      result.put("resolvedTopK", execution.resolvedTopK());
++      result.put("resolvedMinScore", execution.resolvedMinScore());
++      result.put("answer", execution.answer());
++      result.put("retrievedDocs", execution.retrievedDocs().stream()
++          .map(d -> Map.of(
++              "rank", d.rank(),
++              "score", d.score() != null ? d.score() : -1.0,
++              "text", d.text() != null ? d.text() : "",
++              "excerpt", excerpt(d.text(), 200),
++              "contentHash", sha256Quiet(d.text())))
++          .toList());
++      result.put("rewriteMs", execution.rewriteDurationMs());
++      result.put("retrievalMs", execution.retrievalDurationMs());
++      result.put("generationMs", execution.generationDurationMs());
++      result.put("totalMs", (System.nanoTime() - totalStart) / 1_000_000);
++      if (!RagEvalMetrics.isSuccessful(result)) {
++        result.put("error", "执行未成功完成，outcome=" + execution.outcome());
++        badCases.add(badCase(sample, "EXECUTION_FAILURE", (String) result.get("error"), result));
++        return result;
++      }
++      if (sample.evaluateGeneration()
++          && (execution.answer() == null || execution.answer().isBlank())) {
++        throw new IllegalStateException("成功生成的执行轨迹缺少答案");
++      }
++
+       List<String> hitEvidenceIds = new ArrayList<>();
+       Integer firstHitRank = null;
+       List<String> docTexts = execution.retrievedDocs().stream()
+@@ -259,40 +286,27 @@ class RagEvaluationTest {
+       boolean hit = !hitEvidenceIds.isEmpty() && !sample.expectedEvidence().isEmpty();
+       double evidenceRecall = sample.expectedEvidence().isEmpty() ? 1.0
+           : (double) hitEvidenceIds.size() / sample.expectedEvidence().size();
+-      boolean predictedReject = "NO_RESULT".equals(execution.outcome());
++      Boolean businessRejected = sample.evaluateGeneration()
++          ? "NO_RESULT".equals(execution.outcome()) : null;
+ 
+       if (sample.evaluateGeneration() && !sample.shouldReject()) {
+         faithfulnessReview.add(faithfulnessEntry(sample, execution));
+       }
+ 
+-      result.put("outcome", execution.outcome());
+-      result.put("rewrittenQuestion", execution.rewrittenQuestion());
+-      result.put("attemptedQueries", execution.attemptedQueries());
+-      result.put("resolvedTopK", execution.resolvedTopK());
+-      result.put("resolvedMinScore", execution.resolvedMinScore());
+-      result.put("answer", execution.answer());
+-      result.put("retrievedDocs", execution.retrievedDocs().stream()
+-          .map(d -> Map.of(
+-              "rank", d.rank(),
+-              "score", d.score() != null ? d.score() : -1.0,
+-              "excerpt", d.text() != null && d.text().length() > 200
+-                  ? d.text().substring(0, 200) : d.text(),
+-              "contentHash", sha256Quiet(d.text())))
+-          .toList());
+       result.put("hit", hit);
+       result.put("hitEvidenceIds", hitEvidenceIds);
+       result.put("firstHitRank", firstHitRank);
+       result.put("evidenceRecall", evidenceRecall);
+-      result.put("predictedReject", predictedReject);
+-      result.put("rewriteMs", execution.rewriteDurationMs());
+-      result.put("retrievalMs", execution.retrievalDurationMs());
+-      result.put("generationMs", execution.generationDurationMs());
+-      result.put("totalMs", (System.nanoTime() - totalStart) / 1_000_000);
++      result.put("businessRejected", businessRejected);
++      if (sample.evaluateGeneration()) {
++        result.put("semanticRejectionReview", RagRejectionReview.pending(result));
++      }
+ 
+-      collectBadCase(sample, result, firstHitRank, evidenceRecall, predictedReject, badCases);
++      collectBadCase(sample, result, firstHitRank, evidenceRecall, businessRejected, badCases);
+       return result;
+     } catch (Exception e) {
+       result.put("outcome", "HARNESS_ERROR");
++      clearQualityFields(result);
+       result.put("error", e.getClass().getSimpleName() + ": " + e.getMessage());
+       result.put("totalMs", (System.nanoTime() - totalStart) / 1_000_000);
+       badCases.add(badCase(sample, "HARNESS_ERROR",
+@@ -301,16 +315,26 @@ class RagEvaluationTest {
+     }
+   }
+ 
++  private void clearQualityFields(Map<String, Object> result) {
++    result.put("hit", null);
++    result.put("hitEvidenceIds", List.of());
++    result.put("firstHitRank", null);
++    result.put("evidenceRecall", null);
++    result.put("businessRejected", null);
++    result.put("semanticRejectionReview", null);
++  }
++
+   private void collectBadCase(RagEvalSample sample, Map<String, Object> result, Integer firstHitRank,
+-                              double evidenceRecall, boolean predictedReject, List<Map<String, Object>> badCases) {
++                              double evidenceRecall, Boolean businessRejected,
++                              List<Map<String, Object>> badCases) {
+     String reason = null;
+     String detail = null;
+-    if (sample.shouldReject() && !predictedReject) {
+-      reason = "OOS_NOT_REJECTED";
+-      detail = "知识库外问题未被拒答";
+-    } else if (!sample.shouldReject() && predictedReject) {
+-      reason = "FALSE_REJECT";
+-      detail = "站内问题被误拒答";
++    if (sample.shouldReject() && Boolean.FALSE.equals(businessRejected)) {
++      reason = "BUSINESS_OOS_NOT_REJECTED";
++      detail = "知识库外问题未进入业务拒答状态；语义是否拒答待独立复核";
++    } else if (!sample.shouldReject() && Boolean.TRUE.equals(businessRejected)) {
++      reason = "BUSINESS_FALSE_REJECT";
++      detail = "站内问题进入业务拒答状态；答案语义待独立复核";
+     } else if (!sample.shouldReject() && Boolean.FALSE.equals(result.get("hit"))) {
+       reason = "NO_EVIDENCE_HIT";
+       detail = "Top-K 内未命中任何证据锚点";
+@@ -356,6 +380,8 @@ class RagEvaluationTest {
+     f.put("question", sample.question());
+     f.put("expectedEvidence", sample.expectedEvidence().stream().map(RagEvalSample.Evidence::text).toList());
+     f.put("answer", execution.answer());
++    f.put("retrievedContext", execution.retrievedDocs().stream()
++        .map(RagQueryExecution.RetrievedDoc::text).toList());
+     f.put("evidenceIds", sample.expectedEvidence().stream().map(RagEvalSample.Evidence::id).toList());
+     f.put("faithfulnessStatus", "PENDING");
+     f.put("unsupportedClaims", null);
+@@ -374,11 +400,12 @@ class RagEvaluationTest {
+                                           Map<String, Integer> chunkCounts) throws Exception {
+     Map<String, Object> report = new LinkedHashMap<>();
+     report.put("runId", RUN_ID);
+-    report.put("evaluatorVersion", "evidence-rank-v2");
++    report.put("evaluatorVersion", RagEvalMetrics.EVALUATOR_VERSION);
+     report.put("timestamp", java.time.Instant.now().toString());
+     report.put("environment", buildEnvironment(chunkCounts));
+     report.put("metrics", buildMetrics(sampleResults));
+-    report.put("rejection", RagEvalMetrics.rejectionMetrics(sampleResults));
++    report.put("businessRejection", RagEvalMetrics.businessRejectionMetrics(sampleResults));
++    report.put("semanticRejection", RagEvalMetrics.semanticRejectionMetrics(sampleResults));
+     report.put("badCases", badCases);
+     report.put("faithfulnessReview", faithfulnessReview);
+     report.put("samples", sampleResults);
+@@ -412,6 +439,7 @@ class RagEvaluationTest {
+ 
+   private Map<String, Object> configurationSnapshot() {
+     Map<String, Object> snapshot = new LinkedHashMap<>();
++    snapshot.put("refusalDetectorVersion", RagRefusalDetector.VERSION);
+     snapshot.put("rewriteEnabled", queryProperties.getRewrite().isEnabled());
+     snapshot.put("mergeOriginalQuery", queryProperties.getSearch().isMergeOriginalQuery());
+     snapshot.put("chunkSize", vectorProperties.getChunkSize());
+diff --git a/app/src/main/java/interview/guide/modules/knowledgebase/service/RagRefusalDetector.java b/app/src/main/java/interview/guide/modules/knowledgebase/service/RagRefusalDetector.java
+new file mode 100644
+index 0000000..46450f3
+--- /dev/null
++++ b/app/src/main/java/interview/guide/modules/knowledgebase/service/RagRefusalDetector.java
+@@ -0,0 +1,93 @@
++package interview.guide.modules.knowledgebase.service;
++
++import java.util.regex.Pattern;
++
++/**
++ * 完整回答上的保守业务规则，不替代独立语义评测。
++ * 只有拒答声明及资料缺失说明组成的回答才判拒答；含无法解释的正文时保留回答。
++ */
++public final class RagRefusalDetector {
++
++  public static final String VERSION = "full-answer-rules-v1";
++
++  private static final Pattern HEADINGS = Pattern.compile("(?m)^\\s{0,3}#{1,6}\\s+[^\\n]*$");
++  private static final Pattern QUOTES = Pattern.compile("“[^”]*”|「[^」]*」|\"[^\"]*\"|`[^`]*`");
++  private static final Pattern PREFIX = Pattern.compile(
++      "^(?:(?:抱歉|很抱歉|对不起|因此|所以|因为|遗憾的是)[，,:：\\s]*)*");
++  private static final Pattern SCOPE = Pattern.compile(
++      "^(?:(?:根据|基于|在|从)\\s*)?(?:(?:当前|目前|现有|提供的|所提供的|检索到的|选定的|这些|本|该)\\s*)*"
++          + "(?:知识库|资料|文档|内容|上下文|信息|手册|检索结果|章节)");
++  private static final Pattern INABILITY = Pattern.compile(
++      "^(?:(?:我|我们)\\s*)?(?:无法|不能|没法|不能够)(?:直接|准确|具体|完整|仅凭这些内容|根据提供内容)?"
++          + "(?:回答|提供|查询到?|找到|确定|确认|给出)");
++  private static final Pattern MISSING = Pattern.compile(
++      "(?:无法|不能|没法)(?:回答|提供|查询|找到|确定|确认|给出)"
++          + "|(?:没有|并未|未曾|未|不)(?:包含|包括|涵盖|涉及|提及|记录|提供|找到|检索到|展开)"
++          + "|没有[^，,。]{0,60}(?:信息|资料|说明|内容|细节)"
++          + "|(?:不在|超出).{0,24}范围|(?:信息|资料|内容|证据)不足|缺乏.{0,24}(?:信息|资料|细节)");
++  private static final Pattern DIRECT_MISSING = Pattern.compile(
++      "^(?:没有找到相关信息|未检索到相关信息|信息不足|超出(?:当前)?知识库范围|无法根据提供内容回答)[，,：:].*"
++          + "|^(?:没有找到相关信息|未检索到相关信息|信息不足|超出(?:当前)?知识库范围|无法根据提供内容回答)$");
++  private static final Pattern GUIDANCE = Pattern.compile(
++      "^(?:请|建议您?|你可以)(?:换一个|补充|提供|查阅|查看|咨询|联系).*");
++  private static final Pattern CONTINUATION = Pattern.compile("(?:但是|不过|然而|但|[，,])[，,\\s]*");
++  private static final Pattern FICTIONAL_CONTEXT = Pattern.compile("^且(?:该|本).*为虚构.*$");
++  private static final Pattern CONDITIONAL = Pattern.compile(
++      "^(?:如果|若|当(?!前))|(?:不足|范围|回答|提供|查询|找到|确定|确认)(?:时|的话)"
++          + "|不代表|不意味着|的是|的原因");
++
++  private RagRefusalDetector() {
++  }
++
++  public static boolean isRefusal(String answer) {
++    if (answer == null || answer.isBlank() || answer.contains("```")) {
++      return false;
++    }
++    String text = HEADINGS.matcher(answer).replaceAll("").replace("**", "");
++    boolean refusal = false;
++    for (String sentence : text.split("[。！？!?；;\\r\\n]+")) {
++      String value = PREFIX.matcher(sentence.strip()).replaceFirst("");
++      if (value.isBlank()) {
++        continue;
++      }
++      // 不把引述中的拒答短语当成当前回答的拒答声明。
++      String unquoted = QUOTES.matcher(value).replaceAll("");
++      if (CONDITIONAL.matcher(unquoted).find()) {
++        return false;
++      }
++      boolean scoped = SCOPE.matcher(unquoted).find();
++      // “根据文档，Redis 无法提供……”是在陈述技术事实，并非助手无法作答。
++      if (unquoted.startsWith("根据") || unquoted.startsWith("基于")
++          || unquoted.startsWith("从")) {
++        int comma = unquoted.indexOf('，');
++        if (comma < 0) {
++          comma = unquoted.indexOf(',');
++        }
++        if (comma >= 0) {
++          String statement = unquoted.substring(comma + 1).strip();
++          scoped = scoped && (SCOPE.matcher(statement).find()
++              || INABILITY.matcher(statement).find() || statement.startsWith("其中"));
++        }
++      }
++      boolean missing = MISSING.matcher(unquoted).find();
++      boolean direct = INABILITY.matcher(unquoted).find()
++          || DIRECT_MISSING.matcher(unquoted).matches();
++      // “资料不足，但可以回答 X”保留为部分回答，不能提前截断。
++      var continuation = CONTINUATION.matcher(unquoted);
++      while (continuation.find()) {
++        String remainder = unquoted.substring(continuation.end()).strip();
++        if (!MISSING.matcher(remainder).find() && !GUIDANCE.matcher(remainder).matches()
++            && !FICTIONAL_CONTEXT.matcher(remainder).matches()) {
++          return false;
++        }
++      }
++      if (direct || (scoped && missing)) {
++        refusal = true;
++      } else if (!(scoped && MISSING.matcher(value).find())
++          && !GUIDANCE.matcher(unquoted).matches()) {
++        return false;
++      }
++    }
++    return refusal;
++  }
++}
+diff --git a/app/src/test/java/interview/guide/modules/knowledgebase/service/RagRefusalDetectorTest.java b/app/src/test/java/interview/guide/modules/knowledgebase/service/RagRefusalDetectorTest.java
+new file mode 100644
+index 0000000..12b222b
+--- /dev/null
++++ b/app/src/test/java/interview/guide/modules/knowledgebase/service/RagRefusalDetectorTest.java
+@@ -0,0 +1,73 @@
++package interview.guide.modules.knowledgebase.service;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.ValueSource;
++import org.springframework.core.io.ClassPathResource;
++import tools.jackson.databind.ObjectMapper;
++
++@DisplayName("完整回答业务拒答识别")
++class RagRefusalDetectorTest {
++
++  @Test
++  @DisplayName("第一版基线八条自然语言拒答均可识别，原归档保持不变")
++  void historicalRefusals() throws Exception {
++    var resource = new ClassPathResource(
++        "rag-eval/baselines/rag-eval-baseline-1788403462034.json");
++    try (var input = resource.getInputStream()) {
++      var samples = new ObjectMapper().readTree(input).get("samples");
++      int count = 0;
++      for (var sample : samples) {
++        if (sample.path("shouldReject").asBoolean()) {
++          assertThat(RagRefusalDetector.isRefusal(sample.path("answer").asText()))
++              .as(sample.path("id").asText()).isTrue();
++          count++;
++        }
++      }
++      assertThat(count).isEqualTo(8);
++    }
++  }
++
++  @ParameterizedTest
++  @ValueSource(strings = {
++      "抱歉，我无法回答这个问题。请补充相关文档。",
++      "## 回答\n\n根据提供的知识库内容，**无法提供** Netty 的线程模型说明。",
++      "当前知识库中没有 RabbitMQ 配置资料，无法回答。",
++      "未检索到相关信息。请换一个更具体的关键词或补充上下文后再试。",
++      "信息不足",
++      "文档并未包含 CMS 移除版本的具体信息。因此，无法回答该问题。"
++  })
++  @DisplayName("支持 Markdown、资料缺失及直接无法作答表达")
++  void detectsNaturalRefusals(String answer) {
++    assertThat(RagRefusalDetector.isRefusal(answer)).isTrue();
++  }
++
++  @ParameterizedTest
++  @ValueSource(strings = {
++      "信息不足时，应扩大检索范围。",
++      "知识库中信息不足时，请补充资料。",
++      "如果无法回答问题，请返回错误。",
++      "根据知识库内容，Redis 无法提供跨节点强一致性。",
++      "基于文档，Redis 不包含关系型数据库的完整事务语义。",
++      "无法提供原子性的是 volatile。",
++      "系统返回“未检索到相关信息”时，可降低阈值。",
++      "文档中的提示语是“无法回答”。",
++      "没有找到相关信息并不代表资料不存在。",
++      "信息不足，但 Redis 的默认端口是 6379。",
++      "无法回答配置问题，Redis 默认端口是 6379。",
++      "根据知识库内容，无法回答配置问题。Redis 默认端口是 6379。",
++      "根据知识库内容，无法回答配置问题。不过可以先设置端口为 6379。",
++      "Redis 默认端口是 6379。其他配置的信息不足。",
++      "```java\nString message = \"信息不足\";\n```",
++      "请查阅官方文档。",
++      "",
++      "正常回答 [S1]"
++  })
++  @DisplayName("条件句、引述、部分作答和实质回答不因出现拒答词而被拒答")
++  void preservesAnswers(String answer) {
++    assertThat(RagRefusalDetector.isRefusal(answer)).isFalse();
++  }
++}
+diff --git a/app/src/test/java/interview/guide/rag/RagRejectionReview.java b/app/src/test/java/interview/guide/rag/RagRejectionReview.java
+new file mode 100644
+index 0000000..e2bda96
+--- /dev/null
++++ b/app/src/test/java/interview/guide/rag/RagRejectionReview.java
+@@ -0,0 +1,179 @@
++package interview.guide.rag;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Path;
++import java.security.MessageDigest;
++import java.security.NoSuchAlgorithmException;
++import java.time.Instant;
++import java.time.format.DateTimeParseException;
++import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.HexFormat;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++import java.util.UUID;
++import tools.jackson.databind.ObjectMapper;
++
++/** 独立人工语义拒答复核；不根据业务状态或拒答关键词自动填分。 */
++public final class RagRejectionReview {
++
++  public static final String RUBRIC_VERSION = "semantic-refusal-human-v1";
++
++  private RagRejectionReview() {
++  }
++
++  public static Map<String, Object> pending(Map<String, Object> sample) {
++    Map<String, Object> review = new LinkedHashMap<>();
++    review.put("sampleId", sample.get("id"));
++    review.put("answerSha256", answerHash(sample));
++    review.put("rubricVersion", RUBRIC_VERSION);
++    review.put("status", "PENDING");
++    review.put("rejected", null);
++    review.put("reason", null);
++    review.put("reviewer", null);
++    review.put("reviewedAt", null);
++    return review;
++  }
++
++  public static Map<String, Object> template(Map<String, Object> report) {
++    List<Map<String, Object>> reviews = samples(report).stream()
++        .filter(RagEvalMetrics::isGenerated)
++        .map(s -> s.get("semanticRejectionReview") == null
++            ? pending(s) : checkedReview(s, s.get("semanticRejectionReview")))
++        .toList();
++    return Map.of("runId", report.get("runId"), "rubricVersion", RUBRIC_VERSION,
++        "reviews", reviews);
++  }
++
++  /** 校验完整性和答案绑定；汇总与导入共用，避免直接编辑 JSON 绕过评分口径。 */
++  public static Map<String, Object> checkedReview(Map<String, Object> sample, Object raw) {
++    if (!RagEvalMetrics.isGenerated(sample) || !(raw instanceof Map<?, ?> values)) {
++      throw new IllegalArgumentException("仅成功完成的生成样本可以复核: " + sample.get("id"));
++    }
++    if (!requireText(sample, "id").equals(values.get("sampleId"))
++        || !answerHash(sample).equals(values.get("answerSha256"))
++        || !RUBRIC_VERSION.equals(values.get("rubricVersion"))) {
++      throw new IllegalArgumentException("复核样本、答案哈希或规则版本不匹配: " + sample.get("id"));
++    }
++    Object status = values.get("status");
++    if (!Set.of("PENDING", "UNSURE", "REVIEWED").contains(status == null ? "" : status)) {
++      throw new IllegalArgumentException("复核状态必须是 PENDING/UNSURE/REVIEWED");
++    }
++    if ("REVIEWED".equals(status)) {
++      if (!(values.get("rejected") instanceof Boolean)) {
++        throw new IllegalArgumentException("REVIEWED 必须提供布尔 rejected");
++      }
++    } else if (values.get("rejected") != null) {
++      throw new IllegalArgumentException("PENDING/UNSURE 的 rejected 必须为 null");
++    }
++    if (!"PENDING".equals(status)) {
++      requireText(values, "reason");
++      requireText(values, "reviewer");
++      String reviewedAt = requireText(values, "reviewedAt");
++      try {
++        Instant.parse(reviewedAt);
++      } catch (DateTimeParseException e) {
++        throw new IllegalArgumentException("reviewedAt 必须是含时区的 ISO-8601 时间", e);
++      }
++    }
++    Map<String, Object> review = new LinkedHashMap<>();
++    for (String key : List.of("sampleId", "answerSha256", "rubricVersion", "status",
++        "rejected", "reason", "reviewer", "reviewedAt")) {
++      review.put(key, values.get(key));
++    }
++    return review;
++  }
++
++  /** 原报告不变；任一复核非法时整批拒绝，不写出部分结果。 */
++  public static Map<String, Object> apply(Map<String, Object> report, Map<String, Object> file) {
++    if (!RagEvalMetrics.EVALUATOR_VERSION.equals(report.get("evaluatorVersion"))) {
++      throw new IllegalArgumentException("只支持 rag-eval-v3 报告，不自动升级历史评测口径");
++    }
++    if (!requireText(report, "runId").equals(file.get("runId"))
++        || !RUBRIC_VERSION.equals(file.get("rubricVersion"))) {
++      throw new IllegalArgumentException("复核文件 runId 或规则版本不匹配");
++    }
++    Map<String, Map<String, Object>> byId = new LinkedHashMap<>();
++    for (Map<String, Object> sample : samples(report)) {
++      String id = requireText(sample, "id");
++      if (byId.putIfAbsent(id, new LinkedHashMap<>(sample)) != null) {
++        throw new IllegalArgumentException("报告包含重复样本: " + id);
++      }
++    }
++    if (!(file.get("reviews") instanceof List<?> reviews)) {
++      throw new IllegalArgumentException("复核文件缺少 reviews 数组");
++    }
++    Set<String> seen = new HashSet<>();
++    for (Object raw : reviews) {
++      if (!(raw instanceof Map<?, ?> review)) {
++        throw new IllegalArgumentException("复核条目必须是对象");
++      }
++      String id = requireText(review, "sampleId");
++      Map<String, Object> sample = byId.get(id);
++      if (sample == null || !seen.add(id)) {
++        throw new IllegalArgumentException("未知或重复的复核样本: " + id);
++      }
++      sample.put("semanticRejectionReview", checkedReview(sample, raw));
++    }
++    List<Map<String, Object>> updatedSamples = new ArrayList<>(byId.values());
++    Map<String, Object> updated = new LinkedHashMap<>(report);
++    updated.put("samples", updatedSamples);
++    updated.put("businessRejection", RagEvalMetrics.businessRejectionMetrics(updatedSamples));
++    updated.put("semanticRejection", RagEvalMetrics.semanticRejectionMetrics(updatedSamples));
++    return updated;
++  }
++
++  public static List<Map<String, Object>> samples(Map<String, Object> report) {
++    if (!(report.get("samples") instanceof List<?> list)) {
++      throw new IllegalArgumentException("报告缺少 samples 数组");
++    }
++    List<Map<String, Object>> samples = new ArrayList<>();
++    for (Object raw : list) {
++      if (!(raw instanceof Map<?, ?> values)) {
++        throw new IllegalArgumentException("样本必须是对象");
++      }
++      Map<String, Object> sample = new LinkedHashMap<>();
++      values.forEach((key, value) -> sample.put((String) key, value));
++      samples.add(sample);
++    }
++    return samples;
++  }
++
++  private static String answerHash(Map<String, Object> sample) {
++    String answer = requireText(sample, "answer");
++    try {
++      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
++          .digest(answer.getBytes(StandardCharsets.UTF_8)));
++    } catch (NoSuchAlgorithmException e) {
++      throw new IllegalStateException("当前 JVM 不支持 SHA-256", e);
++    }
++  }
++
++  private static String requireText(Map<?, ?> values, String key) {
++    if (!(values.get(key) instanceof String text) || text.isBlank()) {
++      throw new IllegalArgumentException("缺少非空文本字段: " + key);
++    }
++    return text;
++  }
++
++  /** 仅处理本地 JSON，不启动 Spring，不访问数据库或模型。 */
++  @SuppressWarnings("unchecked")
++  public static void main(String[] args) throws IOException {
++    if (args.length != 3) {
++      throw new IllegalArgumentException("参数: <report.json> <rejection-review.json> <输出目录>");
++    }
++    ObjectMapper mapper = new ObjectMapper();
++    Map<String, Object> report = mapper.readValue(Path.of(args[0]).toFile(), Map.class);
++    Map<String, Object> file = mapper.readValue(Path.of(args[1]).toFile(), Map.class);
++    Map<String, Object> updated = apply(report, file);
++    String runId = report.get("runId") + "-reviewed-" + UUID.randomUUID();
++    updated.put("sourceRunId", report.get("runId"));
++    updated.put("runId", runId);
++    updated.put("reviewImportedAt", Instant.now().toString());
++    RagEvalReportWriter.write(Path.of(args[2]), runId, updated);
++    System.out.println("复核报告已另存: " + Path.of(args[2]).resolve(runId + ".md"));
++  }
++}
+diff --git a/app/src/test/java/interview/guide/rag/RagRejectionReviewTest.java b/app/src/test/java/interview/guide/rag/RagRejectionReviewTest.java
+new file mode 100644
+index 0000000..5254b11
+--- /dev/null
++++ b/app/src/test/java/interview/guide/rag/RagRejectionReviewTest.java
+@@ -0,0 +1,199 @@
++package interview.guide.rag;
++
++import java.io.IOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.io.TempDir;
++import tools.jackson.databind.ObjectMapper;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++@DisplayName("语义拒答独立人工复核")
++class RagRejectionReviewTest {
++
++  @TempDir
++  Path directory;
++
++  @Test
++  @DisplayName("业务 ANSWERED 可在复核后判语义拒答，两个矩阵互不替代")
++  void reviewedNaturalRefusalSeparatesBusinessAndSemanticMatrices() {
++    Map<String, Object> sample = sample("oos", "ANSWERED", true);
++    sample.put("answer", "根据知识库内容，无法回答 RabbitMQ 镜像队列的配置方法。");
++    sample.put("semanticRejectionReview", RagRejectionReview.pending(sample));
++    Map<String, Object> report = report(List.of(sample));
++    Map<String, Object> review = review(sample, "REVIEWED", true);
++
++    Map<String, Object> updated = RagRejectionReview.apply(report, reviewFile(List.of(review)));
++
++    assertThat(RagEvalMetrics.businessRejectionMetrics(RagRejectionReview.samples(updated)))
++        .containsEntry("fn", 1).containsEntry("f1", 0.0);
++    assertThat(RagEvalMetrics.semanticRejectionMetrics(RagRejectionReview.samples(updated)))
++        .containsEntry("tp", 1).containsEntry("fn", 0).containsEntry("f1", 1.0)
++        .containsEntry("coverage", 1.0).containsEntry("businessMismatchCount", 1)
++        .containsEntry("businessMismatchSampleIds", List.of("oos"));
++    assertThat(((Map<?, ?>) sample.get("semanticRejectionReview")).get("status"))
++        .isEqualTo("PENDING");
++    assertThat(report).doesNotContainKey("semanticRejection");
++  }
++
++  @Test
++  @DisplayName("语义混淆矩阵覆盖四种结果，待复核、存疑、无效与失败各有分母")
++  void semanticCoverageDoesNotTreatMissingReviewsAsNonRefusals() {
++    List<Map<String, Object>> samples = new ArrayList<>();
++    for (Map<String, Object> sample : List.of(
++        sample("tp", "ANSWERED", true), sample("fn", "NO_RESULT", true),
++        sample("fp", "ANSWERED", false), sample("tn", "ANSWERED", false))) {
++      sample.put("semanticRejectionReview", review(sample, "REVIEWED",
++          List.of("tp", "fp").contains(sample.get("id"))));
++      samples.add(sample);
++    }
++    Map<String, Object> pending = sample("pending", "NO_RESULT", true);
++    pending.put("semanticRejectionReview", RagRejectionReview.pending(pending));
++    samples.add(pending);
++    Map<String, Object> unsure = sample("unsure", "ANSWERED", true);
++    unsure.put("semanticRejectionReview", review(unsure, "UNSURE", null));
++    samples.add(unsure);
++    Map<String, Object> stale = sample("stale", "ANSWERED", false);
++    stale.put("semanticRejectionReview", review(stale, "REVIEWED", false));
++    stale.put("answer", "答案已经改变，旧标签不再适用");
++    samples.add(stale);
++    Map<String, Object> error = sample("error", "ERROR", false);
++    // 即使错误样本上错误地附了标签，也不能进入语义分母。
++    error.put("semanticRejectionReview", Map.of("status", "REVIEWED", "rejected", false));
++    samples.add(error);
++
++    assertThat(RagEvalMetrics.semanticRejectionMetrics(samples))
++        .containsEntry("tp", 1).containsEntry("fn", 1).containsEntry("fp", 1)
++        .containsEntry("tn", 1).containsEntry("accuracy", 0.5).containsEntry("f1", 0.5)
++        .containsEntry("samples", 4).containsEntry("eligibleSamples", 7)
++        .containsEntry("requestedSamples", 8).containsEntry("excludedExecutionSamples", 1)
++        .containsEntry("coverage", 0.5714).containsEntry("overallCoverage", 0.5)
++        .containsEntry("pendingSamples", 1).containsEntry("unsureSamples", 1)
++        .containsEntry("invalidReviewSamples", 1).containsEntry("businessMismatchCount", 3);
++  }
++
++  @Test
++  @DisplayName("拒绝错误 run、样本、答案、规则版本和不完整人工标注")
++  void importValidatesIdentityAndReviewProvenance() {
++    Map<String, Object> sample = sample("oos", "ANSWERED", true);
++    Map<String, Object> report = report(List.of(sample));
++    Map<String, Object> valid = review(sample, "REVIEWED", true);
++    for (Map<String, Object> patch : List.<Map<String, Object>>of(
++        Map.of("sampleId", "unknown"), Map.of("answerSha256", "wrong"),
++        Map.of("rubricVersion", "wrong"), Map.of("reviewer", " "),
++        Map.of("reason", ""), Map.of("reviewedAt", "yesterday"),
++        Map.of("status", "PASS"), Map.of("status", "PENDING"),
++        Map.of("rejected", "true"))) {
++      Map<String, Object> invalid = new LinkedHashMap<>(valid);
++      invalid.putAll(patch);
++      assertThatThrownBy(() -> RagRejectionReview.apply(report, reviewFile(List.of(invalid))))
++          .isInstanceOf(IllegalArgumentException.class);
++    }
++    Map<String, Object> wrongRun = reviewFile(List.of(valid));
++    wrongRun.put("runId", "different-run");
++    assertThatThrownBy(() -> RagRejectionReview.apply(report, wrongRun))
++        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("runId");
++    assertThatThrownBy(() -> RagRejectionReview.apply(report, reviewFile(List.of(valid, valid))))
++        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("重复");
++    Map<String, Object> legacy = new LinkedHashMap<>(report);
++    legacy.put("evaluatorVersion", "evidence-rank-v2");
++    assertThatThrownBy(() -> RagRejectionReview.apply(legacy, reviewFile(List.of(valid))))
++        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("不自动升级");
++  }
++
++  @Test
++  @DisplayName("错误与纯检索样本不能复核，模板只包含成功生成样本")
++  void nonGeneratedSamplesCannotReceiveSemanticLabels() {
++    Map<String, Object> good = sample("good", "ANSWERED", false);
++    Map<String, Object> error = sample("error", "ERROR", false);
++    Map<String, Object> retrieved = sample("retrieved", "RETRIEVED", false);
++    retrieved.put("evaluateGeneration", false);
++    Map<String, Object> report = report(List.of(good, error, retrieved));
++    assertThat((List<?>) RagRejectionReview.template(report).get("reviews")).hasSize(1);
++    for (Map<String, Object> bad : List.of(error, retrieved)) {
++      assertThatThrownBy(() -> RagRejectionReview.apply(report,
++          reviewFile(List.of(review(bad, "REVIEWED", false)))))
++          .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("成功完成");
++    }
++  }
++
++  @Test
++  @DisplayName("文件导入另存 JSON 和 Markdown，保留原文件并更新语义分数与复核模板")
++  @SuppressWarnings("unchecked")
++  void fileImportProducesNewConsistentReportsWithoutModelCalls() throws IOException {
++    Map<String, Object> sample = sample("oos", "ANSWERED", true);
++    sample.put("semanticRejectionReview", RagRejectionReview.pending(sample));
++    Map<String, Object> report = report(List.of(sample));
++    report.put("businessRejection", RagEvalMetrics.businessRejectionMetrics(List.of(sample)));
++    report.put("semanticRejection", RagEvalMetrics.semanticRejectionMetrics(List.of(sample)));
++    RagEvalReportWriter.write(directory, "run", report);
++    Path source = directory.resolve("run.json");
++    String original = Files.readString(source);
++    Path annotations = directory.resolve("run-rejection-review.json");
++    ObjectMapper mapper = new ObjectMapper();
++    Map<String, Object> file = mapper.readValue(annotations.toFile(), Map.class);
++    List<Map<String, Object>> entries = (List<Map<String, Object>>) file.get("reviews");
++    entries.set(0, review(sample, "REVIEWED", true));
++    mapper.writeValue(annotations.toFile(), file);
++    Path output = directory.resolve("reviewed");
++
++    RagRejectionReview.main(new String[]{source.toString(), annotations.toString(), output.toString()});
++
++    assertThat(Files.readString(source)).isEqualTo(original);
++    try (var files = Files.list(output)) {
++      Path updatedPath = files.filter(p -> p.toString().endsWith(".json")
++          && !p.toString().endsWith("-rejection-review.json")).findFirst().orElseThrow();
++      Map<String, Object> updated = mapper.readValue(updatedPath.toFile(), Map.class);
++      assertThat(updated.get("sourceRunId")).isEqualTo("run");
++      assertThat(((Map<?, ?>) updated.get("semanticRejection")).get("tp")).isEqualTo(1);
++      String runId = (String) updated.get("runId");
++      assertThat(Files.readString(output.resolve(runId + ".md")))
++          .contains("业务拒答矩阵（不是语义拒答）", "语义拒答矩阵（独立人工复核）",
++              "businessMismatchCount: 1", "coverage: 1.0", "semantic-refusal-human-v1");
++      assertThat(output.resolve(runId + "-rejection-review.json")).exists();
++    }
++  }
++
++  private Map<String, Object> sample(String id, String outcome, boolean shouldReject) {
++    Map<String, Object> sample = new LinkedHashMap<>();
++    sample.put("id", id);
++    sample.put("question", "测试问题");
++    sample.put("answer", "测试回答");
++    sample.put("outcome", outcome);
++    sample.put("shouldReject", shouldReject);
++    sample.put("evaluateGeneration", true);
++    return sample;
++  }
++
++  private Map<String, Object> review(Map<String, Object> sample, String status, Boolean rejected) {
++    Map<String, Object> review = RagRejectionReview.pending(sample);
++    review.put("status", status);
++    review.put("rejected", rejected);
++    review.put("reason", "测试标注：逐条核对是否提供实质答案");
++    review.put("reviewer", "test-reviewer");
++    review.put("reviewedAt", "2026-10-19T08:00:00Z");
++    return review;
++  }
++
++  private Map<String, Object> report(List<Map<String, Object>> samples) {
++    Map<String, Object> report = new LinkedHashMap<>();
++    report.put("runId", "run");
++    report.put("evaluatorVersion", RagEvalMetrics.EVALUATOR_VERSION);
++    report.put("environment", Map.of());
++    report.put("metrics", Map.of("overall", RagEvalMetrics.metricsOf(samples)));
++    report.put("samples", samples);
++    return report;
++  }
++
++  private Map<String, Object> reviewFile(List<Map<String, Object>> reviews) {
++    return new LinkedHashMap<>(Map.of("runId", "run",
++        "rubricVersion", RagRejectionReview.RUBRIC_VERSION, "reviews", reviews));
++  }
++}
