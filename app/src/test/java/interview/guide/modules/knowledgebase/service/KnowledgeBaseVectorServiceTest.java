@@ -755,7 +755,8 @@ class KnowledgeBaseVectorServiceTest {
             assertThat(countCaptor.getValue()).isGreaterThan(0);
             assertThat(configCaptor.getValue())
                 .contains("\"chunkSize\":400")
-                .contains("\"strategyVersion\":\"token-v1\"");
+                .contains("\"strategyVersion\":\"token-v2\"")
+                .contains("\"effectivePunctuationMarks\"");
         }
 
         @Test

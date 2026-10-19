@@ -339,6 +339,7 @@ public class KnowledgeBaseVectorService {
         config.put("maxNumChunks", vectorProperties.getMaxNumChunks());
         config.put("keepSeparator", vectorProperties.isKeepSeparator());
         config.put("punctuationMarks", vectorProperties.getPunctuationMarks());
+        config.put("effectivePunctuationMarks", vectorProperties.getEffectivePunctuationMarks());
         config.put("strategyVersion", vectorProperties.getStrategyVersion());
         try {
             return new tools.jackson.databind.ObjectMapper().writeValueAsString(config);

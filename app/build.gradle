@@ -209,3 +209,16 @@ tasks.named('bootRun') {
         }
     }
 }
+
+// 阶段 C：只重建分块并核对历史召回，无 Embedding、LLM 或数据库调用。
+tasks.register('ragRetrievalDiagnostics', JavaExec) {
+    description = '重建 RAG 历史分块并生成逐题检索归因（仅本地）'
+    group = 'verification'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagRetrievalDiagnostics'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    args layout.buildDirectory.file('reports/rag-eval/retrieval-diagnostics.json').get().asFile.absolutePath
+}
