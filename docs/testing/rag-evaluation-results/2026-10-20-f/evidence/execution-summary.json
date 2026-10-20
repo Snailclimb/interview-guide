@@ -1,0 +1,910 @@
+{
+  "codeCommit": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+  "runs": [
+    {
+      "runId": "rag-eval-f-candidates-1792453678942",
+      "startedAt": "2026-10-19T23:47:58.943276Z",
+      "completedAt": "2026-10-20T01:44:05.708181Z",
+      "role": "PLANNED_FORMAL_OBSERVATION",
+      "sampleCount": 20,
+      "metrics": {
+        "samples": 20,
+        "validSamples": 18,
+        "executionFailureCount": 2,
+        "executionSuccessRate": 0.9,
+        "harnessErrorCount": 0,
+        "errorCount": 2,
+        "cancelledCount": 0,
+        "invalidOutcomeCount": 0,
+        "rewriteChangedSamples": 0,
+        "multiQuerySamples": 0,
+        "inScope": 0,
+        "unconfirmedExpectedLabels": 20,
+        "Hit@K(%)": null,
+        "MRR": null,
+        "EvidenceRecall@K": null,
+        "retrievalSamples": 18,
+        "retrievalMsP50": 165,
+        "retrievalMsP95": 288,
+        "rewriteSamples": 18,
+        "rewriteMsP50": 0,
+        "rewriteMsP95": 0,
+        "generationSamples": 18,
+        "generationMsP50": 18104,
+        "generationMsP95": 27780,
+        "endToEndSamples": 18,
+        "endToEndMsP50": 18263,
+        "endToEndMsP95": 29849,
+        "failedExecutionSamples": 2,
+        "failedExecutionMsP50": 46438,
+        "failedExecutionMsP95": 46438
+      },
+      "failures": [
+        {
+          "id": "candidate-14",
+          "outcome": "ERROR"
+        },
+        {
+          "id": "candidate-20",
+          "outcome": "ERROR"
+        }
+      ],
+      "sourceSha256": "e7f474dc5b825efbcb3c1a50afff3166a758fe85a6cadea8c9d2a1fb51d74df4",
+      "gitSha": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+      "gitDirty": false,
+      "sourceStable": true,
+      "candidateAuditStatus": "COMPLETE",
+      "candidateAuditCompleteSamples": 20,
+      "modelParameters": {
+        "chat": "qwen3.5-flash",
+        "embedding": "text-embedding-v3",
+        "temperature": 0.0,
+        "maxTokens": 1024,
+        "topP": 1.0,
+        "seed": 42,
+        "parameterSource": "EVAL_CHAT_CLIENT_OVERRIDE",
+        "supportVerification": "REQUESTED; successful calls do not prove provider honors seed"
+      },
+      "tokenUsage": "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）",
+      "rawReportSha256": "91ec2ca01076c948d51102cf6f029ac5973360058219831b1605077bad00c44b"
+    },
+    {
+      "runId": "rag-eval-f-gen1-1792452909962",
+      "startedAt": "2026-10-19T23:35:09.963371Z",
+      "completedAt": "2026-10-19T23:47:52.790962Z",
+      "role": "PLANNED_FORMAL_OBSERVATION",
+      "sampleCount": 40,
+      "metrics": {
+        "samples": 40,
+        "validSamples": 40,
+        "executionFailureCount": 0,
+        "executionSuccessRate": 1.0,
+        "harnessErrorCount": 0,
+        "errorCount": 0,
+        "cancelledCount": 0,
+        "invalidOutcomeCount": 0,
+        "rewriteChangedSamples": 0,
+        "multiQuerySamples": 0,
+        "inScope": 0,
+        "unconfirmedExpectedLabels": 40,
+        "Hit@K(%)": null,
+        "MRR": null,
+        "EvidenceRecall@K": null,
+        "retrievalSamples": 40,
+        "retrievalMsP50": 162,
+        "retrievalMsP95": 243,
+        "rewriteSamples": 40,
+        "rewriteMsP50": 0,
+        "rewriteMsP95": 0,
+        "generationSamples": 40,
+        "generationMsP50": 19435,
+        "generationMsP95": 33549,
+        "endToEndSamples": 40,
+        "endToEndMsP50": 19583,
+        "endToEndMsP95": 33759,
+        "failedExecutionSamples": 0
+      },
+      "failures": [],
+      "sourceSha256": "e7f474dc5b825efbcb3c1a50afff3166a758fe85a6cadea8c9d2a1fb51d74df4",
+      "gitSha": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+      "gitDirty": false,
+      "sourceStable": true,
+      "candidateAuditStatus": "COMPLETE",
+      "candidateAuditCompleteSamples": 40,
+      "modelParameters": {
+        "chat": "qwen3.5-flash",
+        "embedding": "text-embedding-v3",
+        "temperature": 0.0,
+        "maxTokens": 1024,
+        "topP": 1.0,
+        "seed": 42,
+        "parameterSource": "EVAL_CHAT_CLIENT_OVERRIDE",
+        "supportVerification": "REQUESTED; successful calls do not prove provider honors seed"
+      },
+      "tokenUsage": "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）",
+      "rawReportSha256": "26825835f40297741ba9cf6a0c3291596dae78dd427e274df5f4ed583b736a60"
+    },
+    {
+      "runId": "rag-eval-f-gen2-1792453211721",
+      "startedAt": "2026-10-19T23:40:11.722387Z",
+      "completedAt": "2026-10-20T02:13:46.985262Z",
+      "role": "PLANNED_FORMAL_OBSERVATION",
+      "sampleCount": 40,
+      "metrics": {
+        "samples": 40,
+        "validSamples": 39,
+        "executionFailureCount": 1,
+        "executionSuccessRate": 0.975,
+        "harnessErrorCount": 0,
+        "errorCount": 1,
+        "cancelledCount": 0,
+        "invalidOutcomeCount": 0,
+        "rewriteChangedSamples": 0,
+        "multiQuerySamples": 0,
+        "inScope": 0,
+        "unconfirmedExpectedLabels": 40,
+        "Hit@K(%)": null,
+        "MRR": null,
+        "EvidenceRecall@K": null,
+        "retrievalSamples": 39,
+        "retrievalMsP50": 168,
+        "retrievalMsP95": 279,
+        "rewriteSamples": 39,
+        "rewriteMsP50": 0,
+        "rewriteMsP95": 0,
+        "generationSamples": 39,
+        "generationMsP50": 19294,
+        "generationMsP95": 38759,
+        "endToEndSamples": 39,
+        "endToEndMsP50": 19520,
+        "endToEndMsP95": 38934,
+        "failedExecutionSamples": 1,
+        "failedExecutionMsP50": 59343,
+        "failedExecutionMsP95": 59343
+      },
+      "failures": [
+        {
+          "id": "oos-08",
+          "outcome": "ERROR"
+        }
+      ],
+      "sourceSha256": "c74567b7dbddbe45c4f9c19f3711127e6ff8d768c148e3dd8d7db347569f50bb",
+      "gitSha": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+      "gitDirty": false,
+      "sourceStable": true,
+      "candidateAuditStatus": "COMPLETE",
+      "candidateAuditCompleteSamples": 40,
+      "modelParameters": {
+        "chat": "qwen3.5-flash",
+        "embedding": "text-embedding-v3",
+        "temperature": 0.0,
+        "maxTokens": 1024,
+        "topP": 1.0,
+        "seed": 42,
+        "parameterSource": "EVAL_CHAT_CLIENT_OVERRIDE",
+        "supportVerification": "REQUESTED; successful calls do not prove provider honors seed"
+      },
+      "tokenUsage": "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）",
+      "rawReportSha256": "36490cc8ef31d5937153bdd0e14e35b4c06397d9c18b0bde85d3815b8d0872b0"
+    },
+    {
+      "runId": "rag-eval-f-gen3-1792453214133",
+      "startedAt": "2026-10-19T23:40:14.134248Z",
+      "completedAt": "2026-10-19T23:52:23.020820Z",
+      "role": "PLANNED_FORMAL_OBSERVATION",
+      "sampleCount": 40,
+      "metrics": {
+        "samples": 40,
+        "validSamples": 40,
+        "executionFailureCount": 0,
+        "executionSuccessRate": 1.0,
+        "harnessErrorCount": 0,
+        "errorCount": 0,
+        "cancelledCount": 0,
+        "invalidOutcomeCount": 0,
+        "rewriteChangedSamples": 0,
+        "multiQuerySamples": 0,
+        "inScope": 0,
+        "unconfirmedExpectedLabels": 40,
+        "Hit@K(%)": null,
+        "MRR": null,
+        "EvidenceRecall@K": null,
+        "retrievalSamples": 40,
+        "retrievalMsP50": 145,
+        "retrievalMsP95": 239,
+        "rewriteSamples": 40,
+        "rewriteMsP50": 0,
+        "rewriteMsP95": 0,
+        "generationSamples": 40,
+        "generationMsP50": 15906,
+        "generationMsP95": 36154,
+        "endToEndSamples": 40,
+        "endToEndMsP50": 16079,
+        "endToEndMsP95": 36362,
+        "failedExecutionSamples": 0
+      },
+      "failures": [],
+      "sourceSha256": "c74567b7dbddbe45c4f9c19f3711127e6ff8d768c148e3dd8d7db347569f50bb",
+      "gitSha": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+      "gitDirty": false,
+      "sourceStable": true,
+      "candidateAuditStatus": "COMPLETE",
+      "candidateAuditCompleteSamples": 40,
+      "modelParameters": {
+        "chat": "qwen3.5-flash",
+        "embedding": "text-embedding-v3",
+        "temperature": 0.0,
+        "maxTokens": 1024,
+        "topP": 1.0,
+        "seed": 42,
+        "parameterSource": "EVAL_CHAT_CLIENT_OVERRIDE",
+        "supportVerification": "REQUESTED; successful calls do not prove provider honors seed"
+      },
+      "tokenUsage": "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）",
+      "rawReportSha256": "0d2b7d5fa69ae401b97af8d220e83c9e5626a4217149ef2de39a46a273698494"
+    },
+    {
+      "runId": "rag-eval-f-legacy-1792452615554",
+      "startedAt": null,
+      "completedAt": "2026-10-19T23:30:21.120901Z",
+      "role": "PREPARATION_FAILURE",
+      "sampleCount": 0,
+      "metrics": {},
+      "failures": [],
+      "sourceSha256": null,
+      "gitSha": null,
+      "gitDirty": null,
+      "sourceStable": null,
+      "candidateAuditStatus": null,
+      "candidateAuditCompleteSamples": 0,
+      "modelParameters": null,
+      "tokenUsage": null,
+      "rawReportSha256": "8ee75016d078a9cfa6395f48d92343d07d1b4002ac3fe751ddad26c497086d12"
+    },
+    {
+      "runId": "rag-eval-f-legacy-1792452702037",
+      "startedAt": "2026-10-19T23:31:42.037981Z",
+      "completedAt": "2026-10-19T23:31:58.119881Z",
+      "role": "PILOT",
+      "sampleCount": 40,
+      "metrics": {
+        "samples": 40,
+        "validSamples": 40,
+        "executionFailureCount": 0,
+        "executionSuccessRate": 1.0,
+        "harnessErrorCount": 0,
+        "errorCount": 0,
+        "cancelledCount": 0,
+        "invalidOutcomeCount": 0,
+        "rewriteChangedSamples": 0,
+        "multiQuerySamples": 0,
+        "inScope": 32,
+        "Hit@K(%)": 87.5,
+        "MRR": 0.7066,
+        "EvidenceRecall@K": 0.8281,
+        "retrievalSamples": 40,
+        "retrievalMsP50": 153,
+        "retrievalMsP95": 236,
+        "rewriteSamples": 40,
+        "rewriteMsP50": 0,
+        "rewriteMsP95": 0,
+        "generationSamples": 0,
+        "endToEndSamples": 0,
+        "failedExecutionSamples": 0
+      },
+      "failures": [
+        {
+          "id": "fact-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-08",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-09",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-10",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-11",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-12",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-08",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-08",
+          "outcome": "RETRIEVED"
+        }
+      ],
+      "sourceSha256": "63a4b0987fdd09d958b581b2cc015669f83284b95ea90019d604851284f1109c",
+      "gitSha": "f85bbe973c7128e2e99fc6824c444cbdf0d07103",
+      "gitDirty": false,
+      "sourceStable": true,
+      "candidateAuditStatus": "COMPLETE",
+      "candidateAuditCompleteSamples": 40,
+      "modelParameters": {
+        "chat": "qwen3.5-flash",
+        "embedding": "text-embedding-v3",
+        "temperature": 0.0,
+        "maxTokens": 1024,
+        "topP": 1.0,
+        "seed": 42,
+        "parameterSource": "EVAL_CHAT_CLIENT_OVERRIDE",
+        "supportVerification": "REQUESTED; successful calls do not prove provider honors seed"
+      },
+      "tokenUsage": "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）",
+      "rawReportSha256": "c99c87ed7a68f8ce443e136e92ed8889ae6da8c7e5bdcb6358b5326a70948a63"
+    },
+    {
+      "runId": "rag-eval-f-legacy-final-1792452813628",
+      "startedAt": "2026-10-19T23:33:33.629339Z",
+      "completedAt": "2026-10-19T23:33:50.849790Z",
+      "role": "PILOT",
+      "sampleCount": 40,
+      "metrics": {
+        "samples": 40,
+        "validSamples": 40,
+        "executionFailureCount": 0,
+        "executionSuccessRate": 1.0,
+        "harnessErrorCount": 0,
+        "errorCount": 0,
+        "cancelledCount": 0,
+        "invalidOutcomeCount": 0,
+        "rewriteChangedSamples": 0,
+        "multiQuerySamples": 0,
+        "inScope": 32,
+        "Hit@K(%)": 87.5,
+        "MRR": 0.7066,
+        "EvidenceRecall@K": 0.8281,
+        "retrievalSamples": 40,
+        "retrievalMsP50": 181,
+        "retrievalMsP95": 266,
+        "rewriteSamples": 40,
+        "rewriteMsP50": 0,
+        "rewriteMsP95": 0,
+        "generationSamples": 0,
+        "endToEndSamples": 0,
+        "failedExecutionSamples": 0
+      },
+      "failures": [
+        {
+          "id": "fact-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-08",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-09",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-10",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-11",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-12",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-08",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-08",
+          "outcome": "RETRIEVED"
+        }
+      ],
+      "sourceSha256": "e7f474dc5b825efbcb3c1a50afff3166a758fe85a6cadea8c9d2a1fb51d74df4",
+      "gitSha": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+      "gitDirty": false,
+      "sourceStable": true,
+      "candidateAuditStatus": "COMPLETE",
+      "candidateAuditCompleteSamples": 40,
+      "modelParameters": {
+        "chat": "qwen3.5-flash",
+        "embedding": "text-embedding-v3",
+        "temperature": 0.0,
+        "maxTokens": 1024,
+        "topP": 1.0,
+        "seed": 42,
+        "parameterSource": "EVAL_CHAT_CLIENT_OVERRIDE",
+        "supportVerification": "REQUESTED; successful calls do not prove provider honors seed"
+      },
+      "tokenUsage": "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）",
+      "rawReportSha256": "05aadd70079186a2a6b1f7be449886fe54db2aab0383e87345c7e06de6e46c3c"
+    },
+    {
+      "runId": "rag-eval-f-production-1792452863668",
+      "startedAt": "2026-10-19T23:34:23.668796Z",
+      "completedAt": "2026-10-19T23:34:39.555514Z",
+      "role": "PLANNED_FORMAL_OBSERVATION",
+      "sampleCount": 40,
+      "metrics": {
+        "samples": 40,
+        "validSamples": 40,
+        "executionFailureCount": 0,
+        "executionSuccessRate": 1.0,
+        "harnessErrorCount": 0,
+        "errorCount": 0,
+        "cancelledCount": 0,
+        "invalidOutcomeCount": 0,
+        "rewriteChangedSamples": 0,
+        "multiQuerySamples": 0,
+        "inScope": 32,
+        "Hit@K(%)": 87.5,
+        "MRR": 0.6956,
+        "EvidenceRecall@K": 0.8281,
+        "retrievalSamples": 40,
+        "retrievalMsP50": 144,
+        "retrievalMsP95": 279,
+        "rewriteSamples": 40,
+        "rewriteMsP50": 0,
+        "rewriteMsP95": 0,
+        "generationSamples": 0,
+        "endToEndSamples": 0,
+        "failedExecutionSamples": 0
+      },
+      "failures": [
+        {
+          "id": "fact-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-08",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-09",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-10",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-11",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "fact-12",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "para-08",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "ctx-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "chunk-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-01",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-02",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-03",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-04",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-05",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-06",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-07",
+          "outcome": "RETRIEVED"
+        },
+        {
+          "id": "oos-08",
+          "outcome": "RETRIEVED"
+        }
+      ],
+      "sourceSha256": "e7f474dc5b825efbcb3c1a50afff3166a758fe85a6cadea8c9d2a1fb51d74df4",
+      "gitSha": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+      "gitDirty": false,
+      "sourceStable": true,
+      "candidateAuditStatus": "COMPLETE",
+      "candidateAuditCompleteSamples": 40,
+      "modelParameters": {
+        "chat": "qwen3.5-flash",
+        "embedding": "text-embedding-v3",
+        "temperature": 0.0,
+        "maxTokens": 1024,
+        "topP": 1.0,
+        "seed": 42,
+        "parameterSource": "EVAL_CHAT_CLIENT_OVERRIDE",
+        "supportVerification": "REQUESTED; successful calls do not prove provider honors seed"
+      },
+      "tokenUsage": "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）",
+      "rawReportSha256": "47246c32efe7b053d54d2c79c3aa03159c1ad19bd92181cccbafd44f5c3985eb"
+    }
+  ],
+  "formalGenerationRequested": 140,
+  "formalGenerationSucceeded": 137,
+  "formalGenerationFailed": 3,
+  "officialHumanScored": 0,
+  "overallReleaseAcceptance": "NOT_PASSED",
+  "retries": "No quality-driven reruns after the frozen plan; failed runs retained.",
+  "cost": "No per-sample usage or charge available from this streaming harness; not zero cost.",
+  "reproducibility": "Request parameters explicit; provider accepted seed, deterministic behavior not proven.",
+  "parallelism": "gen2/gen3 ran on separate clones and separate owned clusters; candidate overlapped. Not an isolated performance benchmark."
+}

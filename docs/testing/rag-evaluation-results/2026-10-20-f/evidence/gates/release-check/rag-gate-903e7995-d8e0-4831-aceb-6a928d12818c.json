@@ -1,0 +1,882 @@
+{
+  "schemaVersion" : "rag-quality-gate-v1",
+  "reportSha256" : "99bded94811593f0635caf92e59a9af13b6b83d30b35dbe5b0ca5d3a33f751f7",
+  "policy" : {
+    "schemaVersion" : "rag-gate-policy-v1",
+    "version" : "initial-project-v1",
+    "rationale" : "首版按交接 E3：完整执行、人工复核、零确定性不一致、检索不回退；尚无性能 SLO。UNSURE 暂不提供豁免以免绕过冲突。",
+    "minSuccessRate" : 1,
+    "maxBusinessSemanticMismatches" : 0,
+    "minFaithfulness" : 1,
+    "retrievalMaxDrop" : 0,
+    "requireIndependentHoldout" : true,
+    "unsurePolicy" : "INCOMPLETE",
+    "performanceSlo" : null
+  },
+  "policySha256" : "1e529a96f3efadd1eab1e5435b7a910470f2df776ce2b59799ce67b9f5096bbd",
+  "executionPassed" : true,
+  "qualityStatus" : "INCOMPLETE",
+  "checks" : {
+    "execution" : {
+      "evidence" : {
+        "extra" : [ ],
+        "changedInputs" : [ ],
+        "missing" : [ ],
+        "failed" : [ ]
+      },
+      "status" : "PASS"
+    },
+    "selectionBinding" : {
+      "evidence" : "独立读取 dataset/manifest，不能只信报告自报的样本数",
+      "status" : "PASS"
+    },
+    "candidateAudit" : {
+      "evidence" : {
+        "scope" : "全量余弦参考排名，非 HNSW 实际候选轨迹",
+        "incompleteSamples" : [ ]
+      },
+      "status" : "PASS"
+    },
+    "datasetReview" : {
+      "evidence" : {
+        "unconfirmed" : 40
+      },
+      "status" : "INCOMPLETE"
+    },
+    "semanticCoverage" : {
+      "evidence" : {
+        "tp" : 0,
+        "fn" : 0,
+        "fp" : 0,
+        "tn" : 0,
+        "samples" : 0,
+        "accuracy" : null,
+        "precision" : null,
+        "recall" : null,
+        "f1" : null,
+        "requestedSamples" : 40,
+        "eligibleSamples" : 40,
+        "excludedExecutionSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "unconfirmedExpectedLabels" : 40,
+        "partialExcludedFromBinary" : 0,
+        "pendingSamples" : 40,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "reviewedSemanticSamples" : 0,
+        "businessMismatchCount" : 0,
+        "businessMismatchSampleIds" : [ ]
+      },
+      "status" : "INCOMPLETE"
+    },
+    "businessSemanticConsistency" : {
+      "evidence" : {
+        "mismatches" : 0,
+        "status" : "UNEVALUATED"
+      },
+      "status" : "INCOMPLETE"
+    },
+    "unresolvedPriorConflicts" : {
+      "evidence" : [ ],
+      "status" : "PASS"
+    },
+    "faithfulness" : {
+      "evidence" : {
+        "requestedSamples" : 33,
+        "eligibleSamples" : 33,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 33,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      },
+      "status" : "INCOMPLETE"
+    },
+    "completeness" : {
+      "evidence" : {
+        "requestedSamples" : 33,
+        "eligibleSamples" : 33,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 33,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      },
+      "status" : "INCOMPLETE"
+    },
+    "retrieval" : {
+      "evidence" : {
+        "schemaVersion" : "rag-comparison-v1",
+        "retrievalScoringVersion" : "fulltext-evidence-v1; frozen baseline uses hash-bound C reconstruction",
+        "baselineReportSha256" : "99bded94811593f0635caf92e59a9af13b6b83d30b35dbe5b0ca5d3a33f751f7",
+        "candidateReportSha256" : "99bded94811593f0635caf92e59a9af13b6b83d30b35dbe5b0ca5d3a33f751f7",
+        "comparisonStatus" : "CONTROLLED",
+        "interpretation" : "条件检查通过；单轮观察不构成统计显著性证明",
+        "missingEvidence" : [ ],
+        "conditionDifferences" : [ ],
+        "declaredChanges" : { },
+        "addedSampleIds" : [ ],
+        "removedSampleIds" : [ ],
+        "baseline" : {
+          "metrics" : {
+            "samples" : 40,
+            "validSamples" : 40,
+            "executionFailureCount" : 0,
+            "executionSuccessRate" : 1.0,
+            "harnessErrorCount" : 0,
+            "errorCount" : 0,
+            "cancelledCount" : 0,
+            "invalidOutcomeCount" : 0,
+            "rewriteChangedSamples" : 0,
+            "multiQuerySamples" : 0,
+            "inScope" : 0,
+            "unconfirmedExpectedLabels" : 40,
+            "Hit@K(%)" : null,
+            "MRR" : null,
+            "EvidenceRecall@K" : null,
+            "retrievalSamples" : 40,
+            "retrievalMsP50" : 162,
+            "retrievalMsP95" : 243,
+            "rewriteSamples" : 40,
+            "rewriteMsP50" : 0,
+            "rewriteMsP95" : 0,
+            "generationSamples" : 40,
+            "generationMsP50" : 19435,
+            "generationMsP95" : 33549,
+            "endToEndSamples" : 40,
+            "endToEndMsP50" : 19583,
+            "endToEndMsP95" : 33759,
+            "failedExecutionSamples" : 0,
+            "retrievalScoredSamples" : 0,
+            "retrievalScoringCoverage" : null
+          },
+          "businessRejection" : {
+            "tp" : 0,
+            "fn" : 0,
+            "fp" : 0,
+            "tn" : 0,
+            "samples" : 0,
+            "accuracy" : null,
+            "precision" : null,
+            "recall" : null,
+            "f1" : null,
+            "requestedSamples" : 40,
+            "eligibleSamples" : 40,
+            "excludedExecutionSamples" : 0,
+            "coverage" : 0.0,
+            "overallCoverage" : 0.0,
+            "unconfirmedExpectedLabels" : 40,
+            "partialExcludedFromBinary" : 0
+          },
+          "semanticRejection" : {
+            "tp" : 0,
+            "fn" : 0,
+            "fp" : 0,
+            "tn" : 0,
+            "samples" : 0,
+            "accuracy" : null,
+            "precision" : null,
+            "recall" : null,
+            "f1" : null,
+            "requestedSamples" : 40,
+            "eligibleSamples" : 40,
+            "excludedExecutionSamples" : 0,
+            "coverage" : 0.0,
+            "overallCoverage" : 0.0,
+            "unconfirmedExpectedLabels" : 40,
+            "partialExcludedFromBinary" : 0,
+            "pendingSamples" : 40,
+            "unsureSamples" : 0,
+            "invalidReviewSamples" : 0,
+            "reviewedSemanticSamples" : 0,
+            "businessMismatchCount" : 0,
+            "businessMismatchSampleIds" : [ ]
+          },
+          "consistencyStatus" : "UNEVALUATED",
+          "qualityReview" : {
+            "faithfulness" : {
+              "requestedSamples" : 33,
+              "eligibleSamples" : 33,
+              "excludedExecutionSamples" : 0,
+              "scoredSamples" : 0,
+              "pendingSamples" : 33,
+              "unsureSamples" : 0,
+              "invalidReviewSamples" : 0,
+              "coverage" : 0.0,
+              "overallCoverage" : 0.0,
+              "score" : null
+            },
+            "completeness" : {
+              "requestedSamples" : 33,
+              "eligibleSamples" : 33,
+              "excludedExecutionSamples" : 0,
+              "scoredSamples" : 0,
+              "pendingSamples" : 33,
+              "unsureSamples" : 0,
+              "invalidReviewSamples" : 0,
+              "coverage" : 0.0,
+              "overallCoverage" : 0.0,
+              "score" : null
+            }
+          },
+          "tokenUsageAvailability" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+          "usageRecordedSamples" : 0
+        },
+        "candidate" : {
+          "metrics" : {
+            "samples" : 40,
+            "validSamples" : 40,
+            "executionFailureCount" : 0,
+            "executionSuccessRate" : 1.0,
+            "harnessErrorCount" : 0,
+            "errorCount" : 0,
+            "cancelledCount" : 0,
+            "invalidOutcomeCount" : 0,
+            "rewriteChangedSamples" : 0,
+            "multiQuerySamples" : 0,
+            "inScope" : 0,
+            "unconfirmedExpectedLabels" : 40,
+            "Hit@K(%)" : null,
+            "MRR" : null,
+            "EvidenceRecall@K" : null,
+            "retrievalSamples" : 40,
+            "retrievalMsP50" : 162,
+            "retrievalMsP95" : 243,
+            "rewriteSamples" : 40,
+            "rewriteMsP50" : 0,
+            "rewriteMsP95" : 0,
+            "generationSamples" : 40,
+            "generationMsP50" : 19435,
+            "generationMsP95" : 33549,
+            "endToEndSamples" : 40,
+            "endToEndMsP50" : 19583,
+            "endToEndMsP95" : 33759,
+            "failedExecutionSamples" : 0,
+            "retrievalScoredSamples" : 0,
+            "retrievalScoringCoverage" : null
+          },
+          "businessRejection" : {
+            "tp" : 0,
+            "fn" : 0,
+            "fp" : 0,
+            "tn" : 0,
+            "samples" : 0,
+            "accuracy" : null,
+            "precision" : null,
+            "recall" : null,
+            "f1" : null,
+            "requestedSamples" : 40,
+            "eligibleSamples" : 40,
+            "excludedExecutionSamples" : 0,
+            "coverage" : 0.0,
+            "overallCoverage" : 0.0,
+            "unconfirmedExpectedLabels" : 40,
+            "partialExcludedFromBinary" : 0
+          },
+          "semanticRejection" : {
+            "tp" : 0,
+            "fn" : 0,
+            "fp" : 0,
+            "tn" : 0,
+            "samples" : 0,
+            "accuracy" : null,
+            "precision" : null,
+            "recall" : null,
+            "f1" : null,
+            "requestedSamples" : 40,
+            "eligibleSamples" : 40,
+            "excludedExecutionSamples" : 0,
+            "coverage" : 0.0,
+            "overallCoverage" : 0.0,
+            "unconfirmedExpectedLabels" : 40,
+            "partialExcludedFromBinary" : 0,
+            "pendingSamples" : 40,
+            "unsureSamples" : 0,
+            "invalidReviewSamples" : 0,
+            "reviewedSemanticSamples" : 0,
+            "businessMismatchCount" : 0,
+            "businessMismatchSampleIds" : [ ]
+          },
+          "consistencyStatus" : "UNEVALUATED",
+          "qualityReview" : {
+            "faithfulness" : {
+              "requestedSamples" : 33,
+              "eligibleSamples" : 33,
+              "excludedExecutionSamples" : 0,
+              "scoredSamples" : 0,
+              "pendingSamples" : 33,
+              "unsureSamples" : 0,
+              "invalidReviewSamples" : 0,
+              "coverage" : 0.0,
+              "overallCoverage" : 0.0,
+              "score" : null
+            },
+            "completeness" : {
+              "requestedSamples" : 33,
+              "eligibleSamples" : 33,
+              "excludedExecutionSamples" : 0,
+              "scoredSamples" : 0,
+              "pendingSamples" : 33,
+              "unsureSamples" : 0,
+              "invalidReviewSamples" : 0,
+              "coverage" : 0.0,
+              "overallCoverage" : 0.0,
+              "score" : null
+            }
+          },
+          "tokenUsageAvailability" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+          "usageRecordedSamples" : 0
+        },
+        "perSample" : [ {
+          "id" : "fact-01",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-02",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-03",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-04",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-05",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-06",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-07",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-08",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-09",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-10",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-11",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "fact-12",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "para-01",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "para-02",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "para-03",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "para-04",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "para-05",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "para-06",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "para-07",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "para-08",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "ctx-01",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "ctx-02",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "ctx-03",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "ctx-04",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "ctx-05",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "ctx-06",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "chunk-01",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "chunk-02",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "chunk-03",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "chunk-04",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "chunk-05",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "chunk-06",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "oos-01",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "NO_RESULT",
+          "candidateOutcome" : "NO_RESULT",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "oos-02",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "NO_RESULT",
+          "candidateOutcome" : "NO_RESULT",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "oos-03",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "oos-04",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "ANSWERED",
+          "candidateOutcome" : "ANSWERED",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "oos-05",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "NO_RESULT",
+          "candidateOutcome" : "NO_RESULT",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "oos-06",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "NO_RESULT",
+          "candidateOutcome" : "NO_RESULT",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "oos-07",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "NO_RESULT",
+          "candidateOutcome" : "NO_RESULT",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        }, {
+          "id" : "oos-08",
+          "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+          "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+          "baselineOutcome" : "NO_RESULT",
+          "candidateOutcome" : "NO_RESULT",
+          "hitDelta" : null,
+          "evidenceRecallDelta" : null,
+          "baselineSemantic" : "PENDING",
+          "candidateSemantic" : "PENDING",
+          "retrievalChange" : "UNEVALUATED"
+        } ]
+      },
+      "status" : "INCOMPLETE"
+    },
+    "fixedRefusalRegression" : {
+      "evidence" : {
+        "schemaVersion" : "rag-regression-evidence-v1",
+        "sourceSha256" : "e7f474dc5b825efbcb3c1a50afff3166a758fe85a6cadea8c9d2a1fb51d74df4",
+        "gitSha" : "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+        "gitDirty" : false,
+        "startedAt" : "2026-10-20T04:28:50.739900Z",
+        "completedAt" : "2026-10-20T04:28:53.779051Z",
+        "sourceStable" : true,
+        "suiteResults" : [ {
+          "xmlSha256" : {
+            "TEST-interview.guide.modules.knowledgebase.service.RagRefusalDetectorTest.xml" : "8a46e331851002e7f47c473e96b413fc68bb5864f5e73a31dde2f5a266c0a386"
+          },
+          "failures" : 0,
+          "fresh" : true,
+          "tests" : 146,
+          "skipped" : 0,
+          "suite" : "RagRefusalDetectorTest",
+          "passed" : true
+        }, {
+          "xmlSha256" : {
+            "TEST-intervie-H8G76QHIARPVQ.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$MetricsInstrumentation.xml" : "bb5de1471fc97880e61bad9e64ef357db170bbbea61149cde3f4f80d36acf6fb",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$ChatClientSelection.xml" : "ce61316f7946e2078923de82964c44ee2fea222339112bcaf2d47d2dd9be56bf",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge.xml" : "f2a5dc8236e2cc8104690cfcb6a83c964d487e23f83bdcadf2de9c6639c90dff",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$LogPrivacy.xml" : "ce79beb03b107155db913a0fd3fde6abd2a13bdf7cbc4ae369508eb1a85b0d78",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$QueryRewrite.xml" : "1a59601d060e15287c73aabe55f5cc39a5c6c316cf4ea8e97deed3e326f6107f",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest.xml" : "3aa784acffe6eb3c5b44c2810a97fbfc4d0eab160a3f4ac884ab621e55c3f690"
+          },
+          "failures" : 0,
+          "fresh" : true,
+          "tests" : 105,
+          "skipped" : 0,
+          "suite" : "KnowledgeBaseQueryServiceTest",
+          "passed" : true
+        } ],
+        "status" : "PASS"
+      },
+      "status" : "PASS"
+    },
+    "independentHoldout" : {
+      "evidence" : {
+        "status" : "PENDING",
+        "authorType" : "AI_DRAFT",
+        "reason" : "旧题已用于调参；新题由同一开发代理起草。需要独立维护者另建、保管并确认最终 holdout。"
+      },
+      "status" : "INCOMPLETE"
+    },
+    "runKind" : {
+      "evidence" : "冻结答案重放不能代替发布前真实生成",
+      "status" : "PASS"
+    },
+    "performanceAndCost" : {
+      "evidence" : {
+        "metrics" : {
+          "samples" : 40,
+          "validSamples" : 40,
+          "executionFailureCount" : 0,
+          "executionSuccessRate" : 1.0,
+          "harnessErrorCount" : 0,
+          "errorCount" : 0,
+          "cancelledCount" : 0,
+          "invalidOutcomeCount" : 0,
+          "rewriteChangedSamples" : 0,
+          "multiQuerySamples" : 0,
+          "inScope" : 0,
+          "unconfirmedExpectedLabels" : 40,
+          "Hit@K(%)" : null,
+          "MRR" : null,
+          "EvidenceRecall@K" : null,
+          "retrievalSamples" : 40,
+          "retrievalMsP50" : 162,
+          "retrievalMsP95" : 243,
+          "rewriteSamples" : 40,
+          "rewriteMsP50" : 0,
+          "rewriteMsP95" : 0,
+          "generationSamples" : 40,
+          "generationMsP50" : 19435,
+          "generationMsP95" : 33549,
+          "endToEndSamples" : 40,
+          "endToEndMsP50" : 19583,
+          "endToEndMsP95" : 33759,
+          "failedExecutionSamples" : 0,
+          "retrievalScoredSamples" : 0,
+          "retrievalScoringCoverage" : null
+        },
+        "usage" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+        "slo" : "尚未设定",
+        "modelParameters" : {
+          "chat" : "qwen3.5-flash",
+          "embedding" : "text-embedding-v3",
+          "temperature" : 0.0,
+          "maxTokens" : 1024,
+          "topP" : 1.0,
+          "seed" : 42,
+          "parameterSource" : "EVAL_CHAT_CLIENT_OVERRIDE",
+          "supportVerification" : "REQUESTED; successful calls do not prove provider honors seed"
+        }
+      },
+      "status" : "REPORT_ONLY"
+    }
+  }
+}

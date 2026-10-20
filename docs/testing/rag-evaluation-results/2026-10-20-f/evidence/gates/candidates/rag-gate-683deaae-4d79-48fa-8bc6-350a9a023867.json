@@ -1,0 +1,471 @@
+{
+  "schemaVersion" : "rag-quality-gate-v1",
+  "reportSha256" : "4521a248c7313e82fc25de310845bde412e4eac95cbbb8a773e4bd9f833364da",
+  "policy" : {
+    "schemaVersion" : "rag-gate-policy-v1",
+    "version" : "initial-project-v1",
+    "rationale" : "首版按交接 E3：完整执行、人工复核、零确定性不一致、检索不回退；尚无性能 SLO。UNSURE 暂不提供豁免以免绕过冲突。",
+    "minSuccessRate" : 1,
+    "maxBusinessSemanticMismatches" : 0,
+    "minFaithfulness" : 1,
+    "retrievalMaxDrop" : 0,
+    "requireIndependentHoldout" : true,
+    "unsurePolicy" : "INCOMPLETE",
+    "performanceSlo" : null
+  },
+  "policySha256" : "1e529a96f3efadd1eab1e5435b7a910470f2df776ce2b59799ce67b9f5096bbd",
+  "executionPassed" : false,
+  "qualityStatus" : "FAIL",
+  "checks" : {
+    "execution" : {
+      "status" : "FAIL",
+      "evidence" : {
+        "changedInputs" : [ ],
+        "extra" : [ ],
+        "failed" : [ "candidate-14", "candidate-20" ],
+        "missing" : [ ]
+      }
+    },
+    "selectionBinding" : {
+      "status" : "PASS",
+      "evidence" : "独立读取 dataset/manifest，不能只信报告自报的样本数"
+    },
+    "candidateAudit" : {
+      "status" : "PASS",
+      "evidence" : {
+        "scope" : "全量余弦参考排名，非 HNSW 实际候选轨迹",
+        "incompleteSamples" : [ ]
+      }
+    },
+    "datasetReview" : {
+      "status" : "INCOMPLETE",
+      "evidence" : {
+        "unconfirmed" : 20
+      }
+    },
+    "semanticCoverage" : {
+      "status" : "INCOMPLETE",
+      "evidence" : {
+        "tp" : 0,
+        "fn" : 0,
+        "fp" : 0,
+        "tn" : 0,
+        "samples" : 0,
+        "accuracy" : null,
+        "precision" : null,
+        "recall" : null,
+        "f1" : null,
+        "requestedSamples" : 20,
+        "eligibleSamples" : 18,
+        "excludedExecutionSamples" : 2,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "unconfirmedExpectedLabels" : 18,
+        "partialExcludedFromBinary" : 0,
+        "pendingSamples" : 18,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "reviewedSemanticSamples" : 0,
+        "businessMismatchCount" : 0,
+        "businessMismatchSampleIds" : [ ]
+      }
+    },
+    "businessSemanticConsistency" : {
+      "status" : "INCOMPLETE",
+      "evidence" : {
+        "mismatches" : 0,
+        "status" : "UNEVALUATED"
+      }
+    },
+    "unresolvedPriorConflicts" : {
+      "status" : "PASS",
+      "evidence" : [ ]
+    },
+    "faithfulness" : {
+      "status" : "INCOMPLETE",
+      "evidence" : {
+        "requestedSamples" : 15,
+        "eligibleSamples" : 14,
+        "excludedExecutionSamples" : 1,
+        "scoredSamples" : 0,
+        "pendingSamples" : 14,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      }
+    },
+    "completeness" : {
+      "status" : "INCOMPLETE",
+      "evidence" : {
+        "requestedSamples" : 15,
+        "eligibleSamples" : 14,
+        "excludedExecutionSamples" : 1,
+        "scoredSamples" : 0,
+        "pendingSamples" : 14,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      }
+    },
+    "retrieval" : {
+      "status" : "INCOMPLETE",
+      "evidence" : {
+        "schemaVersion" : "rag-comparison-v1",
+        "retrievalScoringVersion" : "fulltext-evidence-v1; frozen baseline uses hash-bound C reconstruction",
+        "baselineReportSha256" : "99bded94811593f0635caf92e59a9af13b6b83d30b35dbe5b0ca5d3a33f751f7",
+        "candidateReportSha256" : "4521a248c7313e82fc25de310845bde412e4eac95cbbb8a773e4bd9f833364da",
+        "comparisonStatus" : "DESCRIPTIVE_ONLY",
+        "interpretation" : "仅描述观测差异，不宣称受控提升",
+        "missingEvidence" : [ "样本集合变化，不能作为同一冻结集的受控提升" ],
+        "conditionDifferences" : [ {
+          "path" : "environment.datasetSha256",
+          "baseline" : "a46d52d211189faf7c30a9650146a0c38777a41449f02f37f7ee0a1a3b4f1acc",
+          "candidate" : "65005f4e3554f177ebba349d5de743c562b351538fd475d36b6dde407ede61ef",
+          "declared" : false
+        }, {
+          "path" : "selection.expectedSampleIds",
+          "baseline" : [ "fact-01", "fact-02", "fact-03", "fact-04", "fact-05", "fact-06", "fact-07", "fact-08", "fact-09", "fact-10", "fact-11", "fact-12", "para-01", "para-02", "para-03", "para-04", "para-05", "para-06", "para-07", "para-08", "ctx-01", "ctx-02", "ctx-03", "ctx-04", "ctx-05", "ctx-06", "chunk-01", "chunk-02", "chunk-03", "chunk-04", "chunk-05", "chunk-06", "oos-01", "oos-02", "oos-03", "oos-04", "oos-05", "oos-06", "oos-07", "oos-08" ],
+          "candidate" : [ "candidate-01", "candidate-02", "candidate-03", "candidate-04", "candidate-05", "candidate-06", "candidate-07", "candidate-08", "candidate-09", "candidate-10", "candidate-11", "candidate-12", "candidate-13", "candidate-14", "candidate-15", "candidate-16", "candidate-17", "candidate-18", "candidate-19", "candidate-20" ],
+          "declared" : false
+        }, {
+          "path" : "selection.exposures",
+          "baseline" : [ "HISTORICAL_REGRESSION" ],
+          "candidate" : [ "AI_DEVELOPMENT_DRAFT" ],
+          "declared" : false
+        }, {
+          "path" : "selection.selectedInputsSha256",
+          "baseline" : "cb34fc0f9b0a731581201ee0561e71045882ec285c9989e188108bce0ee221a5",
+          "candidate" : "e3b47ca025f727e8b9a331834fc2e77e7cb5f243d790698dccc634d7086ac5f9",
+          "declared" : false
+        }, {
+          "path" : "selection.split",
+          "baseline" : "dev",
+          "candidate" : "holdout",
+          "declared" : false
+        } ],
+        "declaredChanges" : { },
+        "addedSampleIds" : [ "candidate-01", "candidate-02", "candidate-03", "candidate-04", "candidate-05", "candidate-06", "candidate-07", "candidate-08", "candidate-09", "candidate-10", "candidate-11", "candidate-12", "candidate-13", "candidate-14", "candidate-15", "candidate-16", "candidate-17", "candidate-18", "candidate-19", "candidate-20" ],
+        "removedSampleIds" : [ "fact-01", "fact-02", "fact-03", "fact-04", "fact-05", "fact-06", "fact-07", "fact-08", "fact-09", "fact-10", "fact-11", "fact-12", "para-01", "para-02", "para-03", "para-04", "para-05", "para-06", "para-07", "para-08", "ctx-01", "ctx-02", "ctx-03", "ctx-04", "ctx-05", "ctx-06", "chunk-01", "chunk-02", "chunk-03", "chunk-04", "chunk-05", "chunk-06", "oos-01", "oos-02", "oos-03", "oos-04", "oos-05", "oos-06", "oos-07", "oos-08" ],
+        "baseline" : {
+          "metrics" : {
+            "samples" : 40,
+            "validSamples" : 40,
+            "executionFailureCount" : 0,
+            "executionSuccessRate" : 1.0,
+            "harnessErrorCount" : 0,
+            "errorCount" : 0,
+            "cancelledCount" : 0,
+            "invalidOutcomeCount" : 0,
+            "rewriteChangedSamples" : 0,
+            "multiQuerySamples" : 0,
+            "inScope" : 0,
+            "unconfirmedExpectedLabels" : 40,
+            "Hit@K(%)" : null,
+            "MRR" : null,
+            "EvidenceRecall@K" : null,
+            "retrievalSamples" : 40,
+            "retrievalMsP50" : 162,
+            "retrievalMsP95" : 243,
+            "rewriteSamples" : 40,
+            "rewriteMsP50" : 0,
+            "rewriteMsP95" : 0,
+            "generationSamples" : 40,
+            "generationMsP50" : 19435,
+            "generationMsP95" : 33549,
+            "endToEndSamples" : 40,
+            "endToEndMsP50" : 19583,
+            "endToEndMsP95" : 33759,
+            "failedExecutionSamples" : 0,
+            "retrievalScoredSamples" : 0,
+            "retrievalScoringCoverage" : null
+          },
+          "businessRejection" : {
+            "tp" : 0,
+            "fn" : 0,
+            "fp" : 0,
+            "tn" : 0,
+            "samples" : 0,
+            "accuracy" : null,
+            "precision" : null,
+            "recall" : null,
+            "f1" : null,
+            "requestedSamples" : 40,
+            "eligibleSamples" : 40,
+            "excludedExecutionSamples" : 0,
+            "coverage" : 0.0,
+            "overallCoverage" : 0.0,
+            "unconfirmedExpectedLabels" : 40,
+            "partialExcludedFromBinary" : 0
+          },
+          "semanticRejection" : {
+            "tp" : 0,
+            "fn" : 0,
+            "fp" : 0,
+            "tn" : 0,
+            "samples" : 0,
+            "accuracy" : null,
+            "precision" : null,
+            "recall" : null,
+            "f1" : null,
+            "requestedSamples" : 40,
+            "eligibleSamples" : 40,
+            "excludedExecutionSamples" : 0,
+            "coverage" : 0.0,
+            "overallCoverage" : 0.0,
+            "unconfirmedExpectedLabels" : 40,
+            "partialExcludedFromBinary" : 0,
+            "pendingSamples" : 40,
+            "unsureSamples" : 0,
+            "invalidReviewSamples" : 0,
+            "reviewedSemanticSamples" : 0,
+            "businessMismatchCount" : 0,
+            "businessMismatchSampleIds" : [ ]
+          },
+          "consistencyStatus" : "UNEVALUATED",
+          "qualityReview" : {
+            "faithfulness" : {
+              "requestedSamples" : 33,
+              "eligibleSamples" : 33,
+              "excludedExecutionSamples" : 0,
+              "scoredSamples" : 0,
+              "pendingSamples" : 33,
+              "unsureSamples" : 0,
+              "invalidReviewSamples" : 0,
+              "coverage" : 0.0,
+              "overallCoverage" : 0.0,
+              "score" : null
+            },
+            "completeness" : {
+              "requestedSamples" : 33,
+              "eligibleSamples" : 33,
+              "excludedExecutionSamples" : 0,
+              "scoredSamples" : 0,
+              "pendingSamples" : 33,
+              "unsureSamples" : 0,
+              "invalidReviewSamples" : 0,
+              "coverage" : 0.0,
+              "overallCoverage" : 0.0,
+              "score" : null
+            }
+          },
+          "tokenUsageAvailability" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+          "usageRecordedSamples" : 0
+        },
+        "candidate" : {
+          "metrics" : {
+            "samples" : 20,
+            "validSamples" : 18,
+            "executionFailureCount" : 2,
+            "executionSuccessRate" : 0.9,
+            "harnessErrorCount" : 0,
+            "errorCount" : 2,
+            "cancelledCount" : 0,
+            "invalidOutcomeCount" : 0,
+            "rewriteChangedSamples" : 0,
+            "multiQuerySamples" : 0,
+            "inScope" : 0,
+            "unconfirmedExpectedLabels" : 20,
+            "Hit@K(%)" : null,
+            "MRR" : null,
+            "EvidenceRecall@K" : null,
+            "retrievalSamples" : 18,
+            "retrievalMsP50" : 165,
+            "retrievalMsP95" : 288,
+            "rewriteSamples" : 18,
+            "rewriteMsP50" : 0,
+            "rewriteMsP95" : 0,
+            "generationSamples" : 18,
+            "generationMsP50" : 18104,
+            "generationMsP95" : 27780,
+            "endToEndSamples" : 18,
+            "endToEndMsP50" : 18263,
+            "endToEndMsP95" : 29849,
+            "failedExecutionSamples" : 2,
+            "failedExecutionMsP50" : 46438,
+            "failedExecutionMsP95" : 46438,
+            "retrievalScoredSamples" : 0,
+            "retrievalScoringCoverage" : null
+          },
+          "businessRejection" : {
+            "tp" : 0,
+            "fn" : 0,
+            "fp" : 0,
+            "tn" : 0,
+            "samples" : 0,
+            "accuracy" : null,
+            "precision" : null,
+            "recall" : null,
+            "f1" : null,
+            "requestedSamples" : 20,
+            "eligibleSamples" : 18,
+            "excludedExecutionSamples" : 2,
+            "coverage" : 0.0,
+            "overallCoverage" : 0.0,
+            "unconfirmedExpectedLabels" : 18,
+            "partialExcludedFromBinary" : 0
+          },
+          "semanticRejection" : {
+            "tp" : 0,
+            "fn" : 0,
+            "fp" : 0,
+            "tn" : 0,
+            "samples" : 0,
+            "accuracy" : null,
+            "precision" : null,
+            "recall" : null,
+            "f1" : null,
+            "requestedSamples" : 20,
+            "eligibleSamples" : 18,
+            "excludedExecutionSamples" : 2,
+            "coverage" : 0.0,
+            "overallCoverage" : 0.0,
+            "unconfirmedExpectedLabels" : 18,
+            "partialExcludedFromBinary" : 0,
+            "pendingSamples" : 18,
+            "unsureSamples" : 0,
+            "invalidReviewSamples" : 0,
+            "reviewedSemanticSamples" : 0,
+            "businessMismatchCount" : 0,
+            "businessMismatchSampleIds" : [ ]
+          },
+          "consistencyStatus" : "UNEVALUATED",
+          "qualityReview" : {
+            "faithfulness" : {
+              "requestedSamples" : 15,
+              "eligibleSamples" : 14,
+              "excludedExecutionSamples" : 1,
+              "scoredSamples" : 0,
+              "pendingSamples" : 14,
+              "unsureSamples" : 0,
+              "invalidReviewSamples" : 0,
+              "coverage" : 0.0,
+              "overallCoverage" : 0.0,
+              "score" : null
+            },
+            "completeness" : {
+              "requestedSamples" : 15,
+              "eligibleSamples" : 14,
+              "excludedExecutionSamples" : 1,
+              "scoredSamples" : 0,
+              "pendingSamples" : 14,
+              "unsureSamples" : 0,
+              "invalidReviewSamples" : 0,
+              "coverage" : 0.0,
+              "overallCoverage" : 0.0,
+              "score" : null
+            }
+          },
+          "tokenUsageAvailability" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+          "usageRecordedSamples" : 0
+        },
+        "perSample" : [ ]
+      }
+    },
+    "fixedRefusalRegression" : {
+      "status" : "PASS",
+      "evidence" : {
+        "schemaVersion" : "rag-regression-evidence-v1",
+        "sourceSha256" : "e7f474dc5b825efbcb3c1a50afff3166a758fe85a6cadea8c9d2a1fb51d74df4",
+        "gitSha" : "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+        "gitDirty" : false,
+        "startedAt" : "2026-10-20T04:28:50.739900Z",
+        "completedAt" : "2026-10-20T04:28:53.779051Z",
+        "sourceStable" : true,
+        "suiteResults" : [ {
+          "xmlSha256" : {
+            "TEST-interview.guide.modules.knowledgebase.service.RagRefusalDetectorTest.xml" : "8a46e331851002e7f47c473e96b413fc68bb5864f5e73a31dde2f5a266c0a386"
+          },
+          "failures" : 0,
+          "fresh" : true,
+          "tests" : 146,
+          "skipped" : 0,
+          "suite" : "RagRefusalDetectorTest",
+          "passed" : true
+        }, {
+          "xmlSha256" : {
+            "TEST-intervie-H8G76QHIARPVQ.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$MetricsInstrumentation.xml" : "bb5de1471fc97880e61bad9e64ef357db170bbbea61149cde3f4f80d36acf6fb",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$ChatClientSelection.xml" : "ce61316f7946e2078923de82964c44ee2fea222339112bcaf2d47d2dd9be56bf",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge.xml" : "f2a5dc8236e2cc8104690cfcb6a83c964d487e23f83bdcadf2de9c6639c90dff",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$LogPrivacy.xml" : "ce79beb03b107155db913a0fd3fde6abd2a13bdf7cbc4ae369508eb1a85b0d78",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$QueryRewrite.xml" : "1a59601d060e15287c73aabe55f5cc39a5c6c316cf4ea8e97deed3e326f6107f",
+            "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest.xml" : "3aa784acffe6eb3c5b44c2810a97fbfc4d0eab160a3f4ac884ab621e55c3f690"
+          },
+          "failures" : 0,
+          "fresh" : true,
+          "tests" : 105,
+          "skipped" : 0,
+          "suite" : "KnowledgeBaseQueryServiceTest",
+          "passed" : true
+        } ],
+        "status" : "PASS"
+      }
+    },
+    "independentHoldout" : {
+      "status" : "INCOMPLETE",
+      "evidence" : {
+        "status" : "PENDING",
+        "authorType" : "AI_DRAFT",
+        "reason" : "旧题已用于调参；新题由同一开发代理起草。需要独立维护者另建、保管并确认最终 holdout。"
+      }
+    },
+    "runKind" : {
+      "status" : "PASS",
+      "evidence" : "冻结答案重放不能代替发布前真实生成"
+    },
+    "performanceAndCost" : {
+      "status" : "REPORT_ONLY",
+      "evidence" : {
+        "usage" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+        "metrics" : {
+          "samples" : 20,
+          "validSamples" : 18,
+          "executionFailureCount" : 2,
+          "executionSuccessRate" : 0.9,
+          "harnessErrorCount" : 0,
+          "errorCount" : 2,
+          "cancelledCount" : 0,
+          "invalidOutcomeCount" : 0,
+          "rewriteChangedSamples" : 0,
+          "multiQuerySamples" : 0,
+          "inScope" : 0,
+          "unconfirmedExpectedLabels" : 20,
+          "Hit@K(%)" : null,
+          "MRR" : null,
+          "EvidenceRecall@K" : null,
+          "retrievalSamples" : 18,
+          "retrievalMsP50" : 165,
+          "retrievalMsP95" : 288,
+          "rewriteSamples" : 18,
+          "rewriteMsP50" : 0,
+          "rewriteMsP95" : 0,
+          "generationSamples" : 18,
+          "generationMsP50" : 18104,
+          "generationMsP95" : 27780,
+          "endToEndSamples" : 18,
+          "endToEndMsP50" : 18263,
+          "endToEndMsP95" : 29849,
+          "failedExecutionSamples" : 2,
+          "failedExecutionMsP50" : 46438,
+          "failedExecutionMsP95" : 46438,
+          "retrievalScoredSamples" : 0,
+          "retrievalScoringCoverage" : null
+        },
+        "modelParameters" : {
+          "chat" : "qwen3.5-flash",
+          "embedding" : "text-embedding-v3",
+          "temperature" : 0.0,
+          "maxTokens" : 1024,
+          "topP" : 1.0,
+          "seed" : 42,
+          "parameterSource" : "EVAL_CHAT_CLIENT_OVERRIDE",
+          "supportVerification" : "REQUESTED; successful calls do not prove provider honors seed"
+        },
+        "slo" : "尚未设定"
+      }
+    }
+  }
+}

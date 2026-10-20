@@ -1,0 +1,96 @@
+{
+  "officialHumanReviewed": 0,
+  "queues": [
+    {
+      "file": "candidates/quality-queue-19801d6e-6c6e-4238-ba6e-e56737361f3b.json",
+      "kind": "quality",
+      "runId": "rag-eval-f-candidates-1792453678942",
+      "caseCount": 14,
+      "dimensionLabelCount": 28,
+      "allPending": true,
+      "sourceDatasetSha256": "b0b491c73981a574955503923856bab54b16790f18cc00c8ff4b0cf1a8bd8bb0"
+    },
+    {
+      "file": "candidates/semantic-queue-f5f704d8-781c-454d-954c-2082b93e33a6.json",
+      "kind": "semantic",
+      "runId": "rag-eval-f-candidates-1792453678942",
+      "caseCount": 18,
+      "dimensionLabelCount": 18,
+      "allPending": true,
+      "sourceDatasetSha256": "b0b491c73981a574955503923856bab54b16790f18cc00c8ff4b0cf1a8bd8bb0"
+    },
+    {
+      "file": "dataset/dataset-v2-review-36ca025e-29b9-40ea-b899-2dbeb7bc91ba.json",
+      "kind": "dataset",
+      "runId": null,
+      "caseCount": 40,
+      "dimensionLabelCount": 40,
+      "allPending": true,
+      "sourceDatasetSha256": "5ba356dc9d08dc3e0dd18ef9d127a7e81ab7aa70a8d2423f04056da26b4d3a4f"
+    },
+    {
+      "file": "dataset/dataset-v2-review-d2203042-efe5-4154-b034-031167296f71.json",
+      "kind": "dataset",
+      "runId": null,
+      "caseCount": 20,
+      "dimensionLabelCount": 20,
+      "allPending": true,
+      "sourceDatasetSha256": "b0b491c73981a574955503923856bab54b16790f18cc00c8ff4b0cf1a8bd8bb0"
+    },
+    {
+      "file": "gen1/quality-queue-8f15e524-2a4e-4bcc-9fc7-5a97c7577267.json",
+      "kind": "quality",
+      "runId": "rag-eval-f-gen1-1792452909962",
+      "caseCount": 33,
+      "dimensionLabelCount": 66,
+      "allPending": true,
+      "sourceDatasetSha256": "5ba356dc9d08dc3e0dd18ef9d127a7e81ab7aa70a8d2423f04056da26b4d3a4f"
+    },
+    {
+      "file": "gen1/semantic-queue-a009a436-a287-437b-86f8-bff3c5ea7a83.json",
+      "kind": "semantic",
+      "runId": "rag-eval-f-gen1-1792452909962",
+      "caseCount": 40,
+      "dimensionLabelCount": 40,
+      "allPending": true,
+      "sourceDatasetSha256": "5ba356dc9d08dc3e0dd18ef9d127a7e81ab7aa70a8d2423f04056da26b4d3a4f"
+    },
+    {
+      "file": "gen2/quality-queue-c5c8221d-5a9e-4c16-a2d0-dff7d740dde4.json",
+      "kind": "quality",
+      "runId": "rag-eval-f-gen2-1792453211721",
+      "caseCount": 33,
+      "dimensionLabelCount": 66,
+      "allPending": true,
+      "sourceDatasetSha256": "5ba356dc9d08dc3e0dd18ef9d127a7e81ab7aa70a8d2423f04056da26b4d3a4f"
+    },
+    {
+      "file": "gen2/semantic-queue-0e5b723b-02d4-48f0-947c-18e198edde29.json",
+      "kind": "semantic",
+      "runId": "rag-eval-f-gen2-1792453211721",
+      "caseCount": 39,
+      "dimensionLabelCount": 39,
+      "allPending": true,
+      "sourceDatasetSha256": "5ba356dc9d08dc3e0dd18ef9d127a7e81ab7aa70a8d2423f04056da26b4d3a4f"
+    },
+    {
+      "file": "gen3/quality-queue-2cf7b6ec-a267-416c-8254-75f3e74d531b.json",
+      "kind": "quality",
+      "runId": "rag-eval-f-gen3-1792453214133",
+      "caseCount": 33,
+      "dimensionLabelCount": 66,
+      "allPending": true,
+      "sourceDatasetSha256": "5ba356dc9d08dc3e0dd18ef9d127a7e81ab7aa70a8d2423f04056da26b4d3a4f"
+    },
+    {
+      "file": "gen3/semantic-queue-7b76f930-fcea-4138-853b-f7afe90a190c.json",
+      "kind": "semantic",
+      "runId": "rag-eval-f-gen3-1792453214133",
+      "caseCount": 40,
+      "dimensionLabelCount": 40,
+      "allPending": true,
+      "sourceDatasetSha256": "5ba356dc9d08dc3e0dd18ef9d127a7e81ab7aa70a8d2423f04056da26b4d3a4f"
+    }
+  ],
+  "note": "Quality cases each contain separate faithfulness and completeness labels; counts across repetitions are observations, not independent questions."
+}

@@ -1,0 +1,63 @@
+{
+  "createdAt": "2026-10-19T23:29:06.018956+00:00",
+  "codeCommit": "f85bbe973c7128e2e99fc6824c444cbdf0d07103",
+  "purpose": "F development verification; not human release acceptance",
+  "plannedRuns": [
+    {
+      "tag": "f-legacy",
+      "dataset": "v1",
+      "generation": "none",
+      "splitter": "legacy-backslash",
+      "samples": 40
+    },
+    {
+      "tag": "f-production",
+      "dataset": "v1",
+      "generation": "none",
+      "splitter": "production",
+      "samples": 40
+    },
+    {
+      "tag": "f-gen1",
+      "dataset": "v2",
+      "generation": "all",
+      "splitter": "production",
+      "samples": 40
+    },
+    {
+      "tag": "f-gen2",
+      "dataset": "v2",
+      "generation": "all",
+      "splitter": "production",
+      "samples": 40
+    },
+    {
+      "tag": "f-gen3",
+      "dataset": "v2",
+      "generation": "all",
+      "splitter": "production",
+      "samples": 40
+    },
+    {
+      "tag": "f-candidates",
+      "dataset": "holdout-candidates-v2",
+      "generation": "all",
+      "splitter": "production",
+      "samples": 20,
+      "independence": "AI_DEVELOPMENT_DRAFT"
+    }
+  ],
+  "plannedGenerationSamples": 140,
+  "parameters": {
+    "temperature": 0.0,
+    "topP": 1.0,
+    "maxTokens": 1024,
+    "seed": 42
+  },
+  "rewrite": false,
+  "mergeOriginalQuery": false,
+  "chunkSize": 800,
+  "retries": "No quality-driven reruns; infrastructure failures retained separately",
+  "formalLabels": "PENDING until actual human confirmation",
+  "cost": "Actual SDK token usage and monetary charges may be unavailable; do not fabricate zero cost"
+}

@@ -1,0 +1,8 @@
+{
+  "knownCredentialValueScan": "PASS",
+  "scope": "All archived files, including uncompressed JSON/XML gzip content; environment and local credential values checked without printing them",
+  "rawReportHashes": "PASS",
+  "localMarkdownLinks": "PASS",
+  "formalQueues": "All PENDING; 0 HUMAN/REVIEWED assigned",
+  "historicalFrozenFiles": "No changes in baselines, runs/2026-10-19-v3, retrieval-c, review-d, dataset-v1.jsonl or dataset-v2.jsonl"
+}

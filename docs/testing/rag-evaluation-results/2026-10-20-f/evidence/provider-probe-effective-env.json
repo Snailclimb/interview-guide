@@ -1,0 +1,39 @@
+{
+  "request": {
+    "model": "qwen3.5-flash",
+    "messages": [
+      {
+        "role": "user",
+        "content": "只回答两个字：你好。"
+      }
+    ],
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_tokens": 1024,
+    "seed": 42,
+    "stream": false
+  },
+  "documentation": "https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions",
+  "seedGuarantee": "NOT_PROVEN",
+  "startedAt": 1792452474.580699,
+  "httpStatus": 200,
+  "status": "ACCEPTED",
+  "model": "qwen3.5-flash",
+  "usage": {
+    "prompt_tokens": 16,
+    "completion_tokens": 261,
+    "total_tokens": 277,
+    "completion_tokens_details": {
+      "reasoning_tokens": 256,
+      "text_tokens": 261
+    },
+    "prompt_tokens_details": {
+      "text_tokens": 16
+    }
+  },
+  "finishReasons": [
+    "stop"
+  ],
+  "answer": "你好",
+  "elapsedSeconds": 2.852154016494751
+}

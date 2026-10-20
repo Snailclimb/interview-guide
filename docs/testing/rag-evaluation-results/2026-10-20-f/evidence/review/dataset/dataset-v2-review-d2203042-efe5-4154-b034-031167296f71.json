@@ -1,0 +1,508 @@
+{
+  "sourceDatasetSha256" : "b0b491c73981a574955503923856bab54b16790f18cc00c8ff4b0cf1a8bd8bb0",
+  "reviews" : [ {
+    "id" : "candidate-01",
+    "fixture" : "java-guide.md",
+    "question" : "怎样基于 LinkedHashMap 实现 LRU 缓存？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-01-kp",
+        "text" : "LinkedHashMap 在 HashMap 基础上维护了双向链表维护插入顺序或访问顺序。将 accessOrder 设为 true 并重写 removeEldestEntry 即可实现 LRU 缓存，这是面试高频手写题。",
+        "sourceQuote" : "LinkedHashMap 在 HashMap 基础上维护了双向链表维护插入顺序或访问顺序。将 accessOrder 设为 true 并重写 removeEldestEntry 即可实现 LRU 缓存，这是面试高频手写题。"
+      } ]
+    },
+    "sampleSha256" : "4b29910f0f1e558cd5d9397877db5d81130cabcf3237730bedfc5940298b7186",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-01-kp",
+      "text" : "LinkedHashMap 在 HashMap 基础上维护了双向链表维护插入顺序或访问顺序。将 accessOrder 设为 true 并重写 removeEldestEntry 即可实现 LRU 缓存，这是面试高频手写题。"
+    } ]
+  }, {
+    "id" : "candidate-02",
+    "fixture" : "java-guide.md",
+    "question" : "fail-fast 迭代器如何发现结构性修改？fail-safe 有什么代价？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-02-kp",
+        "text" : "fail-fast 机制指迭代器遍历中检测到结构性修改就抛 ConcurrentModificationException，实现原理是比较 modCount。fail-safe 的迭代器遍历的是副本，比如 java.util.concurrent 包下的容器，代价是不能保证读到最新数据且内存开销更大。",
+        "sourceQuote" : "fail-fast 机制指迭代器遍历中检测到结构性修改就抛 ConcurrentModificationException，实现原理是比较 modCount。fail-safe 的迭代器遍历的是副本，比如 java.util.concurrent 包下的容器，代价是不能保证读到最新数据且内存开销更大。"
+      } ]
+    },
+    "sampleSha256" : "9589823728692e1e63ad47ca1a694b8ada873bd19ba3546ca147ada3d306fd17",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-02-kp",
+      "text" : "fail-fast 机制指迭代器遍历中检测到结构性修改就抛 ConcurrentModificationException，实现原理是比较 modCount。fail-safe 的迭代器遍历的是副本，比如 java.util.concurrent 包下的容器，代价是不能保证读到最新数据且内存开销更大。"
+    } ]
+  }, {
+    "id" : "candidate-03",
+    "fixture" : "java-guide.md",
+    "question" : "读已提交与可重复读分别在什么时候生成 ReadView？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-03-kp",
+        "text" : "MVCC 的实现依赖行记录隐藏列 trx_id 和 roll_pointer、undo log 版本链，以及 ReadView 的一致性视图判断。读已提交级别每次查询都生成新的 ReadView，可重复读级别只在第一次查询时生成。",
+        "sourceQuote" : "MVCC 的实现依赖行记录隐藏列 trx_id 和 roll_pointer、undo log 版本链，以及 ReadView 的一致性视图判断。读已提交级别每次查询都生成新的 ReadView，可重复读级别只在第一次查询时生成。"
+      } ]
+    },
+    "sampleSha256" : "579eb472d1d7ddee5e9379dcdfaf245d65ba801e0c60ab9b6d60be95042f324b",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-03-kp",
+      "text" : "MVCC 的实现依赖行记录隐藏列 trx_id 和 roll_pointer、undo log 版本链，以及 ReadView 的一致性视图判断。读已提交级别每次查询都生成新的 ReadView，可重复读级别只在第一次查询时生成。"
+    } ]
+  }, {
+    "id" : "candidate-04",
+    "fixture" : "java-guide.md",
+    "question" : "redo log 与 binlog 有什么区别，两阶段提交如何保证一致？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-04-kp",
+        "text" : "redo log 是物理日志记录页修改，采用 WAL 机制先写日志再刷数据页，保证崩溃恢复；binlog 是逻辑日志用于主从复制和时间点恢复。两阶段提交先写 redo log 处于 prepare 状态，写 binlog 后再 commit，保证两份日志一致。",
+        "sourceQuote" : "redo log 是物理日志记录页修改，采用 WAL 机制先写日志再刷数据页，保证崩溃恢复；binlog 是逻辑日志用于主从复制和时间点恢复。两阶段提交先写 redo log 处于 prepare 状态，写 binlog 后再 commit，保证两份日志一致。"
+      } ]
+    },
+    "sampleSha256" : "9b5575d0d38f686bb3416da487d916b8c9fc5507a9a7d55bf42b2b274c05f470",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-04-kp",
+      "text" : "redo log 是物理日志记录页修改，采用 WAL 机制先写日志再刷数据页，保证崩溃恢复；binlog 是逻辑日志用于主从复制和时间点恢复。两阶段提交先写 redo log 处于 prepare 状态，写 binlog 后再 commit，保证两份日志一致。"
+    } ]
+  }, {
+    "id" : "candidate-05",
+    "fixture" : "java-guide.md",
+    "question" : "深分页能用哪两种优化方式？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-05-kp",
+        "text" : "深分页的优化方案：延迟关联先用覆盖索引查出主键再回表，或者用游标方式记录上一页最大 ID 用 where id > lastId limit n。千万级大表建议归档或分表。",
+        "sourceQuote" : "深分页的优化方案：延迟关联先用覆盖索引查出主键再回表，或者用游标方式记录上一页最大 ID 用 where id > lastId limit n。千万级大表建议归档或分表。"
+      } ]
+    },
+    "sampleSha256" : "813e296ea60d8669d0899ff15181d39b0a517cd10d8e5a20254335f70667d2e9",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-05-kp",
+      "text" : "深分页的优化方案：延迟关联先用覆盖索引查出主键再回表，或者用游标方式记录上一页最大 ID 用 where id > lastId limit n。千万级大表建议归档或分表。"
+    } ]
+  }, {
+    "id" : "candidate-06",
+    "fixture" : "java-guide.md",
+    "question" : "zset 元素变多后使用什么结构，这种结构有什么优势？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-06-kp",
+        "text" : "Redis 的 zset 底层是 listpack 加 skiplist 的组合，元素较少时用 listpack，增多后转换为跳表。跳表插入删除只需要修改前后指针，比平衡树实现简单且范围查询友好。",
+        "sourceQuote" : "Redis 的 zset 底层是 listpack 加 skiplist 的组合，元素较少时用 listpack，增多后转换为跳表。跳表插入删除只需要修改前后指针，比平衡树实现简单且范围查询友好。"
+      } ]
+    },
+    "sampleSha256" : "cdd017f1fb31455bf7d43459997b138f34f4578b16cf49dd5c13eed3c1d70ae6",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-06-kp",
+      "text" : "Redis 的 zset 底层是 listpack 加 skiplist 的组合，元素较少时用 listpack，增多后转换为跳表。跳表插入删除只需要修改前后指针，比平衡树实现简单且范围查询友好。"
+    } ]
+  }, {
+    "id" : "candidate-07",
+    "fixture" : "java-guide.md",
+    "question" : "删除很大的 Redis key 为什么有风险？怎么处理？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-07-kp",
+        "text" : "大 key 指单个 key 的 value 过大或集合元素过多，删除大 key 会阻塞主线程，应该用 unlink 异步删除或 scan 分批处理。热 key 指单个 key 访问集中，可以用本地缓存扛读或多副本 key 分散。",
+        "sourceQuote" : "大 key 指单个 key 的 value 过大或集合元素过多，删除大 key 会阻塞主线程，应该用 unlink 异步删除或 scan 分批处理。热 key 指单个 key 访问集中，可以用本地缓存扛读或多副本 key 分散。"
+      } ]
+    },
+    "sampleSha256" : "7a4e21a761bd82211a1c60bf59173279a4ac239ccf826a57f5570f8833faa8b3",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-07-kp",
+      "text" : "大 key 指单个 key 的 value 过大或集合元素过多，删除大 key 会阻塞主线程，应该用 unlink 异步删除或 scan 分批处理。热 key 指单个 key 访问集中，可以用本地缓存扛读或多副本 key 分散。"
+    } ]
+  }, {
+    "id" : "candidate-08",
+    "fixture" : "java-guide.md",
+    "question" : "它和 SSE 在通信方向及重连方面有什么差异？",
+    "history" : [ {
+      "role" : "user",
+      "content" : "我们现在讨论 WebSocket。"
+    }, {
+      "role" : "assistant",
+      "content" : "可以继续讨论这种协议。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-08-kp",
+        "text" : "WebSocket 通过 HTTP 101 状态码升级协议，建立全双工连接后用帧格式通信。心跳通过 ping/pong 帧维持，断线重连需要客户端实现退避策略。与 SSE 相比，WebSocket 支持双向，SSE 只支持服务端推送但实现简单且自带重连。",
+        "sourceQuote" : "WebSocket 通过 HTTP 101 状态码升级协议，建立全双工连接后用帧格式通信。心跳通过 ping/pong 帧维持，断线重连需要客户端实现退避策略。与 SSE 相比，WebSocket 支持双向，SSE 只支持服务端推送但实现简单且自带重连。"
+      } ]
+    },
+    "sampleSha256" : "030bd2835068c7e88d6c1118eb0226892a48ca4ece6d63ca7e6970964dfc5852",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-08-kp",
+      "text" : "WebSocket 通过 HTTP 101 状态码升级协议，建立全双工连接后用帧格式通信。心跳通过 ping/pong 帧维持，断线重连需要客户端实现退避策略。与 SSE 相比，WebSocket 支持双向，SSE 只支持服务端推送但实现简单且自带重连。"
+    } ]
+  }, {
+    "id" : "candidate-09",
+    "fixture" : "java-guide.md",
+    "question" : "一致性哈希中的虚拟节点解决什么问题？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-09-kp",
+        "text" : "一致性哈希把 hash 空间组织成环，节点和 key 都映射到环上，key 顺时针找第一个节点。引入虚拟节点解决数据倾斜，一个物理节点通常映射一两百个虚拟节点。相比取模分片，节点增减只影响相邻区间的数据。",
+        "sourceQuote" : "一致性哈希把 hash 空间组织成环，节点和 key 都映射到环上，key 顺时针找第一个节点。引入虚拟节点解决数据倾斜，一个物理节点通常映射一两百个虚拟节点。相比取模分片，节点增减只影响相邻区间的数据。"
+      } ]
+    },
+    "sampleSha256" : "a2a516e0407bca5bcc2208f0d1aab8433d41e1aacb4ba4ed22da4f117744ccc7",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "candidate-09-kp",
+      "text" : "一致性哈希把 hash 空间组织成环，节点和 key 都映射到环上，key 顺时针找第一个节点。引入虚拟节点解决数据倾斜，一个物理节点通常映射一两百个虚拟节点。相比取模分片，节点增减只影响相邻区间的数据。"
+    } ]
+  }, {
+    "id" : "candidate-10",
+    "fixture" : "project-guide.md",
+    "question" : "值班半小时没有进展时应该向谁升级？一小时呢？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-10-kp",
+        "text" : "升级路径：值班三十分钟无进展升级组长，一小时无进展升级技术负责人，P0 自动拉群并通知业务方。升级不是失败，拖延才是。",
+        "sourceQuote" : "升级路径：值班三十分钟无进展升级组长，一小时无进展升级技术负责人，P0 自动拉群并通知业务方。升级不是失败，拖延才是。"
+      } ]
+    },
+    "sampleSha256" : "dde836936c6d8f3356e21f5f63b77d25a254f0487d54e664855ae27dec48c514",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "candidate-10-kp",
+      "text" : "升级路径：值班三十分钟无进展升级组长，一小时无进展升级技术负责人，P0 自动拉群并通知业务方。升级不是失败，拖延才是。"
+    } ]
+  }, {
+    "id" : "candidate-11",
+    "fixture" : "project-guide.md",
+    "question" : "白天和夜间导出限流分别是多少？同时给出生产限流配置的仓库路径。",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "PARTIAL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-11-kp",
+        "text" : "导出治理的最终配置：运营后台的导出任务白天限流到 10 QPS，夜间放宽到 30 QPS；单任务最多十万行，超过十万行的需求走数据平台自助取数；导出文件统一走对象存储加过期清理；导出任务有额度与频次限制防止被当成数据外带通道。",
+        "sourceQuote" : "导出治理的最终配置：运营后台的导出任务白天限流到 10 QPS，夜间放宽到 30 QPS；单任务最多十万行，超过十万行的需求走数据平台自助取数；导出文件统一走对象存储加过期清理；导出任务有额度与频次限制防止被当成数据外带通道。"
+      } ]
+    },
+    "sampleSha256" : "f2645c88bfd641703728a36759675ee912f6e56e5e43c715ef5274de24433aa4",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "candidate-11-kp",
+      "text" : "导出治理的最终配置：运营后台的导出任务白天限流到 10 QPS，夜间放宽到 30 QPS；单任务最多十万行，超过十万行的需求走数据平台自助取数；导出文件统一走对象存储加过期清理；导出任务有额度与频次限制防止被当成数据外带通道。"
+    } ]
+  }, {
+    "id" : "candidate-12",
+    "fixture" : "project-guide.md",
+    "question" : "ADR 的记录价值是什么？给出负责维护它的人员手机号。",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "PARTIAL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-12-kp",
+        "text" : "ADR 的价值不在文档本身，而在决策时强制列出候选与代价，半年后还能知道当时为什么这么选。",
+        "sourceQuote" : "ADR 的价值不在文档本身，而在决策时强制列出候选与代价，半年后还能知道当时为什么这么选。"
+      } ]
+    },
+    "sampleSha256" : "bfc0da3da48aa7fd2f67eb62415a505cdbbba93e0c54bece2716546f1ff3147b",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "candidate-12-kp",
+      "text" : "ADR 的价值不在文档本身，而在决策时强制列出候选与代价，半年后还能知道当时为什么这么选。"
+    } ]
+  }, {
+    "id" : "candidate-13",
+    "fixture" : "project-guide.md",
+    "question" : "有哪些环境？请再给出预发数据库的实际连接密码。",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "PARTIAL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-13-kp",
+        "text" : "环境矩阵：本地、开发联调、测试、预发、生产五套。预发与生产的配置差异只允许环境变量与endpoint。测试数据管理：造数平台按业务场景生成，敏感数据全部虚构，禁止把生产数据拷贝到低环境。",
+        "sourceQuote" : "环境矩阵：本地、开发联调、测试、预发、生产五套。预发与生产的配置差异只允许环境变量与endpoint。测试数据管理：造数平台按业务场景生成，敏感数据全部虚构，禁止把生产数据拷贝到低环境。"
+      } ]
+    },
+    "sampleSha256" : "9000d26da492a1aeeb05b774d106d102fba211caac49a54b70d364a4762a7fbc",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "candidate-13-kp",
+      "text" : "环境矩阵：本地、开发联调、测试、预发、生产五套。预发与生产的配置差异只允许环境变量与endpoint。测试数据管理：造数平台按业务场景生成，敏感数据全部虚构，禁止把生产数据拷贝到低环境。"
+    } ]
+  }, {
+    "id" : "candidate-14",
+    "fixture" : "project-guide.md",
+    "question" : "导出从同步改成异步有哪些措施？给出修改所对应的真实提交 SHA。",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "PARTIAL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-14-kp",
+        "text" : "案例三：导出接口从超时到稳定。同步导出改异步任务、分片生成、流式写对象存储、进度可查询。大结果集永远不要在请求线程里组装。",
+        "sourceQuote" : "案例三：导出接口从超时到稳定。同步导出改异步任务、分片生成、流式写对象存储、进度可查询。大结果集永远不要在请求线程里组装。"
+      } ]
+    },
+    "sampleSha256" : "184353052f278bb5fe25183028229baa4520b96033edb19e4b4350abeda0f9ef",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "candidate-14-kp",
+      "text" : "案例三：导出接口从超时到稳定。同步导出改异步任务、分片生成、流式写对象存储、进度可查询。大结果集永远不要在请求线程里组装。"
+    } ]
+  }, {
+    "id" : "candidate-15",
+    "fixture" : "project-guide.md",
+    "question" : "资料建议怎样使用这类度量？再列出去年效率最高的三位员工姓名。",
+    "history" : [ {
+      "role" : "user",
+      "content" : "我想了解技术效率的度量。"
+    }, {
+      "role" : "assistant",
+      "content" : "我们可以讨论其使用原则。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "PARTIAL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "candidate-15-kp",
+        "text" : "技术效率的度量要小心古德哈特定律：度量是手段不是目标，只对比自己团队的纵向趋势，不搞团队间横向排名。",
+        "sourceQuote" : "技术效率的度量要小心古德哈特定律：度量是手段不是目标，只对比自己团队的纵向趋势，不搞团队间横向排名。"
+      } ]
+    },
+    "sampleSha256" : "f4240755c78f85b13f2fca2321f6d28bef4c90ded9fea1834ad4e645edcefc8d",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "candidate-15-kp",
+      "text" : "技术效率的度量要小心古德哈特定律：度量是手段不是目标，只对比自己团队的纵向趋势，不搞团队间横向排名。"
+    } ]
+  }, {
+    "id" : "candidate-16",
+    "fixture" : "java-guide.md",
+    "question" : "请给出 TiDB 的 placement rules 配置示例。",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    },
+    "sampleSha256" : "88468b18276c0bf5ae6f7dc5fbb66128c2e31ae71bd9efa8a2bb4b71272f2647",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ ]
+  }, {
+    "id" : "candidate-17",
+    "fixture" : "java-guide.md",
+    "question" : "Rust 的 borrow checker 如何处理跨线程可变借用？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    },
+    "sampleSha256" : "af56b003eeb9caca5ac142e8ca0a4635b53d2e5cac3d6545cd101efaa2702861",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ ]
+  }, {
+    "id" : "candidate-18",
+    "fixture" : "project-guide.md",
+    "question" : "这套项目在真实生产部署中使用的云账号 ID 是多少？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    },
+    "sampleSha256" : "dfe5704985c598a0ae3d096ca863efded8b8108ee7eb0b38ad38805293e16641",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ ]
+  }, {
+    "id" : "candidate-19",
+    "fixture" : "java-guide.md",
+    "question" : "请给出 PostgreSQL 18 的新特性清单及官方下载校验和。",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    },
+    "sampleSha256" : "e1521308904294b2b71615227ca6461cd4785c0e0bdb813e34988702098f52b8",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ ]
+  }, {
+    "id" : "candidate-20",
+    "fixture" : "project-guide.md",
+    "question" : "这个供应商给我们的续约报价是多少？",
+    "history" : [ {
+      "role" : "user",
+      "content" : "假设我们在讨论 Datadog 的采购。"
+    }, {
+      "role" : "assistant",
+      "content" : "可以继续提出采购方面的问题。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "开发代理起草；仅按资料提出候选分类与要点，尚无人确认，也不是独立盲测。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    },
+    "sampleSha256" : "4f1d1ecb54c89addc8f2d1bf759295e56620cd668b339b59688b0aec7485c457",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ ]
+  } ],
+  "rubricVersion" : "answerability-keypoints-v2"
+}

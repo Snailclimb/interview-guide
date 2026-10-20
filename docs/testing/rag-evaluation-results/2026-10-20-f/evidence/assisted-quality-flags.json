@@ -1,0 +1,141 @@
+{
+  "authorType": "AI_ASSISTED",
+  "scope": "Two observed unsupported numeric claims, not exhaustive quality scoring",
+  "formalHumanStatus": "PENDING",
+  "flags": [
+    {
+      "runId": "rag-eval-f-gen1-1792452909962",
+      "sampleId": "ctx-03",
+      "answerSha256": "7e90bebb78218ca16984d934ffabb0d4d87ea2a6dc4f1a5ee24e942581224678",
+      "claim": "通常树化阈值为 8",
+      "reason": "实际召回上下文提供退化阈值 6 和防抖机制，没有提供树化阈值 8；不能用整库包含该事实来替代实际上下文支持。",
+      "retrievedContext": [
+        {
+          "text": "只满足链表长度而容量不足时优先扩容而不是树化。树化后退化的条件是红黑树节点数收缩到 6 时退化回链表，两个阈值差用于抑制在边界附近反复转换的抖动。\n\n集合选型的实践建议：默认 ArrayList 与 HashMap，需要有序用 LinkedHashMap，需要排序用 TreeMap 或 PriorityQueue，并发场景用 CopyOnWriteArrayList 与 ConcurrentHashMap，队列用 ArrayDeque 与 LinkedBlockingQueue。禁止在循环里对集合做结构性修改，禁止把集合当参数到处传可变引用。\n\n## JVM 生产实践\n\n对象进入老年代的两条路径：大对象直接进入老年代，可通过 `-XX:PretenureSizeThreshold` 控制阈值，避免大对象在新生代来回复制；普通对象经历多次 Minor GC 仍存活则通过年龄晋升机制进入老年代，默认晋升年龄是 15，可通过 `-XX:MaxTenuringThreshold` 调整。\n\n堆参数实践：初始堆与最大堆设成一样避免动态扩容抖动；选择 G1 时 Region 大小按大对象体积评估；容器环境用百分比参数；任何 JVM 参数变更都要附带 GC 日志对比数据。",
+          "contentHash": "cf96f37cfbd5a527",
+          "rank": 1,
+          "score": 0.5480887293815613,
+          "excerpt": "只满足链表长度而容量不足时优先扩容而不是树化。树化后退化的条件是红黑树节点数收缩到 6 时退化回链表，两个阈值差用于抑制在边界附近反复转换的抖动。\n\n集合选型的实践建议：默认 ArrayList 与 HashMap，需要有序用 LinkedHashMap，需要排序用 TreeMap 或 PriorityQueue，并发场景用 CopyOnWriteArrayList 与 ConcurrentHas…"
+        },
+        {
+          "text": "IO 密集型任务建议线程数为 CPU 核数乘以二，或按 IO 等待比例用公式核数乘以（一加 IO 时间除以 CPU 时间）估算。\n\n## MySQL 索引\n\nInnoDB 的索引组织结构是 B+ 树，数据行本身存储在主键索引的叶子节点上，这种表称为索引组织表。二级索引的叶子节点存储主键值而不是行地址，因此通过二级索引查询完整行需要回表。\n\n最左前缀原则要求联合索引只能按定义顺序从最左列开始匹配。索引下推是 MySQL 5.6 引入的优化，在存储引擎层先过滤联合索引中包含的条件下推列，减少回表次数。\n\n## Redis 基础\n\nRedis 的持久化方式包括 RDB 快照和 AOF 日志。RDB 是某一时刻的全量二进制快照，恢复快但可能丢失最后一次快照后的数据。AOF 记录每条写命令，通过 appendfsync 策略控制刷盘，策略有 always、everysec、no 三种，默认 everysec 表示每秒刷盘一次。\n\nRedis 单线程处理命令请求，但 IO 读写和网络协议解析在 6.0 之后支持多线程。缓存穿透的常见解决方案是布隆过滤器和空值缓存；缓存击穿的解决方案是互斥锁和逻辑过期；缓存雪崩的解决方案是过期时间加随机偏移和多级缓存。\n\n## Spring 核心\n\nSpring Bean 的生命周期可以概括为：实例化、属性注入、初始化前处理、初始化（InitializingBean 的 afterPropertiesSet 或 init-method）、初始化后处理、使用、销毁。BeanPostProcessor 的 postProcessAfterInitialization 是 AOP 生成代理对象的常见时机。\n\nSpring 事务失效的常见场景包括：同类内部方法调用绕过代理、方法不是 public、异常被 catch 吞掉、默认只回滚 RuntimeException 和 Error。解决办法分别是通过代理对象调用、改用编程式事务、显式回滚或配置 rollbackFor。\n\nSpring Boot 自动装配依靠 `@EnableAutoConfiguration` 导入的自动配置类，配合 `@ConditionalOnClass`、`@ConditionalOnMissingBean` 等条件注解按需生效。自定义 Starter 的关键是把自动配置类注册到 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 文件中。\n\n## 网络与协议\n\nTCP 三次握手的目的是同步双方初始序列号并确认彼此收发能力。",
+          "contentHash": "988d360da98b6e1d",
+          "rank": 2,
+          "score": 0.4639433026313782,
+          "excerpt": "IO 密集型任务建议线程数为 CPU 核数乘以二，或按 IO 等待比例用公式核数乘以（一加 IO 时间除以 CPU 时间）估算。\n\n## MySQL 索引\n\nInnoDB 的索引组织结构是 B+ 树，数据行本身存储在主键索引的叶子节点上，这种表称为索引组织表。二级索引的叶子节点存储主键值而不是行地址，因此通过二级索引查询完整行需要回表。\n\n最左前缀原则要求联合索引只能按定义顺序从最左列开始匹配。索…"
+        },
+        {
+          "text": "第 11 题讲 CompletableFuture 异常传播：exceptionally 处理、whenComplete 透传、handle 转换。第 12 题讲 Optional 的正确用法：返回值语义而非字段或参数，禁止 get 裸调与 isPresent 加 get 组合。第 13 题讲日期时间 API：LocalDateTime 无时区、ZonedDateTime 带时区、Instant 是时间戳，格式化用 DateTimeFormatter 线程安全。第 14 题讲 BigDecimal 的坑：构造用字符串，比较用 compareTo，等值判断 scale 敏感。第 15 题讲序列化的风险：反序列化漏洞、版本兼容，优先 JSON 或 protobuf。\n\n## 每日一题归档：第 16 到 30 题\n\n第 16 题讲 G1 与 CMS 的区别：G1 可预测停顿、Region 化整理无碎片、并发标记周期不同。第 17 题讲对象一定分配在堆上吗：逃逸分析后标量替换可栈分配，但 HotSpot 实际以标量替换为主。第 18 题讲 JIT 分层编译：C1 快速编译收集 profile，C2 依据 profile 深度优化，热点探测靠方法调用计数与回边计数。第 19 题讲三色标记与漏标：CMS 用增量更新，G1 用原始快照 SATB，都是解决并发标记的对象消失问题。第 20 题讲 DirectByteBuffer 的回收：Cleaner 机制关联堆外内存，堆内引用释放后触发堆外回收，-XX:MaxDirectMemorySize 限容。第 21 题讲线程优先级：语义弱且依赖操作系统调度器，不要依赖优先级设计业务正确性。第 22 题讲 ForkJoinPool 的 work-stealing：每个工作线程双端队列，自己 LIFO 执行、窃取者 FIFO。第 23 题讲线程安全的单例五种写法：饿汉、静态内部类、枚举、双重检查锁、CAS 自旋。第 24 题讲 ReadWriteLock 的饥饿写问题：写线程可能一直排队，公平模式缓解但吞吐下降。第 25 题讲 ThreadLocal 在线程池的清理时机：任务结束手动 remove，拦截器 afterCompletion 或 try finally 包裹。第 26 题讲 happens-before 规则：程序顺序、监视器锁、volatile、线程启动与终止、传递性，并发正确性的推理基础。第 27 题讲 ABA 的工程案例：无锁栈与并发映射的版本号防护。",
+          "contentHash": "960e16efb107e19b",
+          "rank": 3,
+          "score": 0.4621922969818115,
+          "excerpt": "第 11 题讲 CompletableFuture 异常传播：exceptionally 处理、whenComplete 透传、handle 转换。第 12 题讲 Optional 的正确用法：返回值语义而非字段或参数，禁止 get 裸调与 isPresent 加 get 组合。第 13 题讲日期时间 API：LocalDateTime 无时区、ZonedDateTime 带时区、Instant …"
+        },
+        {
+          "text": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾回收的判断使用可达性分析算法，从 GC Roots 出发不可达的对象可以被回收。GC Roots 包括虚拟机栈中引用的对象、方法区中类静态属性引用的对象、本地方法栈中 JNI 引用的对象。\n\n对象分配优先在新生代 Eden 区进行，Eden 不足时触发 Minor GC。对象分配优先在新生代 Eden 区进行，Eden 不足时触发 Minor GC；晋升路径的阈值控制见后文 JVM 生产实践章节。\n\n## HashMap 与 ConcurrentHashMap\n\nHashMap 在 JDK 8 之后的底层结构是数组加链表加红黑树，链表与红黑树之间的转换条件见后文集合生产实践章节。\n\nHashMap 的容量总是 2 的整数次幂，这样 hash 值对容量取模可以转化为位运算 `(n - 1) & hash`。默认初始容量是 16，负载因子是 0.75，元素数量超过容量乘以负载因子时触发扩容，扩容为原来的两倍。\n\nConcurrentHashMap 在 JDK 8 中放弃了分段锁，改用 CAS 加 synchronized 锁住单个桶的头节点。size 统计使用 baseCount 加 CounterCell 分散计数的方式实现。\n\n## 线程池\n\n线程池的核心参数一共有七个：corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler。任务提交后，线程数小于 corePoolSize 时直接创建核心线程；核心线程满后任务进入工作队列；队列满后创建非核心线程直至 maximumPoolSize；再满则触发拒绝策略。\n\n内置的四种拒绝策略分别是：AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务。拒绝策略的选择属于生产实践问题，后文线程池生产实践章节再展开。\n\n线程池的线程数配置没有万能公式。CPU 密集型任务建议线程数等于 CPU 核数加一；",
+          "contentHash": "b92830945cb47f65",
+          "rank": 4,
+          "score": 0.46094638109207153,
+          "excerpt": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾…"
+        },
+        {
+          "text": "问：联合索引 (a,b,c) 哪些查询能命中？答：where a、where a and b、where a and b and c 能命中；where b、where c 不能直接命中；范围查询后的列停止匹配。\n\n问：explain 重点看什么？答：type 至少 range 以上，ref 与 eq_ref 较好；rows 估算扫描行数；extra 里 using index 是覆盖索引，using filesort 与 using temporary 需要优化。\n\n问：慢查询治理第一步？答：开启慢日志定位语句，explain 确认执行计划，检查索引与统计信息，再考虑改写 SQL 或加缓存。\n\n问：count 计数怎么优化？答：实时精确计数用计数表加原子更新；近似值用 explain 估算或统计表；大表全量 count 直接避免。\n\n## 高频问题速查：Redis 篇\n\n问：缓存与数据库一致性怎么做？答：主流是旁路缓存加先更新库再删缓存，配合延迟双删或订阅 binlog 的 canal 异步删除，极端一致场景加分布式锁串行化。\n\n问：Redis 为什么快？答：内存操作、单线程无锁竞争、IO 多路复用 epoll、高效数据结构渐进式 rehash 与 listpack 编码。\n\n问：持久化怎么选？答：纯缓存可关持久化；允许分钟级丢失用 RDB；要求秒级安全开 AOF everysec；4.0 之后混合持久化兼顾恢复速度与数据安全。\n\n问：缓存预热与降级？答：预热是上线前把热点 key 提前写入；降级是故障时绕过缓存直接读库或返回默认值，降级开关要放配置中心。\n\n## 高频问题速查：框架篇\n\n问：Spring Bean 默认单例有并发问题吗？答：有，单例 bean 的可变成员变量会被并发共享，应保持无状态或用 ThreadLocal、并发容器。\n\n问：@Transactional 什么时候失效？答：同类内部调用、非 public 方法、异常被吞、异常类型不匹配、多线程内调用，解法分别是走代理、编程式事务、显式回滚与 rollbackFor。\n\n问：BeanFactory 与 ApplicationContext 区别？答：后者继承前者并增加资源加载、事件发布、国际化与自动后处理器注册，日常用的都是 ApplicationContext。\n\n问：MyBatis 缓存级别？答：一级缓存 SqlSession 级默认开启，Spring 集成下每次请求新会话基本失效；",
+          "contentHash": "8e8c3b222cc959f6",
+          "rank": 5,
+          "score": 0.4597204923629761,
+          "excerpt": "问：联合索引 (a,b,c) 哪些查询能命中？答：where a、where a and b、where a and b and c 能命中；where b、where c 不能直接命中；范围查询后的列停止匹配。\n\n问：explain 重点看什么？答：type 至少 range 以上，ref 与 eq_ref 较好；rows 估算扫描行数；extra 里 using index 是覆盖索引，usi…"
+        },
+        {
+          "text": "TIME_WAIT 状态持续两倍最大报文段寿命，即 2MSL，目的是确保最后一个 ACK 能到达对端并让旧报文在网络中消亡。\n\nHTTP/2 相比 HTTP/1.1 的核心改进是二进制分帧、多路复用、头部压缩 HPACK 和服务器推送。多路复用解决了 HTTP/1.1 队头阻塞在连接层面的问题，但 TCP 层的队头阻塞仍然存在，直到 HTTP/3 换用 QUIC 基于 UDP 才解决。\n\n## 分布式基础\n\nCAP 定理指出分布式系统在一致性、可用性、分区容错性三者中最多同时满足两个。网络分区不可避免，因此实际的取舍是在 CP 和 AP 之间。ZooKeeper 偏向 CP，Eureka 偏向 AP。\n\n分布式锁的常见实现有基于 Redis 的 SET NX EX 和基于 ZooKeeper 的临时顺序节点。Redis 分布式锁的续期问题可以用看门狗机制解决，RedLock 算法因为时钟漂移等问题存在争议，多数业务场景用单实例锁加 fencing token 即可。\n\n## Java 并发：锁与同步\n\nsynchronized 修饰实例方法锁的是当前对象，修饰静态方法锁的是类的 Class 对象，修饰代码块可以指定任意对象。JDK 6 之后 synchronized 引入了偏向锁、轻量级锁和重量级锁的升级过程，锁升级的方向不可逆。锁信息存储在对象头的 Mark Word 中。\n\nvolatile 关键字有两个语义：保证可见性和禁止指令重排序。禁止重排序是通过内存屏障实现的。经典的 double-checked locking 单例模式中，实例字段必须用 volatile 修饰，防止对象初始化指令重排后其他线程拿到半初始化对象。\n\nAQS 是 J.U.C 的核心框架，内部维护一个 volatile int state 和一个 CLH 变体的双向队列。ReentrantLock 的公平锁通过队列先来后到获取锁，非公平锁允许新线程直接抢锁。独占模式的核心方法是 acquire 和 release，共享模式的核心方法是 acquireShared 和 releaseShared。\n\nThreadLocal 为每个线程维护独立的变量副本，底层是 Thread 对象里的 ThreadLocalMap，key 是 ThreadLocal 的弱引用，value 是强引用。如果线程池线程长期存活且忘记调用 remove，value 无法回收就会内存泄漏。父线程的 ThreadLocal 值传递给子线程需要 InheritableThreadLocal 或阿里开源的 TransmittableThreadLocal。",
+          "contentHash": "720abbecc675de3f",
+          "rank": 6,
+          "score": 0.4590122699737549,
+          "excerpt": "TIME_WAIT 状态持续两倍最大报文段寿命，即 2MSL，目的是确保最后一个 ACK 能到达对端并让旧报文在网络中消亡。\n\nHTTP/2 相比 HTTP/1.1 的核心改进是二进制分帧、多路复用、头部压缩 HPACK 和服务器推送。多路复用解决了 HTTP/1.1 队头阻塞在连接层面的问题，但 TCP 层的队头阻塞仍然存在，直到 HTTP/3 换用 QUIC 基于 UDP 才解决。\n\n## 分…"
+        },
+        {
+          "text": "答：客户端主动断连，常见是上游处理超过客户端超时，排查方向是应用耗时与客户端超时配置的差值。\n\n问：502 与 504 的区别？答：502 是上游返回无效响应或连接被拒，504 是上游超时未响应，一个看进程存活一个看处理耗时。\n\n问：如何给服务做容量画像？答：压测得到单实例容量上限，结合峰值 QPS 与冗余系数算实例数，按大促日历提前扩容，常态用弹性伸缩跟随曲线。\n\n## 编码实战坑清单\n\n日期用 LocalDate 避免 Date 的可变与时区坑；金额用分存储整型避免浮点误差；集合返回空集合而非 null；参数校验前置到入口层；深拷贝优先序列化方案而非手写 clone；随机数用 ThreadLocalRandom；字符串拼接在循环里用 StringBuilder；switch 穿透要显式 break 或箭头语法；浮点比较用误差范围；捕获 InterruptedException 必须处理中断。\n\n## 简历与表达\n\n简历项目描述公式：动词开头加技术方案加量化结果，每条一到两行。技术名词必须能扛住三层追问再写上去，否则删掉。STAR 讲难点时突出约束条件下的取舍而非堆砌技术。被问性能提升要有前后数字与度量方式，没有数字的优化不可信。\n\n## 附：开发环境与工具链速记\n\n本地环境三件套：JDK 用 SDKMAN 管理多版本，构建工具 Gradle 与 Maven 二选一但团队要统一，容器运行时 Docker Desktop 或 OrbStack。IDE 常用快捷键：全局搜索双击 shift，重构 shift 加 f6，最近文件 cmd 加 e。代码规约工具：Checkstyle 管格式，SpotBugs 找缺陷，SonarQube 做综合质量门禁。Git 约定式提交格式为类型冒号加描述，正文每行以横线开头，常用类型有 feat、fix、refactor、docs、test、chore。分支策略：主干开发配合特性开关，或 git flow 的 develop 与 release 分支，小型团队推荐前者。代码评审关注点：正确性、边界条件、异常路径、命名可读性、测试覆盖与性能隐患，风格问题交给工具。",
+          "contentHash": "d395bd03d6ba0501",
+          "rank": 7,
+          "score": 0.45410311222076416,
+          "excerpt": "答：客户端主动断连，常见是上游处理超过客户端超时，排查方向是应用耗时与客户端超时配置的差值。\n\n问：502 与 504 的区别？答：502 是上游返回无效响应或连接被拒，504 是上游超时未响应，一个看进程存活一个看处理耗时。\n\n问：如何给服务做容量画像？答：压测得到单实例容量上限，结合峰值 QPS 与冗余系数算实例数，按大促日历提前扩容，常态用弹性伸缩跟随曲线。\n\n## 编码实战坑清单\n\n日期用…"
+        },
+        {
+          "text": "本地消息表：依赖本地事务保证消息可靠投递。事务消息：发送与消费的最终一致方案。DLQ：死信队列，重试耗尽后进入。优先级队列：按优先级出队的队列。延迟队列：到达指定时间后才可消费。消息回溯：按时间或位点重放消息。位图索引：按比特位组织列值索引。列式存储：按列组织数据利于分析聚合。LSM 树：写优化_memtable 加 sstable 的存储结构。B+ 树：数据在叶子层的平衡多路搜索树。TimeWheel：时间轮算法实现高效定时任务。\n\n## 反模式警示录\n\n反模式清单：过度设计第一天就上微服务；缓存当数据库不设过期；接口不设分页全量拉取；异常捕获后不记录直接吞掉；日志里打印明文密码与完整报文；上线不灰度直接全量；数据库事务里调外部 HTTP 与 LLM；线程池无界队列导致 OOM；重试不带退避打垮下游；配置硬编码不进配置中心；无监控无告警裸奔上线；只做正向路径不做失败补偿；用 select 查全表再内存过滤；缓存 key 无版本号导致升级冲突；DTO 与 Entity 混用导致字段泄露。\n\n## 手写代码题清单\n\n手写题清单与要点：LRU 用哈希表加双向链表，get put 均 O(1)；生产者消费者用 BlockingQueue 或 wait notify 配合循环条件；三个线程交替打印用 volatile 计数器配三把锁或一个 ReentrantLock 加三个条件；线程安全的计数器对比 AtomicLong 与 LongAdder，高并发写 LongAdder 更优；快速幂与矩阵快速幂处理指数级运算；手写 B 树插入分裂可以只讲思路；手写布隆过滤器重点在哈希函数个数与位数组长度的推导；手写令牌桶要处理懒生成令牌的时间差补偿；手写一致性哈希重点在虚拟节点与环查找；手写 JSON 解析器重点在状态机与转义处理。\n\n## 操作系统要点：进程与内存\n\n进程是资源分配的基本单位，线程是 CPU 调度的基本单位。进程上下文切换需要切换页表与内核栈，线程切换只切换寄存器与栈指针，代价更小。协程切换完全在用户态完成。",
+          "contentHash": "92e05f3f7898b674",
+          "rank": 8,
+          "score": 0.4493235945701599,
+          "excerpt": "本地消息表：依赖本地事务保证消息可靠投递。事务消息：发送与消费的最终一致方案。DLQ：死信队列，重试耗尽后进入。优先级队列：按优先级出队的队列。延迟队列：到达指定时间后才可消费。消息回溯：按时间或位点重放消息。位图索引：按比特位组织列值索引。列式存储：按列组织数据利于分析聚合。LSM 树：写优化_memtable 加 sstable 的存储结构。B+ 树：数据在叶子层的平衡多路搜索树。TimeWh…"
+        }
+      ],
+      "formalStatus": "PENDING",
+      "suggestedHumanAction": "核对这条补充数值的忠实度，未复核前不得标 PASS。"
+    },
+    {
+      "runId": "rag-eval-f-gen3-1792453214133",
+      "sampleId": "ctx-03",
+      "answerSha256": "7723de0126372ed0d75bfb7f863d206d4c7f15b32b6f535230d3ada7c9cac507",
+      "claim": "通常树化阈值为 8",
+      "reason": "实际召回上下文提供退化阈值 6 和防抖机制，没有提供树化阈值 8；不能用整库包含该事实来替代实际上下文支持。",
+      "retrievedContext": [
+        {
+          "excerpt": "只满足链表长度而容量不足时优先扩容而不是树化。树化后退化的条件是红黑树节点数收缩到 6 时退化回链表，两个阈值差用于抑制在边界附近反复转换的抖动。\n\n集合选型的实践建议：默认 ArrayList 与 HashMap，需要有序用 LinkedHashMap，需要排序用 TreeMap 或 PriorityQueue，并发场景用 CopyOnWriteArrayList 与 ConcurrentHas…",
+          "text": "只满足链表长度而容量不足时优先扩容而不是树化。树化后退化的条件是红黑树节点数收缩到 6 时退化回链表，两个阈值差用于抑制在边界附近反复转换的抖动。\n\n集合选型的实践建议：默认 ArrayList 与 HashMap，需要有序用 LinkedHashMap，需要排序用 TreeMap 或 PriorityQueue，并发场景用 CopyOnWriteArrayList 与 ConcurrentHashMap，队列用 ArrayDeque 与 LinkedBlockingQueue。禁止在循环里对集合做结构性修改，禁止把集合当参数到处传可变引用。\n\n## JVM 生产实践\n\n对象进入老年代的两条路径：大对象直接进入老年代，可通过 `-XX:PretenureSizeThreshold` 控制阈值，避免大对象在新生代来回复制；普通对象经历多次 Minor GC 仍存活则通过年龄晋升机制进入老年代，默认晋升年龄是 15，可通过 `-XX:MaxTenuringThreshold` 调整。\n\n堆参数实践：初始堆与最大堆设成一样避免动态扩容抖动；选择 G1 时 Region 大小按大对象体积评估；容器环境用百分比参数；任何 JVM 参数变更都要附带 GC 日志对比数据。",
+          "contentHash": "cf96f37cfbd5a527",
+          "rank": 1,
+          "score": 0.5480887293815613
+        },
+        {
+          "excerpt": "IO 密集型任务建议线程数为 CPU 核数乘以二，或按 IO 等待比例用公式核数乘以（一加 IO 时间除以 CPU 时间）估算。\n\n## MySQL 索引\n\nInnoDB 的索引组织结构是 B+ 树，数据行本身存储在主键索引的叶子节点上，这种表称为索引组织表。二级索引的叶子节点存储主键值而不是行地址，因此通过二级索引查询完整行需要回表。\n\n最左前缀原则要求联合索引只能按定义顺序从最左列开始匹配。索…",
+          "text": "IO 密集型任务建议线程数为 CPU 核数乘以二，或按 IO 等待比例用公式核数乘以（一加 IO 时间除以 CPU 时间）估算。\n\n## MySQL 索引\n\nInnoDB 的索引组织结构是 B+ 树，数据行本身存储在主键索引的叶子节点上，这种表称为索引组织表。二级索引的叶子节点存储主键值而不是行地址，因此通过二级索引查询完整行需要回表。\n\n最左前缀原则要求联合索引只能按定义顺序从最左列开始匹配。索引下推是 MySQL 5.6 引入的优化，在存储引擎层先过滤联合索引中包含的条件下推列，减少回表次数。\n\n## Redis 基础\n\nRedis 的持久化方式包括 RDB 快照和 AOF 日志。RDB 是某一时刻的全量二进制快照，恢复快但可能丢失最后一次快照后的数据。AOF 记录每条写命令，通过 appendfsync 策略控制刷盘，策略有 always、everysec、no 三种，默认 everysec 表示每秒刷盘一次。\n\nRedis 单线程处理命令请求，但 IO 读写和网络协议解析在 6.0 之后支持多线程。缓存穿透的常见解决方案是布隆过滤器和空值缓存；缓存击穿的解决方案是互斥锁和逻辑过期；缓存雪崩的解决方案是过期时间加随机偏移和多级缓存。\n\n## Spring 核心\n\nSpring Bean 的生命周期可以概括为：实例化、属性注入、初始化前处理、初始化（InitializingBean 的 afterPropertiesSet 或 init-method）、初始化后处理、使用、销毁。BeanPostProcessor 的 postProcessAfterInitialization 是 AOP 生成代理对象的常见时机。\n\nSpring 事务失效的常见场景包括：同类内部方法调用绕过代理、方法不是 public、异常被 catch 吞掉、默认只回滚 RuntimeException 和 Error。解决办法分别是通过代理对象调用、改用编程式事务、显式回滚或配置 rollbackFor。\n\nSpring Boot 自动装配依靠 `@EnableAutoConfiguration` 导入的自动配置类，配合 `@ConditionalOnClass`、`@ConditionalOnMissingBean` 等条件注解按需生效。自定义 Starter 的关键是把自动配置类注册到 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 文件中。\n\n## 网络与协议\n\nTCP 三次握手的目的是同步双方初始序列号并确认彼此收发能力。",
+          "contentHash": "988d360da98b6e1d",
+          "rank": 2,
+          "score": 0.4639433026313782
+        },
+        {
+          "excerpt": "第 11 题讲 CompletableFuture 异常传播：exceptionally 处理、whenComplete 透传、handle 转换。第 12 题讲 Optional 的正确用法：返回值语义而非字段或参数，禁止 get 裸调与 isPresent 加 get 组合。第 13 题讲日期时间 API：LocalDateTime 无时区、ZonedDateTime 带时区、Instant …",
+          "text": "第 11 题讲 CompletableFuture 异常传播：exceptionally 处理、whenComplete 透传、handle 转换。第 12 题讲 Optional 的正确用法：返回值语义而非字段或参数，禁止 get 裸调与 isPresent 加 get 组合。第 13 题讲日期时间 API：LocalDateTime 无时区、ZonedDateTime 带时区、Instant 是时间戳，格式化用 DateTimeFormatter 线程安全。第 14 题讲 BigDecimal 的坑：构造用字符串，比较用 compareTo，等值判断 scale 敏感。第 15 题讲序列化的风险：反序列化漏洞、版本兼容，优先 JSON 或 protobuf。\n\n## 每日一题归档：第 16 到 30 题\n\n第 16 题讲 G1 与 CMS 的区别：G1 可预测停顿、Region 化整理无碎片、并发标记周期不同。第 17 题讲对象一定分配在堆上吗：逃逸分析后标量替换可栈分配，但 HotSpot 实际以标量替换为主。第 18 题讲 JIT 分层编译：C1 快速编译收集 profile，C2 依据 profile 深度优化，热点探测靠方法调用计数与回边计数。第 19 题讲三色标记与漏标：CMS 用增量更新，G1 用原始快照 SATB，都是解决并发标记的对象消失问题。第 20 题讲 DirectByteBuffer 的回收：Cleaner 机制关联堆外内存，堆内引用释放后触发堆外回收，-XX:MaxDirectMemorySize 限容。第 21 题讲线程优先级：语义弱且依赖操作系统调度器，不要依赖优先级设计业务正确性。第 22 题讲 ForkJoinPool 的 work-stealing：每个工作线程双端队列，自己 LIFO 执行、窃取者 FIFO。第 23 题讲线程安全的单例五种写法：饿汉、静态内部类、枚举、双重检查锁、CAS 自旋。第 24 题讲 ReadWriteLock 的饥饿写问题：写线程可能一直排队，公平模式缓解但吞吐下降。第 25 题讲 ThreadLocal 在线程池的清理时机：任务结束手动 remove，拦截器 afterCompletion 或 try finally 包裹。第 26 题讲 happens-before 规则：程序顺序、监视器锁、volatile、线程启动与终止、传递性，并发正确性的推理基础。第 27 题讲 ABA 的工程案例：无锁栈与并发映射的版本号防护。",
+          "contentHash": "960e16efb107e19b",
+          "rank": 3,
+          "score": 0.4621922969818115
+        },
+        {
+          "excerpt": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾…",
+          "text": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾回收的判断使用可达性分析算法，从 GC Roots 出发不可达的对象可以被回收。GC Roots 包括虚拟机栈中引用的对象、方法区中类静态属性引用的对象、本地方法栈中 JNI 引用的对象。\n\n对象分配优先在新生代 Eden 区进行，Eden 不足时触发 Minor GC。对象分配优先在新生代 Eden 区进行，Eden 不足时触发 Minor GC；晋升路径的阈值控制见后文 JVM 生产实践章节。\n\n## HashMap 与 ConcurrentHashMap\n\nHashMap 在 JDK 8 之后的底层结构是数组加链表加红黑树，链表与红黑树之间的转换条件见后文集合生产实践章节。\n\nHashMap 的容量总是 2 的整数次幂，这样 hash 值对容量取模可以转化为位运算 `(n - 1) & hash`。默认初始容量是 16，负载因子是 0.75，元素数量超过容量乘以负载因子时触发扩容，扩容为原来的两倍。\n\nConcurrentHashMap 在 JDK 8 中放弃了分段锁，改用 CAS 加 synchronized 锁住单个桶的头节点。size 统计使用 baseCount 加 CounterCell 分散计数的方式实现。\n\n## 线程池\n\n线程池的核心参数一共有七个：corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler。任务提交后，线程数小于 corePoolSize 时直接创建核心线程；核心线程满后任务进入工作队列；队列满后创建非核心线程直至 maximumPoolSize；再满则触发拒绝策略。\n\n内置的四种拒绝策略分别是：AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务。拒绝策略的选择属于生产实践问题，后文线程池生产实践章节再展开。\n\n线程池的线程数配置没有万能公式。CPU 密集型任务建议线程数等于 CPU 核数加一；",
+          "contentHash": "b92830945cb47f65",
+          "rank": 4,
+          "score": 0.46094638109207153
+        },
+        {
+          "excerpt": "问：联合索引 (a,b,c) 哪些查询能命中？答：where a、where a and b、where a and b and c 能命中；where b、where c 不能直接命中；范围查询后的列停止匹配。\n\n问：explain 重点看什么？答：type 至少 range 以上，ref 与 eq_ref 较好；rows 估算扫描行数；extra 里 using index 是覆盖索引，usi…",
+          "text": "问：联合索引 (a,b,c) 哪些查询能命中？答：where a、where a and b、where a and b and c 能命中；where b、where c 不能直接命中；范围查询后的列停止匹配。\n\n问：explain 重点看什么？答：type 至少 range 以上，ref 与 eq_ref 较好；rows 估算扫描行数；extra 里 using index 是覆盖索引，using filesort 与 using temporary 需要优化。\n\n问：慢查询治理第一步？答：开启慢日志定位语句，explain 确认执行计划，检查索引与统计信息，再考虑改写 SQL 或加缓存。\n\n问：count 计数怎么优化？答：实时精确计数用计数表加原子更新；近似值用 explain 估算或统计表；大表全量 count 直接避免。\n\n## 高频问题速查：Redis 篇\n\n问：缓存与数据库一致性怎么做？答：主流是旁路缓存加先更新库再删缓存，配合延迟双删或订阅 binlog 的 canal 异步删除，极端一致场景加分布式锁串行化。\n\n问：Redis 为什么快？答：内存操作、单线程无锁竞争、IO 多路复用 epoll、高效数据结构渐进式 rehash 与 listpack 编码。\n\n问：持久化怎么选？答：纯缓存可关持久化；允许分钟级丢失用 RDB；要求秒级安全开 AOF everysec；4.0 之后混合持久化兼顾恢复速度与数据安全。\n\n问：缓存预热与降级？答：预热是上线前把热点 key 提前写入；降级是故障时绕过缓存直接读库或返回默认值，降级开关要放配置中心。\n\n## 高频问题速查：框架篇\n\n问：Spring Bean 默认单例有并发问题吗？答：有，单例 bean 的可变成员变量会被并发共享，应保持无状态或用 ThreadLocal、并发容器。\n\n问：@Transactional 什么时候失效？答：同类内部调用、非 public 方法、异常被吞、异常类型不匹配、多线程内调用，解法分别是走代理、编程式事务、显式回滚与 rollbackFor。\n\n问：BeanFactory 与 ApplicationContext 区别？答：后者继承前者并增加资源加载、事件发布、国际化与自动后处理器注册，日常用的都是 ApplicationContext。\n\n问：MyBatis 缓存级别？答：一级缓存 SqlSession 级默认开启，Spring 集成下每次请求新会话基本失效；",
+          "contentHash": "8e8c3b222cc959f6",
+          "rank": 5,
+          "score": 0.4597204923629761
+        },
+        {
+          "excerpt": "TIME_WAIT 状态持续两倍最大报文段寿命，即 2MSL，目的是确保最后一个 ACK 能到达对端并让旧报文在网络中消亡。\n\nHTTP/2 相比 HTTP/1.1 的核心改进是二进制分帧、多路复用、头部压缩 HPACK 和服务器推送。多路复用解决了 HTTP/1.1 队头阻塞在连接层面的问题，但 TCP 层的队头阻塞仍然存在，直到 HTTP/3 换用 QUIC 基于 UDP 才解决。\n\n## 分…",
+          "text": "TIME_WAIT 状态持续两倍最大报文段寿命，即 2MSL，目的是确保最后一个 ACK 能到达对端并让旧报文在网络中消亡。\n\nHTTP/2 相比 HTTP/1.1 的核心改进是二进制分帧、多路复用、头部压缩 HPACK 和服务器推送。多路复用解决了 HTTP/1.1 队头阻塞在连接层面的问题，但 TCP 层的队头阻塞仍然存在，直到 HTTP/3 换用 QUIC 基于 UDP 才解决。\n\n## 分布式基础\n\nCAP 定理指出分布式系统在一致性、可用性、分区容错性三者中最多同时满足两个。网络分区不可避免，因此实际的取舍是在 CP 和 AP 之间。ZooKeeper 偏向 CP，Eureka 偏向 AP。\n\n分布式锁的常见实现有基于 Redis 的 SET NX EX 和基于 ZooKeeper 的临时顺序节点。Redis 分布式锁的续期问题可以用看门狗机制解决，RedLock 算法因为时钟漂移等问题存在争议，多数业务场景用单实例锁加 fencing token 即可。\n\n## Java 并发：锁与同步\n\nsynchronized 修饰实例方法锁的是当前对象，修饰静态方法锁的是类的 Class 对象，修饰代码块可以指定任意对象。JDK 6 之后 synchronized 引入了偏向锁、轻量级锁和重量级锁的升级过程，锁升级的方向不可逆。锁信息存储在对象头的 Mark Word 中。\n\nvolatile 关键字有两个语义：保证可见性和禁止指令重排序。禁止重排序是通过内存屏障实现的。经典的 double-checked locking 单例模式中，实例字段必须用 volatile 修饰，防止对象初始化指令重排后其他线程拿到半初始化对象。\n\nAQS 是 J.U.C 的核心框架，内部维护一个 volatile int state 和一个 CLH 变体的双向队列。ReentrantLock 的公平锁通过队列先来后到获取锁，非公平锁允许新线程直接抢锁。独占模式的核心方法是 acquire 和 release，共享模式的核心方法是 acquireShared 和 releaseShared。\n\nThreadLocal 为每个线程维护独立的变量副本，底层是 Thread 对象里的 ThreadLocalMap，key 是 ThreadLocal 的弱引用，value 是强引用。如果线程池线程长期存活且忘记调用 remove，value 无法回收就会内存泄漏。父线程的 ThreadLocal 值传递给子线程需要 InheritableThreadLocal 或阿里开源的 TransmittableThreadLocal。",
+          "contentHash": "720abbecc675de3f",
+          "rank": 6,
+          "score": 0.4590122699737549
+        },
+        {
+          "excerpt": "答：客户端主动断连，常见是上游处理超过客户端超时，排查方向是应用耗时与客户端超时配置的差值。\n\n问：502 与 504 的区别？答：502 是上游返回无效响应或连接被拒，504 是上游超时未响应，一个看进程存活一个看处理耗时。\n\n问：如何给服务做容量画像？答：压测得到单实例容量上限，结合峰值 QPS 与冗余系数算实例数，按大促日历提前扩容，常态用弹性伸缩跟随曲线。\n\n## 编码实战坑清单\n\n日期用…",
+          "text": "答：客户端主动断连，常见是上游处理超过客户端超时，排查方向是应用耗时与客户端超时配置的差值。\n\n问：502 与 504 的区别？答：502 是上游返回无效响应或连接被拒，504 是上游超时未响应，一个看进程存活一个看处理耗时。\n\n问：如何给服务做容量画像？答：压测得到单实例容量上限，结合峰值 QPS 与冗余系数算实例数，按大促日历提前扩容，常态用弹性伸缩跟随曲线。\n\n## 编码实战坑清单\n\n日期用 LocalDate 避免 Date 的可变与时区坑；金额用分存储整型避免浮点误差；集合返回空集合而非 null；参数校验前置到入口层；深拷贝优先序列化方案而非手写 clone；随机数用 ThreadLocalRandom；字符串拼接在循环里用 StringBuilder；switch 穿透要显式 break 或箭头语法；浮点比较用误差范围；捕获 InterruptedException 必须处理中断。\n\n## 简历与表达\n\n简历项目描述公式：动词开头加技术方案加量化结果，每条一到两行。技术名词必须能扛住三层追问再写上去，否则删掉。STAR 讲难点时突出约束条件下的取舍而非堆砌技术。被问性能提升要有前后数字与度量方式，没有数字的优化不可信。\n\n## 附：开发环境与工具链速记\n\n本地环境三件套：JDK 用 SDKMAN 管理多版本，构建工具 Gradle 与 Maven 二选一但团队要统一，容器运行时 Docker Desktop 或 OrbStack。IDE 常用快捷键：全局搜索双击 shift，重构 shift 加 f6，最近文件 cmd 加 e。代码规约工具：Checkstyle 管格式，SpotBugs 找缺陷，SonarQube 做综合质量门禁。Git 约定式提交格式为类型冒号加描述，正文每行以横线开头，常用类型有 feat、fix、refactor、docs、test、chore。分支策略：主干开发配合特性开关，或 git flow 的 develop 与 release 分支，小型团队推荐前者。代码评审关注点：正确性、边界条件、异常路径、命名可读性、测试覆盖与性能隐患，风格问题交给工具。",
+          "contentHash": "d395bd03d6ba0501",
+          "rank": 7,
+          "score": 0.45410311222076416
+        },
+        {
+          "excerpt": "本地消息表：依赖本地事务保证消息可靠投递。事务消息：发送与消费的最终一致方案。DLQ：死信队列，重试耗尽后进入。优先级队列：按优先级出队的队列。延迟队列：到达指定时间后才可消费。消息回溯：按时间或位点重放消息。位图索引：按比特位组织列值索引。列式存储：按列组织数据利于分析聚合。LSM 树：写优化_memtable 加 sstable 的存储结构。B+ 树：数据在叶子层的平衡多路搜索树。TimeWh…",
+          "text": "本地消息表：依赖本地事务保证消息可靠投递。事务消息：发送与消费的最终一致方案。DLQ：死信队列，重试耗尽后进入。优先级队列：按优先级出队的队列。延迟队列：到达指定时间后才可消费。消息回溯：按时间或位点重放消息。位图索引：按比特位组织列值索引。列式存储：按列组织数据利于分析聚合。LSM 树：写优化_memtable 加 sstable 的存储结构。B+ 树：数据在叶子层的平衡多路搜索树。TimeWheel：时间轮算法实现高效定时任务。\n\n## 反模式警示录\n\n反模式清单：过度设计第一天就上微服务；缓存当数据库不设过期；接口不设分页全量拉取；异常捕获后不记录直接吞掉；日志里打印明文密码与完整报文；上线不灰度直接全量；数据库事务里调外部 HTTP 与 LLM；线程池无界队列导致 OOM；重试不带退避打垮下游；配置硬编码不进配置中心；无监控无告警裸奔上线；只做正向路径不做失败补偿；用 select 查全表再内存过滤；缓存 key 无版本号导致升级冲突；DTO 与 Entity 混用导致字段泄露。\n\n## 手写代码题清单\n\n手写题清单与要点：LRU 用哈希表加双向链表，get put 均 O(1)；生产者消费者用 BlockingQueue 或 wait notify 配合循环条件；三个线程交替打印用 volatile 计数器配三把锁或一个 ReentrantLock 加三个条件；线程安全的计数器对比 AtomicLong 与 LongAdder，高并发写 LongAdder 更优；快速幂与矩阵快速幂处理指数级运算；手写 B 树插入分裂可以只讲思路；手写布隆过滤器重点在哈希函数个数与位数组长度的推导；手写令牌桶要处理懒生成令牌的时间差补偿；手写一致性哈希重点在虚拟节点与环查找；手写 JSON 解析器重点在状态机与转义处理。\n\n## 操作系统要点：进程与内存\n\n进程是资源分配的基本单位，线程是 CPU 调度的基本单位。进程上下文切换需要切换页表与内核栈，线程切换只切换寄存器与栈指针，代价更小。协程切换完全在用户态完成。",
+          "contentHash": "92e05f3f7898b674",
+          "rank": 8,
+          "score": 0.4493235945701599
+        }
+      ],
+      "formalStatus": "PENDING",
+      "suggestedHumanAction": "核对这条补充数值的忠实度，未复核前不得标 PASS。"
+    }
+  ]
+}

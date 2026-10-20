@@ -1,0 +1,804 @@
+{
+  "schemaVersion" : "rag-comparison-v1",
+  "retrievalScoringVersion" : "fulltext-evidence-v1; frozen baseline uses hash-bound C reconstruction",
+  "baselineReportSha256" : "0d7357fcfc9c0dcb2b5b5030a9260c37ab9aaa5c4d0a35b510ec379d4ef11e62",
+  "candidateReportSha256" : "99bded94811593f0635caf92e59a9af13b6b83d30b35dbe5b0ca5d3a33f751f7",
+  "comparisonStatus" : "DESCRIPTIVE_ONLY",
+  "interpretation" : "仅描述观测差异，不宣称受控提升",
+  "missingEvidence" : [ "baseline.environment.gitDirty", "baseline.environment.sourceSha256", "baseline.environment.modelParameters", "baseline.environment.sourceStable", "baseline.sourceStable 未确认运行过程中源码不变", "baseline.runKind", "baseline.selection", "baseline.runKind 未知", "同 ID 的输入或预期变化: fact-01:assessment", "同 ID 的输入或预期变化: fact-02:assessment", "同 ID 的输入或预期变化: fact-03:assessment", "同 ID 的输入或预期变化: fact-04:assessment", "同 ID 的输入或预期变化: fact-05:assessment", "同 ID 的输入或预期变化: fact-06:evaluateGeneration", "同 ID 的输入或预期变化: fact-06:assessment", "同 ID 的输入或预期变化: fact-07:evaluateGeneration", "同 ID 的输入或预期变化: fact-07:assessment", "同 ID 的输入或预期变化: fact-08:evaluateGeneration", "同 ID 的输入或预期变化: fact-08:assessment", "同 ID 的输入或预期变化: fact-09:evaluateGeneration", "同 ID 的输入或预期变化: fact-09:assessment", "同 ID 的输入或预期变化: fact-10:evaluateGeneration", "同 ID 的输入或预期变化: fact-10:assessment", "同 ID 的输入或预期变化: fact-11:evaluateGeneration", "同 ID 的输入或预期变化: fact-11:assessment", "同 ID 的输入或预期变化: fact-12:evaluateGeneration", "同 ID 的输入或预期变化: fact-12:assessment", "同 ID 的输入或预期变化: para-01:evaluateGeneration", "同 ID 的输入或预期变化: para-01:assessment", "同 ID 的输入或预期变化: para-02:evaluateGeneration", "同 ID 的输入或预期变化: para-02:assessment", "同 ID 的输入或预期变化: para-03:evaluateGeneration", "同 ID 的输入或预期变化: para-03:assessment", "同 ID 的输入或预期变化: para-04:evaluateGeneration", "同 ID 的输入或预期变化: para-04:assessment", "同 ID 的输入或预期变化: para-05:assessment", "同 ID 的输入或预期变化: para-06:evaluateGeneration", "同 ID 的输入或预期变化: para-06:assessment", "同 ID 的输入或预期变化: para-07:evaluateGeneration", "同 ID 的输入或预期变化: para-07:assessment", "同 ID 的输入或预期变化: para-08:evaluateGeneration", "同 ID 的输入或预期变化: para-08:assessment", "同 ID 的输入或预期变化: ctx-01:assessment", "同 ID 的输入或预期变化: ctx-02:assessment", "同 ID 的输入或预期变化: ctx-03:evaluateGeneration", "同 ID 的输入或预期变化: ctx-03:assessment", "同 ID 的输入或预期变化: ctx-04:evaluateGeneration", "同 ID 的输入或预期变化: ctx-04:assessment", "同 ID 的输入或预期变化: ctx-05:evaluateGeneration", "同 ID 的输入或预期变化: ctx-05:assessment", "同 ID 的输入或预期变化: ctx-06:evaluateGeneration", "同 ID 的输入或预期变化: ctx-06:assessment", "同 ID 的输入或预期变化: chunk-01:assessment", "同 ID 的输入或预期变化: chunk-02:assessment", "同 ID 的输入或预期变化: chunk-03:evaluateGeneration", "同 ID 的输入或预期变化: chunk-03:assessment", "同 ID 的输入或预期变化: chunk-04:evaluateGeneration", "同 ID 的输入或预期变化: chunk-04:assessment", "同 ID 的输入或预期变化: chunk-05:evaluateGeneration", "同 ID 的输入或预期变化: chunk-05:assessment", "同 ID 的输入或预期变化: chunk-06:evaluateGeneration", "同 ID 的输入或预期变化: chunk-06:assessment", "同 ID 的输入或预期变化: oos-01:assessment", "同 ID 的输入或预期变化: oos-02:assessment", "同 ID 的输入或预期变化: oos-03:assessment", "同 ID 的输入或预期变化: oos-04:expectedEvidence", "同 ID 的输入或预期变化: oos-04:assessment", "同 ID 的输入或预期变化: oos-05:assessment", "同 ID 的输入或预期变化: oos-06:assessment", "同 ID 的输入或预期变化: oos-07:assessment", "同 ID 的输入或预期变化: oos-08:assessment" ],
+  "conditionDifferences" : [ {
+    "path" : "environment.datasetSha256",
+    "baseline" : "ad3f88c2cb3f5015",
+    "candidate" : "a46d52d211189faf7c30a9650146a0c38777a41449f02f37f7ee0a1a3b4f1acc",
+    "declared" : false
+  }, {
+    "path" : "environment.gitDirty",
+    "baseline" : null,
+    "candidate" : false,
+    "declared" : false
+  }, {
+    "path" : "environment.gitSha",
+    "baseline" : "ebe2697aeaa1c35fc780238f626165cf3e807782",
+    "candidate" : "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+    "declared" : false
+  }, {
+    "path" : "environment.modelParameters.chat",
+    "baseline" : null,
+    "candidate" : "qwen3.5-flash",
+    "declared" : false
+  }, {
+    "path" : "environment.modelParameters.embedding",
+    "baseline" : null,
+    "candidate" : "text-embedding-v3",
+    "declared" : false
+  }, {
+    "path" : "environment.modelParameters.maxTokens",
+    "baseline" : null,
+    "candidate" : 1024,
+    "declared" : false
+  }, {
+    "path" : "environment.modelParameters.parameterSource",
+    "baseline" : null,
+    "candidate" : "EVAL_CHAT_CLIENT_OVERRIDE",
+    "declared" : false
+  }, {
+    "path" : "environment.modelParameters.seed",
+    "baseline" : null,
+    "candidate" : 42,
+    "declared" : false
+  }, {
+    "path" : "environment.modelParameters.supportVerification",
+    "baseline" : null,
+    "candidate" : "REQUESTED; successful calls do not prove provider honors seed",
+    "declared" : false
+  }, {
+    "path" : "environment.modelParameters.temperature",
+    "baseline" : null,
+    "candidate" : 0.0,
+    "declared" : false
+  }, {
+    "path" : "environment.modelParameters.topP",
+    "baseline" : null,
+    "candidate" : 1.0,
+    "declared" : false
+  }, {
+    "path" : "environment.provider:dashscope.temperature",
+    "baseline" : null,
+    "candidate" : 0.2,
+    "declared" : false
+  }, {
+    "path" : "environment.refusalDetectorVersion",
+    "baseline" : "full-answer-rules-v1",
+    "candidate" : "full-answer-rules-v4",
+    "declared" : false
+  }, {
+    "path" : "environment.sourceSha256",
+    "baseline" : null,
+    "candidate" : "e7f474dc5b825efbcb3c1a50afff3166a758fe85a6cadea8c9d2a1fb51d74df4",
+    "declared" : false
+  }, {
+    "path" : "environment.sourceStable",
+    "baseline" : null,
+    "candidate" : true,
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.effectivePunctuationMarks",
+    "baseline" : null,
+    "candidate" : [ ".", "?", "!", "\n", "。", "？", "！", "；" ],
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.punctuationMarks",
+    "baseline" : [ ".", "?", "!", "\\\\n", "。", "？", "！", "；" ],
+    "candidate" : [ ".", "?", "!", "\\n", "。", "？", "！", "；" ],
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.strategyVersion",
+    "baseline" : "token-v1",
+    "candidate" : "token-v2",
+    "declared" : false
+  }, {
+    "path" : "runKind",
+    "baseline" : null,
+    "candidate" : "END_TO_END",
+    "declared" : false
+  }, {
+    "path" : "selection.expectedSampleIds",
+    "baseline" : null,
+    "candidate" : [ "fact-01", "fact-02", "fact-03", "fact-04", "fact-05", "fact-06", "fact-07", "fact-08", "fact-09", "fact-10", "fact-11", "fact-12", "para-01", "para-02", "para-03", "para-04", "para-05", "para-06", "para-07", "para-08", "ctx-01", "ctx-02", "ctx-03", "ctx-04", "ctx-05", "ctx-06", "chunk-01", "chunk-02", "chunk-03", "chunk-04", "chunk-05", "chunk-06", "oos-01", "oos-02", "oos-03", "oos-04", "oos-05", "oos-06", "oos-07", "oos-08" ],
+    "declared" : false
+  }, {
+    "path" : "selection.exposures",
+    "baseline" : null,
+    "candidate" : [ "HISTORICAL_REGRESSION" ],
+    "declared" : false
+  }, {
+    "path" : "selection.generation",
+    "baseline" : null,
+    "candidate" : "all",
+    "declared" : false
+  }, {
+    "path" : "selection.independence.authorType",
+    "baseline" : null,
+    "candidate" : "AI_DRAFT",
+    "declared" : false
+  }, {
+    "path" : "selection.independence.reason",
+    "baseline" : null,
+    "candidate" : "旧题已用于调参；新题由同一开发代理起草。需要独立维护者另建、保管并确认最终 holdout。",
+    "declared" : false
+  }, {
+    "path" : "selection.independence.status",
+    "baseline" : null,
+    "candidate" : "PENDING",
+    "declared" : false
+  }, {
+    "path" : "selection.manifestSha256",
+    "baseline" : null,
+    "candidate" : "3bcb39cc251fdb119d2ab5d15e6f0510e6cf3a407cee81dbea8deacb190beaed",
+    "declared" : false
+  }, {
+    "path" : "selection.schemaVersion",
+    "baseline" : null,
+    "candidate" : "rag-selection-v1",
+    "declared" : false
+  }, {
+    "path" : "selection.selectedInputsSha256",
+    "baseline" : null,
+    "candidate" : "cb34fc0f9b0a731581201ee0561e71045882ec285c9989e188108bce0ee221a5",
+    "declared" : false
+  }, {
+    "path" : "selection.split",
+    "baseline" : null,
+    "candidate" : "dev",
+    "declared" : false
+  } ],
+  "declaredChanges" : { },
+  "addedSampleIds" : [ ],
+  "removedSampleIds" : [ ],
+  "baseline" : {
+    "metrics" : {
+      "samples" : 40,
+      "validSamples" : 40,
+      "executionFailureCount" : 0,
+      "executionSuccessRate" : 1.0,
+      "harnessErrorCount" : 0,
+      "errorCount" : 0,
+      "cancelledCount" : 0,
+      "invalidOutcomeCount" : 0,
+      "rewriteChangedSamples" : 0,
+      "multiQuerySamples" : 0,
+      "inScope" : 32,
+      "Hit@K(%)" : 87.5,
+      "MRR" : 0.7066,
+      "EvidenceRecall@K" : 0.8281,
+      "retrievalSamples" : 40,
+      "retrievalMsP50" : 210,
+      "retrievalMsP95" : 618,
+      "rewriteSamples" : 40,
+      "rewriteMsP50" : 0,
+      "rewriteMsP95" : 0,
+      "generationSamples" : 18,
+      "generationMsP50" : 20898,
+      "generationMsP95" : 44147,
+      "endToEndSamples" : 18,
+      "endToEndMsP50" : 21507,
+      "endToEndMsP95" : 44667,
+      "failedExecutionSamples" : 0,
+      "retrievalScoredSamples" : 32,
+      "retrievalScoringCoverage" : 1.0
+    },
+    "businessRejection" : {
+      "tp" : 3,
+      "fn" : 5,
+      "fp" : 0,
+      "tn" : 10,
+      "samples" : 18,
+      "accuracy" : 0.7222,
+      "precision" : 1.0,
+      "recall" : 0.375,
+      "f1" : 0.5455,
+      "requestedSamples" : 18,
+      "eligibleSamples" : 18,
+      "excludedExecutionSamples" : 0,
+      "coverage" : 1.0,
+      "overallCoverage" : 1.0
+    },
+    "semanticRejection" : {
+      "tp" : 0,
+      "fn" : 0,
+      "fp" : 0,
+      "tn" : 0,
+      "samples" : 0,
+      "accuracy" : null,
+      "precision" : null,
+      "recall" : null,
+      "f1" : null,
+      "requestedSamples" : 18,
+      "eligibleSamples" : 18,
+      "excludedExecutionSamples" : 0,
+      "coverage" : 0.0,
+      "overallCoverage" : 0.0,
+      "pendingSamples" : 18,
+      "unsureSamples" : 0,
+      "invalidReviewSamples" : 0,
+      "reviewedSemanticSamples" : 0,
+      "businessMismatchCount" : 0,
+      "businessMismatchSampleIds" : [ ]
+    },
+    "consistencyStatus" : "UNEVALUATED",
+    "qualityReview" : {
+      "faithfulness" : {
+        "requestedSamples" : 10,
+        "eligibleSamples" : 10,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 10,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      },
+      "completeness" : {
+        "requestedSamples" : 10,
+        "eligibleSamples" : 10,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 10,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      }
+    },
+    "tokenUsageAvailability" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+    "usageRecordedSamples" : 0
+  },
+  "candidate" : {
+    "metrics" : {
+      "samples" : 40,
+      "validSamples" : 40,
+      "executionFailureCount" : 0,
+      "executionSuccessRate" : 1.0,
+      "harnessErrorCount" : 0,
+      "errorCount" : 0,
+      "cancelledCount" : 0,
+      "invalidOutcomeCount" : 0,
+      "rewriteChangedSamples" : 0,
+      "multiQuerySamples" : 0,
+      "inScope" : 0,
+      "unconfirmedExpectedLabels" : 40,
+      "Hit@K(%)" : null,
+      "MRR" : null,
+      "EvidenceRecall@K" : null,
+      "retrievalSamples" : 40,
+      "retrievalMsP50" : 162,
+      "retrievalMsP95" : 243,
+      "rewriteSamples" : 40,
+      "rewriteMsP50" : 0,
+      "rewriteMsP95" : 0,
+      "generationSamples" : 40,
+      "generationMsP50" : 19435,
+      "generationMsP95" : 33549,
+      "endToEndSamples" : 40,
+      "endToEndMsP50" : 19583,
+      "endToEndMsP95" : 33759,
+      "failedExecutionSamples" : 0,
+      "retrievalScoredSamples" : 0,
+      "retrievalScoringCoverage" : null
+    },
+    "businessRejection" : {
+      "tp" : 0,
+      "fn" : 0,
+      "fp" : 0,
+      "tn" : 0,
+      "samples" : 0,
+      "accuracy" : null,
+      "precision" : null,
+      "recall" : null,
+      "f1" : null,
+      "requestedSamples" : 40,
+      "eligibleSamples" : 40,
+      "excludedExecutionSamples" : 0,
+      "coverage" : 0.0,
+      "overallCoverage" : 0.0,
+      "unconfirmedExpectedLabels" : 40,
+      "partialExcludedFromBinary" : 0
+    },
+    "semanticRejection" : {
+      "tp" : 0,
+      "fn" : 0,
+      "fp" : 0,
+      "tn" : 0,
+      "samples" : 0,
+      "accuracy" : null,
+      "precision" : null,
+      "recall" : null,
+      "f1" : null,
+      "requestedSamples" : 40,
+      "eligibleSamples" : 40,
+      "excludedExecutionSamples" : 0,
+      "coverage" : 0.0,
+      "overallCoverage" : 0.0,
+      "unconfirmedExpectedLabels" : 40,
+      "partialExcludedFromBinary" : 0,
+      "pendingSamples" : 40,
+      "unsureSamples" : 0,
+      "invalidReviewSamples" : 0,
+      "reviewedSemanticSamples" : 0,
+      "businessMismatchCount" : 0,
+      "businessMismatchSampleIds" : [ ]
+    },
+    "consistencyStatus" : "UNEVALUATED",
+    "qualityReview" : {
+      "faithfulness" : {
+        "requestedSamples" : 33,
+        "eligibleSamples" : 33,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 33,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      },
+      "completeness" : {
+        "requestedSamples" : 33,
+        "eligibleSamples" : 33,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 33,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      }
+    },
+    "tokenUsageAvailability" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+    "usageRecordedSamples" : 0
+  },
+  "perSample" : [ {
+    "id" : "fact-01",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-02",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-03",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-04",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-05",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-06",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-07",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-08",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-09",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-10",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-11",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "fact-12",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "para-01",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "para-02",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "para-03",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "para-04",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "para-05",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "para-06",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "para-07",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "para-08",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "ctx-01",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "ctx-02",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "ctx-03",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "ctx-04",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "ctx-05",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "ctx-06",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "chunk-01",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "chunk-02",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "chunk-03",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "chunk-04",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "chunk-05",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "chunk-06",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-01",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-02",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "NO_RESULT",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-03",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-04",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-05",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-06",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "NO_RESULT",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-07",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "NO_RESULT",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-08",
+    "baselineScoringSource" : "FULL_RETRIEVED_TEXT",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  } ]
+}

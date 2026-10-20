@@ -1,0 +1,163 @@
+[
+  {
+    "file": "runs/rag-eval-f-candidates-1792453678942-rejection-review.json.gz",
+    "originalName": "rag-eval-f-candidates-1792453678942-rejection-review.json",
+    "uncompressedSha256": "0c875432a8d1d670accc2e0636d8a185644e934994a06d4bc887810fec510a57",
+    "storedSha256": "f4e8291fe77966a2c86da7828d613cd0ddf34209069524b8996ef8b7694ba03c",
+    "bytes": 5466
+  },
+  {
+    "file": "runs/rag-eval-f-candidates-1792453678942.json.gz",
+    "originalName": "rag-eval-f-candidates-1792453678942.json",
+    "uncompressedSha256": "91ec2ca01076c948d51102cf6f029ac5973360058219831b1605077bad00c44b",
+    "storedSha256": "39e5cd228dba8257c11e0aa6ff1be36a17b593a8575f54689e98196afe07205e",
+    "bytes": 1823930
+  },
+  {
+    "file": "runs/rag-eval-f-candidates-1792453678942.md",
+    "originalName": "rag-eval-f-candidates-1792453678942.md",
+    "uncompressedSha256": "fac02ee709a0f200a0d2391ac603f109430b9382797c2ef2e2f47c6600e02f91",
+    "storedSha256": "fac02ee709a0f200a0d2391ac603f109430b9382797c2ef2e2f47c6600e02f91",
+    "bytes": 689246
+  },
+  {
+    "file": "runs/rag-eval-f-gen1-1792452909962-rejection-review.json.gz",
+    "originalName": "rag-eval-f-gen1-1792452909962-rejection-review.json",
+    "uncompressedSha256": "12c499fd9af04a3a977830a70aecf032bf64dcd71ea0aae38a2ba88877390a21",
+    "storedSha256": "208a3f8e61e49897e35ee015220b418d41c033c8c804da20842759d438b29234",
+    "bytes": 11786
+  },
+  {
+    "file": "runs/rag-eval-f-gen1-1792452909962.json.gz",
+    "originalName": "rag-eval-f-gen1-1792452909962.json",
+    "uncompressedSha256": "26825835f40297741ba9cf6a0c3291596dae78dd427e274df5f4ed583b736a60",
+    "storedSha256": "6dbb813ce5c91b7cf5e08e7ae0d35c9b4e11e1ae3b216148ef2afa1b9a62638e",
+    "bytes": 3171807
+  },
+  {
+    "file": "runs/rag-eval-f-gen1-1792452909962.md",
+    "originalName": "rag-eval-f-gen1-1792452909962.md",
+    "uncompressedSha256": "ff91db1d6b14b4dbc84d7b4cc8284f46a0a8b9f99153ca68ed3eb41d1cc90cb1",
+    "storedSha256": "ff91db1d6b14b4dbc84d7b4cc8284f46a0a8b9f99153ca68ed3eb41d1cc90cb1",
+    "bytes": 1579570
+  },
+  {
+    "file": "runs/rag-eval-f-gen2-1792453211721-rejection-review.json.gz",
+    "originalName": "rag-eval-f-gen2-1792453211721-rejection-review.json",
+    "uncompressedSha256": "de2c828ea3feee23d31426e4674bfc57448668ac677428c0de382ac943876ac7",
+    "storedSha256": "6530828e4c891293682aaf8a8e533d72d889effcaa9dbcaadb08504b2952502a",
+    "bytes": 11495
+  },
+  {
+    "file": "runs/rag-eval-f-gen2-1792453211721.json.gz",
+    "originalName": "rag-eval-f-gen2-1792453211721.json",
+    "uncompressedSha256": "36490cc8ef31d5937153bdd0e14e35b4c06397d9c18b0bde85d3815b8d0872b0",
+    "storedSha256": "843356bed1a43ac707eccfcc3ac9b8390e34ef951638c8f8f9af878e1f656db2",
+    "bytes": 3154261
+  },
+  {
+    "file": "runs/rag-eval-f-gen2-1792453211721.md",
+    "originalName": "rag-eval-f-gen2-1792453211721.md",
+    "uncompressedSha256": "e61c6bd87ac54c4ccf417315bb77dbf7a7fce686743072b555def9c467408c34",
+    "storedSha256": "e61c6bd87ac54c4ccf417315bb77dbf7a7fce686743072b555def9c467408c34",
+    "bytes": 1561824
+  },
+  {
+    "file": "runs/rag-eval-f-gen3-1792453214133-rejection-review.json.gz",
+    "originalName": "rag-eval-f-gen3-1792453214133-rejection-review.json",
+    "uncompressedSha256": "706bc4ed0d94bc2e1c793472ee4a72309b6d6e2ff17c170455a04da65b005ddc",
+    "storedSha256": "972358ad7d98baebbde3ae3d256be2c753dd530110e97cface4ecb3ba10628de",
+    "bytes": 11786
+  },
+  {
+    "file": "runs/rag-eval-f-gen3-1792453214133.json.gz",
+    "originalName": "rag-eval-f-gen3-1792453214133.json",
+    "uncompressedSha256": "0d2b7d5fa69ae401b97af8d220e83c9e5626a4217149ef2de39a46a273698494",
+    "storedSha256": "0e8ee6599c61b7e8dcb338148432904da5a6e9bcb356652b018585486cda00f4",
+    "bytes": 3178715
+  },
+  {
+    "file": "runs/rag-eval-f-gen3-1792453214133.md",
+    "originalName": "rag-eval-f-gen3-1792453214133.md",
+    "uncompressedSha256": "d315ad870441413abf8044b1e9ac3478b42bad09d33b50f2c78cb57c9f05aa8b",
+    "storedSha256": "d315ad870441413abf8044b1e9ac3478b42bad09d33b50f2c78cb57c9f05aa8b",
+    "bytes": 1586270
+  },
+  {
+    "file": "runs/rag-eval-f-legacy-1792452615554.json.gz",
+    "originalName": "rag-eval-f-legacy-1792452615554.json",
+    "uncompressedSha256": "8ee75016d078a9cfa6395f48d92343d07d1b4002ac3fe751ddad26c497086d12",
+    "storedSha256": "b17f414d121e520e82692a21ae5f6beaefd8ea378fa7608a08aad398449edcb8",
+    "bytes": 213
+  },
+  {
+    "file": "runs/rag-eval-f-legacy-1792452615554.md",
+    "originalName": "rag-eval-f-legacy-1792452615554.md",
+    "uncompressedSha256": "be4f9a35207985741499bce8a0b02a01f363618c65f738793d791e74a799d8a8",
+    "storedSha256": "be4f9a35207985741499bce8a0b02a01f363618c65f738793d791e74a799d8a8",
+    "bytes": 159
+  },
+  {
+    "file": "runs/rag-eval-f-legacy-1792452702037-rejection-review.json.gz",
+    "originalName": "rag-eval-f-legacy-1792452702037-rejection-review.json",
+    "uncompressedSha256": "59f9b82d889b86e555aa5164109e363618f625648286a94a9fd9378fa7f0bf7b",
+    "storedSha256": "7159a8a22a26c70bf50f128ec7dbb7b0421e331a2e6b4edf99fbb12a65531bf2",
+    "bytes": 117
+  },
+  {
+    "file": "runs/rag-eval-f-legacy-1792452702037.json.gz",
+    "originalName": "rag-eval-f-legacy-1792452702037.json",
+    "uncompressedSha256": "c99c87ed7a68f8ce443e136e92ed8889ae6da8c7e5bdcb6358b5326a70948a63",
+    "storedSha256": "594ff3c212bbf51d6b0dfd1536fe0373737e86b9be57ab82039e2c054b9f4d69",
+    "bytes": 2533718
+  },
+  {
+    "file": "runs/rag-eval-f-legacy-1792452702037.md",
+    "originalName": "rag-eval-f-legacy-1792452702037.md",
+    "uncompressedSha256": "43030e8544f0efc21c8288df01cc2d05902c84040f2c5db3c96080304cebe21d",
+    "storedSha256": "43030e8544f0efc21c8288df01cc2d05902c84040f2c5db3c96080304cebe21d",
+    "bytes": 15000
+  },
+  {
+    "file": "runs/rag-eval-f-legacy-final-1792452813628-rejection-review.json.gz",
+    "originalName": "rag-eval-f-legacy-final-1792452813628-rejection-review.json",
+    "uncompressedSha256": "3889f2fa8e23526d20e8c1f8c74439ed3ee81e0ed19abb0cbee3bcc6e75c51a6",
+    "storedSha256": "64379d48bb24bedb15cde449a521c1c17efdd6047dad86b40ffdb2d4dd41b11b",
+    "bytes": 123
+  },
+  {
+    "file": "runs/rag-eval-f-legacy-final-1792452813628.json.gz",
+    "originalName": "rag-eval-f-legacy-final-1792452813628.json",
+    "uncompressedSha256": "05aadd70079186a2a6b1f7be449886fe54db2aab0383e87345c7e06de6e46c3c",
+    "storedSha256": "5b5561ae205dd6991623b38cf0b6deed784104e28ade1749900ba2181c5d31c1",
+    "bytes": 2533013
+  },
+  {
+    "file": "runs/rag-eval-f-legacy-final-1792452813628.md",
+    "originalName": "rag-eval-f-legacy-final-1792452813628.md",
+    "uncompressedSha256": "f1da70165a5a4e209bf66ea11a7b5c9e07e0af7ea63179aa503de8128a65f403",
+    "storedSha256": "f1da70165a5a4e209bf66ea11a7b5c9e07e0af7ea63179aa503de8128a65f403",
+    "bytes": 14356
+  },
+  {
+    "file": "runs/rag-eval-f-production-1792452863668-rejection-review.json.gz",
+    "originalName": "rag-eval-f-production-1792452863668-rejection-review.json",
+    "uncompressedSha256": "70315561bcfadc02f43e5c85848b35d82fe0c3945b97138a2a4ac945e18ea74d",
+    "storedSha256": "7e1e899d7906ffa7d37f94110441ce61832467e559078c567375eab7aba0525c",
+    "bytes": 121
+  },
+  {
+    "file": "runs/rag-eval-f-production-1792452863668.json.gz",
+    "originalName": "rag-eval-f-production-1792452863668.json",
+    "uncompressedSha256": "47246c32efe7b053d54d2c79c3aa03159c1ad19bd92181cccbafd44f5c3985eb",
+    "storedSha256": "f238bcc14a299c9c6963e47260c53f1ed6206855d85b9708b30b358ecd933bff",
+    "bytes": 2532350
+  },
+  {
+    "file": "runs/rag-eval-f-production-1792452863668.md",
+    "originalName": "rag-eval-f-production-1792452863668.md",
+    "uncompressedSha256": "7476b4c2c0f3bf3cfd1133b7c4a5ddb3f6b27468ceb61b605827cb7ea1eb8c80",
+    "storedSha256": "7476b4c2c0f3bf3cfd1133b7c4a5ddb3f6b27468ceb61b605827cb7ea1eb8c80",
+    "bytes": 14332
+  }
+]

@@ -1,6 +1,6 @@
 # 阶段 F：真实运行前的执行与取证工具
 
-状态：**工具及本地回归完成，真实重跑未执行**。阶段 E 已提交为 `d2c0379`。本轮没有连接数据库、启动容器或调用真实模型；这里的参数文件只是可校验的示例，不是已验证的模型配置。D 的人工标签和 E 的独立性要求仍待完成。
+状态：**执行工具与计划内真实运行完成，发布验收未通过**。执行代码 `c10bb8a`，完整证据见 [真实交付](../../../../../../docs/testing/rag-evaluation-results/2026-10-20-f/README.md)。140 条生成观测中 137 成功、3 条 ERROR；新答案有漏判，D 人工标签与 E 独立终评仍未完成。以下是可复用操作说明；示例端口的临时实例已经清理，重新执行前须准备独立服务。
 
 ## 1. 只检查配置
 
@@ -26,13 +26,13 @@ RAG_EVAL_MODEL_OPTIONS_FILE=rag-eval/execution-f/model-options-example.json \
 - `RAG_EVAL_MODEL_OPTIONS_FILE` 严格要求 temperature/topP/maxTokens/seed 四个数值字段。仅包装评测中 RAG 实际取得的 Plain ChatClient，同步、流式及改写共用；不会修改 Provider 表默认参数或生产代码。
 - 不提供参数文件时仍记录 `UNPINNED_PROVIDER_DEFAULT`，比较降级为描述性。提供文件后记录 `EVAL_CHAT_CLIENT_OVERRIDE` 和请求值。请求携带 seed 不等于供应商支持或保证复现；需要在真实运行中核对支持情况，不能悄悄删除不支持的参数后仍称固定条件。
 
-隔离锁用 JDBC mock 验证，实际 Spring AI PgVectorStore 的查询向量捕获用 mock SQL/Embedding 验证；真实 PostgreSQL 锁争用、Provider 参数接受和端到端运行仍属于 F 未执行项。
+隔离锁除了 mock 回归，F 已实测 PostgreSQL 锁竞争、关闭后重新获取及库清理；Provider 接受显式参数，但 seed 遵循与确定性未证明。正式两臂与生成运行均保存同次实际查询向量。
 
 ## 3. 旧分隔符与生产配置的对照
 
 `RAG_EVAL_SPLITTER=production` 使用当前修复后的 LF；`legacy-backslash` 只在测试配置中把有效 LF 替换为反斜杠，其余配置保留。快照与 metadata 的策略版本带 `-legacy-backslash-replay`。Spring 绑定后也校验实际有效字符与策略标识，生产解析器不退回旧实现。
 
-以下命令会付费且重建评测库，本轮未执行。先准备独立 PostgreSQL+pgvector、Redis 和源库的 Provider 配置；密钥只从本地 `.env` 提供。
+以下命令会付费且重建评测库；F 已按冻结计划执行，不能把再次执行当成免费的本地测试。先准备独立 PostgreSQL+pgvector、Redis 和源库的 Provider 配置；密钥只从本地 `.env` 提供。
 
 ```bash
 # 单次开发回归，全部 40 题生成；不是独立 holdout 验收。
@@ -59,3 +59,14 @@ RAG_EVAL_MODEL_OPTIONS_FILE=rag-eval/execution-f/model-options-example.json \
 取证失败单列 `INCOMPLETE`，不把已经观测到的 ANSWERED/NO_RESULT 改成业务 ERROR。新报告声明 `candidateAuditRequired=true`，质量门禁检查逐题取证、查询顺序及候选数量，不只信顶层 COMPLETE；缺失时质量为 INCOMPLETE，业务执行是否成功仍独立报告。旧报告不追补字段。取证计算耗时不混入业务 `totalMs`，但取证本身会增加整轮执行开销。
 
 真实交付仍须逐题说明 fact-03、para-02、ctx-04、fact-09、chunk-03/04 的锚点是否完整入块、候选排名、阈值/Top K 位置及检索得失，并统计 8 条 OOS 的业务/独立语义一致性。通过 D 工具导出新答案给人工复核；未确认的标签继续 PENDING。最后生成 E 的比较、固定回归证据与门禁报告，不以本轮工具测试替代发布质量验收。
+
+
+## 5. 已完成的执行验证与限制
+
+`RUN_RAG_EVAL_ISOLATION=true` 配合上述独立环境可执行 `./gradlew :app:ragIsolationProbe --args='app/build/reports/rag-isolation' --no-daemon`。该探测不调用模型，但会重建和清理专用评测库，必须先确认服务归属。真实探测已通过；3 个集群清理前确认评测库不存在、源库仍存在，6 个专用容器已清除。
+
+准备 Provider 时沿用项目加密实现；Java Base64 接受无 padding 的编码，临时外部脚本不能因缺少 `=` 就错误采用其他密钥推导。第一次准备失败已保留。模型凭证只在本机环境/源库准备，不写入报告。`.env` 与命令行环境同时存在时，仍以显式环境优先。
+
+源指纹扫描包含本地忽略的资源文件。主工作区额外存在 `application-dev.yml`，临时工作区没有；虽然只激活 rag-eval、有效快照一致，跨工作区比较仍按严格契约降级，不伪造 CONTROLLED。下一次在执行前统一源文件清单，保留既有判定。并行运行只允许不同集群/不同工作区，不能并发重建同集群评测库；延迟不能用来声称隔离环境性能提升。
+
+最新正式门禁：gen1/gen3 INCOMPLETE，gen2/candidates FAIL。人工语义、质量、数据确认均未完成，失败样本退出质量统计。真实新答案已暴露规则漏判，不能再用固定答案通过代替其验收；完整复现与下次验收条件在真实交付的 FOLLOWUP.md。

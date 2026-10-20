@@ -1,0 +1,44 @@
+{
+  "ownershipLabel": "codex.task=interview-guide-rag-f-20261020",
+  "beforeRemoval": [
+    {
+      "container": "interview-guide-rag-f-20261020-postgres",
+      "databasesBeforeContainerRemoval": [
+        "interview_guide"
+      ],
+      "evaluationDatabaseRemoved": true,
+      "sourceDatabasePreserved": true
+    },
+    {
+      "container": "interview-guide-rag-f-20261020-gen2-postgres",
+      "databasesBeforeContainerRemoval": [
+        "interview_guide"
+      ],
+      "evaluationDatabaseRemoved": true,
+      "sourceDatabasePreserved": true
+    },
+    {
+      "container": "interview-guide-rag-f-20261020-gen3-postgres",
+      "databasesBeforeContainerRemoval": [
+        "interview_guide"
+      ],
+      "evaluationDatabaseRemoved": true,
+      "sourceDatabasePreserved": true
+    }
+  ],
+  "removedOwnedContainers": [
+    "interview-guide-rag-f-20261020-gen3-redis",
+    "interview-guide-rag-f-20261020-gen3-postgres",
+    "interview-guide-rag-f-20261020-gen2-redis",
+    "interview-guide-rag-f-20261020-gen2-postgres",
+    "interview-guide-rag-f-20261020-redis",
+    "interview-guide-rag-f-20261020-postgres"
+  ],
+  "remainingOwnedContainers": [],
+  "unrelatedContainersUntouched": true,
+  "archivedManagedWorktrees": [
+    "/Users/guide/.codex/worktrees/rag-f-repeat-two/interview-guide",
+    "/Users/guide/.codex/worktrees/rag-f-repeat-three/interview-guide"
+  ],
+  "privateBootstrapDirectoryRemoved": true
+}

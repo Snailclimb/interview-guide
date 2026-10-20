@@ -1,0 +1,15 @@
+{
+  "schemaVersion" : "rag-experiment-v1",
+  "createdAt" : "2026-10-19T23:32:09.575542Z",
+  "baselineReportSha256" : "47868de4daeea95700f6e6d9566d14252b8d54ec56519881fd6ef69a8dbd88c4",
+  "changes" : {
+    "environment.vectorization.effectivePunctuationMarks" : {
+      "from" : [ ".", "?", "!", "\\", "。", "？", "！", "；" ],
+      "to" : [ ".", "?", "!", "\n", "。", "？", "！", "；" ]
+    },
+    "environment.vectorization.strategyVersion" : {
+      "from" : "token-v2-legacy-backslash-replay",
+      "to" : "token-v2"
+    }
+  }
+}

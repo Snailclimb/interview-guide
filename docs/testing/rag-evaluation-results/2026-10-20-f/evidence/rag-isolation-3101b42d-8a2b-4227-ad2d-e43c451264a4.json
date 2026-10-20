@@ -1,0 +1,17 @@
+{
+  "target" : {
+    "sourceDatabase" : "interview_guide",
+    "postgresPort" : 15432,
+    "postgresHost" : "127.0.0.1",
+    "evaluationDatabase" : "interview_guide_rag_eval",
+    "redisDatabase" : 1,
+    "redisPort" : 16379,
+    "redisHost" : "127.0.0.1"
+  },
+  "modelCalls" : 0,
+  "concurrentRecreationBlocked" : true,
+  "lockReacquired" : true,
+  "evaluationDatabaseCleaned" : true,
+  "sourceDatabasePreserved" : true,
+  "status" : "PASS"
+}
