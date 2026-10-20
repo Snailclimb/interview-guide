@@ -1,0 +1,48 @@
+{
+  "files": [
+    {
+      "file": "README.md",
+      "sha256": "31bc5025ef913e24702c15feb4d62a3c4b9de4a39606badaf94b6eed5b6e2dce"
+    },
+    {
+      "file": "refusal-v4-v5-comparison.json",
+      "sha256": "661a8c101406752350eedda97ca8b5ab0b02fffa55e998cd866a1f04a6e520ea"
+    },
+    {
+      "file": "regression/TEST-intervie-H8G76QHIARPVQ.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$MetricsInstrumentation.xml",
+      "sha256": "ee7ae2b9a5bd3808ef2d29c9e3b4986e22d9113cb965c0ffbe4448ca26cfba80"
+    },
+    {
+      "file": "regression/TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$ChatClientSelection.xml",
+      "sha256": "685e337c991eb46e6a49fee41ebf5708ce0b1788bcb9fe8f2cbd28656642ada7"
+    },
+    {
+      "file": "regression/TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge.xml",
+      "sha256": "91e997c4beebcb2bde657c648b795b70c6b5000300e2f2ede385143e5d6cde93"
+    },
+    {
+      "file": "regression/TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$LogPrivacy.xml",
+      "sha256": "90e00dca4796f2545a9e427a0b80994a09b37b1deb692620ffce263f6e8ece00"
+    },
+    {
+      "file": "regression/TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$QueryRewrite.xml",
+      "sha256": "32050faa7630cccae38f9fdd4766752ffd0105f3a798e1f1df277648f99409ff"
+    },
+    {
+      "file": "regression/TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest.xml",
+      "sha256": "22458ad2df9772f0e29763dd64303f676c18b49f248ddce08a4435e3877a486b"
+    },
+    {
+      "file": "regression/TEST-interview.guide.modules.knowledgebase.service.RagRefusalDetectorTest.xml",
+      "sha256": "644bbb38fb0779f592d25573fa7eede604e2da913ae6e94c6e919ba15026bdc4"
+    },
+    {
+      "file": "regression/evidence.json",
+      "sha256": "2780ecb63788337663ba665c66c1dfcd78d76eff64db99b15eef147eac9092a6"
+    },
+    {
+      "file": "verification.json",
+      "sha256": "56815410b54ab7f1c7dd50d8ae7d3b0e208035842ab84fa0a08390b07c0cc184"
+    }
+  ]
+}

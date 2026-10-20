@@ -10,6 +10,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -19,6 +20,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @DisplayName("RAG 逐样本评测（模拟检索，不调用模型）")
@@ -139,6 +141,32 @@ class RagEvaluationSampleTest {
     assertThat(faith).isEmpty();
     assertThat(RagEvalMetrics.businessRejectionMetrics(List.of(result)))
         .containsEntry("tp", 0).containsEntry("samples", 0);
+  }
+
+  @Test
+  @DisplayName("单题生成超时作为执行错误保留，不进入质量分母或自动重试")
+  void generationTimeoutIsNotScored() {
+    KnowledgeBaseQueryService service = mock(KnowledgeBaseQueryService.class);
+    when(service.answerQuestionStream(anyList(), anyString(), anyList(), any()))
+        .thenReturn(RagEvalGeneration.withinDeadline(Flux.never(), Duration.ofMillis(20)));
+    RagEvaluationTest evaluator = new RagEvaluationTest();
+    ReflectionTestUtils.setField(evaluator, "queryService", service);
+    ReflectionTestUtils.setField(evaluator, "fixtureKbIds", Map.of("test.md", 1L));
+    RagEvalSample sample = new RagEvalSample("timeout", "测试问题", List.of(), "test.md",
+        List.of(), true, List.of(), "dev", true);
+    List<Map<String, Object>> faith = new ArrayList<>();
+    List<Map<String, Object>> bad = new ArrayList<>();
+    Map<String, Object> result = ReflectionTestUtils.invokeMethod(
+        evaluator, "evaluateSample", sample, faith, bad);
+    assertThat(result).containsEntry("outcome", "HARNESS_ERROR")
+        .containsEntry("hit", null).containsEntry("businessRejected", null)
+        .containsEntry("semanticRejectionReview", null);
+    assertThat(result.get("error").toString()).contains("TimeoutException");
+    assertThat(faith).isEmpty();
+    assertThat(bad).hasSize(1);
+    assertThat(RagEvalMetrics.businessRejectionMetrics(List.of(result)))
+        .containsEntry("samples", 0).containsEntry("excludedExecutionSamples", 1);
+    verify(service).answerQuestionStream(anyList(), anyString(), anyList(), any());
   }
 
   private Map<String, Object> evaluateStream(RagQueryExecution execution, boolean shouldReject,

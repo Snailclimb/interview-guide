@@ -167,6 +167,56 @@ class RagRefusalDetectorTest {
     assertThat(comparison.path("regression").size()).isEqualTo(18);
   }
 
+  static Stream<Arguments> frozenFAnswers() throws Exception {
+    var values = new ArrayList<Arguments>();
+    try (var input = new ClassPathResource("rag-eval/refusal-regression-f.json").getInputStream()) {
+      var root = new ObjectMapper().readTree(input);
+      assertThat(root.path("labelProvenance").asText()).contains("不是正式人工语义标签", "不是盲测");
+      for (var item : root.get("cases")) {
+        String answer = item.path("answer").asText();
+        assertThat(sha256(answer)).isEqualTo(item.path("answerSha256").asText());
+        values.add(Arguments.of(item.path("id").asText(), answer,
+            Decision.valueOf(item.path("expectedDecision").asText())));
+      }
+    }
+    assertThat(values).hasSize(16);
+    return values.stream();
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("frozenFAnswers")
+  @DisplayName("F 的九条真实漏判和七条部分回答完整正文回归")
+  void frozenFAnswersKeepIntendedDecision(String id, String answer, Decision expected) {
+    assertThat(RagRefusalDetector.classify(answer).decision()).as(id).isEqualTo(expected);
+  }
+
+  static Stream<Arguments> materialScopePairs() {
+    return Stream.of(
+        Arguments.of("根据文档，未找到该参数的取值描述。", Decision.REFUSAL),
+        Arguments.of("在全部检索到的片段中，均未提供部署目录。", Decision.REFUSAL),
+        Arguments.of("资料仅提及线程池配置，没有给出策略名称。", Decision.REFUSAL),
+        Arguments.of("资料主要记录技术架构，不包含负责人姓名。", Decision.REFUSAL),
+        Arguments.of("无法回答。文档明确标注为‘虚构’。", Decision.REFUSAL),
+        Arguments.of("无法回答。文档明确标注为“虚构项目”。", Decision.REFUSAL),
+        Arguments.of("知识库未提供配置路径，且其他片段也未提供操作步骤。", Decision.REFUSAL),
+        Arguments.of("知识库说明该接口不提供用户信息。", Decision.ANSWER_OR_PARTIAL),
+        Arguments.of("知识库未提供该接口的用户信息。", Decision.REFUSAL),
+        Arguments.of("文档仅提及默认端口为 6379，未提供完整配置。", Decision.ANSWER_OR_PARTIAL),
+        Arguments.of("资料说明响应是 JSON，不包含用户数据。", Decision.ANSWER_OR_PARTIAL),
+        Arguments.of("信息不足。主要使用 Redis 缓存热点数据。", Decision.ANSWER_OR_PARTIAL),
+        Arguments.of("文档未包含设置步骤，但默认端口为 6379。", Decision.ANSWER_OR_PARTIAL),
+        Arguments.of("文档没有提供答案。该接口不包含用户数据。", Decision.ANSWER_OR_PARTIAL),
+        Arguments.of("资料不足。文档标注为“默认端口为 6379”。", Decision.ANSWER_OR_PARTIAL),
+        Arguments.of("资料中没有该参数不代表接口不支持该参数。", Decision.UNKNOWN));
+  }
+
+  @ParameterizedTest
+  @MethodSource("materialScopePairs")
+  @DisplayName("资料主语省略、范围说明与具体技术事实成对区分")
+  void distinguishesMaterialScopeFromTechnicalFacts(String answer, Decision expected) {
+    assertThat(RagRefusalDetector.classify(answer).decision()).isEqualTo(expected);
+  }
+
   static Stream<Arguments> expandedFindings() throws Exception {
     List<Arguments> values = new ArrayList<>();
     for (var testCase : findingsResource().get("cases")) {
@@ -262,7 +312,7 @@ class RagRefusalDetectorTest {
     }
     try (var input = new ClassPathResource("rag-eval/refusal-fix-v4-comparison.json").getInputStream()) {
       var report = mapper.readTree(input);
-      assertThat(report.path("detectorVersionAfter").asText()).isEqualTo(RagRefusalDetector.VERSION);
+      assertThat(report.path("detectorVersionAfter").asText()).isEqualTo("full-answer-rules-v4");
       assertThat(report.path("cases").size()).isEqualTo(34);
       var identities = new HashSet<String>();
       for (var row : report.get("cases")) {
@@ -273,7 +323,8 @@ class RagRefusalDetectorTest {
         assertThat(row.path("answerSha256").asText()).isEqualTo(sha256(answer));
         var result = RagRefusalDetector.classify(answer);
         assertThat(row.path("after").path("decision").asText()).isEqualTo(result.decision().name());
-        assertThat(row.path("after").path("reasonCode").asText()).isEqualTo(result.reasonCode().name());
+        // 原因属于冻结的 v4；当前版本只要求业务判定不回退。
+        assertThat(row.path("after").path("reasonCode").asText()).isNotBlank();
         assertThat(row.path("expectedDecision").asText()).isEqualTo(result.decision().name());
         assertThat(row.path("after").path("businessOutcome").asText())
             .isEqualTo(result.refusal() ? "NO_RESULT" : "ANSWERED");

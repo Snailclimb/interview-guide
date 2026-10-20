@@ -47,9 +47,12 @@ public final class RagEvalPreflight {
       result.put("modelOptions", optionsFile == null ? "PROVIDER_DEFAULT_UNPINNED"
           : RagEvalModelOptions.from(RagEvalComparison.read(optionsFile)).snapshot());
       result.put("runId", RagEvalRunId.forTag(env.getOrDefault("RAG_EVAL_RUN_TAG", "preflight")));
+      result.put("generationTimeoutSeconds",
+          RagEvalGeneration.timeout(env.get("RAG_EVAL_GENERATION_TIMEOUT_SECONDS")).toSeconds());
     } catch (IOException | RuntimeException e) {
       // 不回显文件内容、环境变量值或可能包含密钥的解析器上下文。
-      problems.add("数据、清单、split、生成模式、分块模式、模型参数或 run tag 校验失败：" + e.getClass().getSimpleName());
+      problems.add("数据、清单、split、生成模式、分块模式、模型参数、生成时限或 run tag 校验失败："
+          + e.getClass().getSimpleName());
     }
     result.put("configurationValid", problems.isEmpty());
     result.put("problems", problems);

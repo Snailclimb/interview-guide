@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ChatClient 选择" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-10-20T11:36:50.031Z" hostname="guidedeMacBook-Pro.local" time="0.003">
+  <properties/>
+  <testcase name="流式问答使用 Plain ChatClient 而非默认 ChatClient" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$ChatClientSelection" time="0.001"/>
+  <testcase name="同步问答使用 Plain ChatClient 而非默认 ChatClient" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$ChatClientSelection" time="0.001"/>
+  <system-out><![CDATA[19:36:50.033 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库流式提问: kbIds=[1], questionLength=13, historySize=0
+19:36:50.033 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 检索完成: kbCount=1, questionLength=13, queryVariant=rewritten, hits=1, durationMs=0
+19:36:50.033 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 开始流式输出知识库回答: kbIds=[1]
+19:36:50.033 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 流式输出完成: kbIds=[1]
+19:36:50.034 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库提问: kbIds=[1], questionLength=13
+19:36:50.034 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 检索完成: kbCount=1, questionLength=13, queryVariant=rewritten, hits=1, durationMs=0
+19:36:50.034 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 知识库问答完成: kbIds=[1]
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

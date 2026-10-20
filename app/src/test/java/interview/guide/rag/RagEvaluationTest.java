@@ -44,6 +44,7 @@ import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,6 +90,7 @@ class RagEvaluationTest {
   private static Map<String, Object> provenance;
   private static Map<String, Object> experiment = Map.of();
   private static String startedAt;
+  private static Duration generationTimeout = Duration.ofSeconds(120);
 
   @TestConfiguration(proxyBeanMethods = false)
   static class ExperimentConfiguration {
@@ -146,6 +148,7 @@ class RagEvaluationTest {
     // 数据与参数错误在任何数据库操作和付费调用之前失败。
     startedAt = Instant.now().toString();
     selection = RagEvalSelection.fromEnvironment(DATASET);
+    generationTimeout = RagEvalGeneration.timeout(System.getenv("RAG_EVAL_GENERATION_TIMEOUT_SECONDS"));
     provenance = RagEvalProvenance.snapshot();
     String experimentFile = System.getenv("RAG_EVAL_EXPERIMENT_FILE");
     if (experimentFile != null) {
@@ -297,8 +300,8 @@ class RagEvaluationTest {
       RagQueryExecution execution;
       if (sample.evaluateGeneration()) {
         List<RagQueryExecution> trace = new ArrayList<>();
-        queryService
-            .answerQuestionStream(List.of(kbId), sample.question(), history, trace::add)
+        RagEvalGeneration.withinDeadline(queryService
+            .answerQuestionStream(List.of(kbId), sample.question(), history, trace::add), generationTimeout)
             .blockLast();
         if (trace.size() != 1) {
           throw new IllegalStateException("生成必须产生且仅产生一个执行终态，实际为 " + trace.size());
@@ -525,6 +528,7 @@ class RagEvaluationTest {
     Map<String, Object> env = new LinkedHashMap<>();
     env.putAll(provenance);
     env.put("sourceStable", provenance.get("sourceSha256").equals(RagEvalProvenance.snapshot().get("sourceSha256")));
+    env.put("generationTimeoutSeconds", generationTimeout.toSeconds());
     env.put("datasetSha256", RagEvalDataset.sha256(RagEvalDataset.read(DATASET)));
     for (String fixture : List.of("java-guide.md", "project-guide.md")) {
       env.put("fixtureSha256:" + fixture,

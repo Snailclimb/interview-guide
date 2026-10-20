@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class RagRefusalDetector {
 
-  public static final String VERSION = "full-answer-rules-v4";
+  public static final String VERSION = "full-answer-rules-v5";
 
   public enum Decision {
     REFUSAL,
@@ -70,7 +70,7 @@ public final class RagRefusalDetector {
   private static final Pattern SENTENCE_SPLIT = Pattern.compile("[。！？!?；;\\r\\n：]+|:(?=\\s|$)");
   private static final Pattern CLAUSE_SPLIT = Pattern.compile("[，,]");
   private static final Pattern LEADING_DISCOURSE = Pattern.compile(
-      "^(?:因此|所以|因为|由于|但是|但|不过|然而|此外|另外|综上|综上所述|总的来说|同时|而且|并且|其中|"
+      "^(?:因此|所以|因为|由于|但是|但|不过|然而|此外|另外|综上|综上所述|总的来说|同时|而且|并且|且|其中|"
           + "即|则|故|可见|也就是说|换言之|具体来说|首先|其次|最后|第一|第二|第三|至于|"
           + "当然|显然|事实上|实际上|例如|比如|以及|如)[，,、\\s]*");
 
@@ -99,8 +99,8 @@ public final class RagRefusalDetector {
           + "|^(?:不知道|不清楚|不了解)(?:[，,]|$)");
 
   private static final String MATERIAL_SUBJECT =
-      "(?:(?:提供的|所提供的|当前|现有|检索到的|选定的|上述|这些|本|该)\\s*)*"
-          + "(?:知识库|资料|文档|内容|上下文|信息|手册|检索结果|片段|章节|原文|文本|语料|材料)";
+      "(?:(?:提供的|所提供的|当前|现有|检索到的|选定的|上述|这些|其他|全部|所有|各|本|该)\\s*)*"
+          + "(?:知识库|资料|文档|内容|上下文|信息|手册|检索结果|检索片段|片段|章节|原文|文本|语料|材料)";
 
   private static final String MISSING_PREFIX =
       "^(?:(?:其中|" + MATERIAL_SUBJECT + "[^，。]{0,30})?)";
@@ -192,10 +192,20 @@ public final class RagRefusalDetector {
 
   /** 资料/知识库为主语的句子：默认不作为实质回答，先看是否表达缺失。 */
   private static final Pattern MATERIAL_START = Pattern.compile(
-      "^(?:根据|基于|据|在|从|对于|关于)?\\s*"
-          + "(?:(?:提供的|所提供的|当前|现有|检索到的|选定的|上述|这些|本|该)\\s*)*"
-          + "(?:知识库|资料|文档|内容|上下文|信息|手册|检索结果|片段|章节|原文|文本|语料|材料)"
+      "^(?:虽然|尽管)?(?:根据|基于|据|在|从|对于|关于)?\\s*" + MATERIAL_SUBJECT
           + "(?:内容|中|里|内|片段|章节|的)*");
+
+  /** 只在主语明确是资料时识别省略句，不用宾语词表猜测缺的是哪种信息。 */
+  private static final Pattern MATERIAL_ABSENCE = Pattern.compile(
+      "^(?:均|都|也|仍|尚|还)*(?:并未|没有|未|不)"
+          + "(?:包含|包括|涵盖|涉及|提及|提到|记录|收录|提供|说明|描述|给出|列出|写明|"
+          + "找到|检索到|查询到|获取到)");
+
+  /** 延续资料主语的主题介绍；“主要使用 Redis”等技术陈述不在此列。 */
+  private static final Pattern MATERIAL_TOPIC = Pattern.compile(
+      "^(?:主要|仅|只)(?:记录|涵盖|涉及|介绍|讲述|聚焦于?)");
+
+  private static final Pattern MENTION_QUALIFIER = Pattern.compile("虽|尽管|仅|只");
 
   /** “资料说明/指出……”后若接技术陈述，属于回答内容。 */
   private static final Pattern ATTRIBUTION_VERB = Pattern.compile(
@@ -250,8 +260,12 @@ public final class RagRefusalDetector {
       if (isConditional(sentence)) {
         continue;
       }
+      boolean materialSubject = false;
       for (String clause : CLAUSE_SPLIT.split(sentence)) {
-        ClauseKind kind = classifyClause(clause.strip(), 0);
+        String value = stripLeadingDiscourse(clause.strip());
+        // 只继承同一句逗号前的资料主语；句号、标题和下一段重新判断。
+        materialSubject |= isMaterial(value);
+        ClauseKind kind = classifyClause(value, 0, materialSubject);
         if (kind == ClauseKind.REFUSAL) {
           refusal = true;
           if (refusalReason == null) {
@@ -354,7 +368,7 @@ public final class RagRefusalDetector {
         || ANSWER_ATTRIBUTION.matcher(prefix).find();
   }
 
-  private static ClauseKind classifyClause(String raw, int depth) {
+  private static ClauseKind classifyClause(String raw, int depth, boolean materialSubject) {
     if (depth > 4) {
       return ClauseKind.NEUTRAL;
     }
@@ -363,6 +377,18 @@ public final class RagRefusalDetector {
       return ClauseKind.NEUTRAL;
     }
     String attribution = attributionRemainder(value);
+    if (isMaterial(value) && attribution != null && isAttributionPlaceholder(attribution)) {
+      return ClauseKind.NEUTRAL;
+    }
+    Matcher material = MATERIAL_START.matcher(value);
+    String materialRemainder = material.find() ? value.substring(material.end()).strip() : value;
+    if (materialSubject && MATERIAL_ABSENCE.matcher(materialRemainder).find()) {
+      return ClauseKind.REFUSAL;
+    }
+    if (materialSubject && MATERIAL_TOPIC.matcher(materialRemainder).find()
+        && !FACT_PREDICATE.matcher(materialRemainder).find()) {
+      return ClauseKind.NEUTRAL;
+    }
     if (isMaterial(value) && !HEDGE_PREFIX.matcher(value).find()
         && !value.contains("虽然") && !value.contains("尽管")) {
       // 资料归属句先取出后面的实际陈述，避免“知识库说明该接口不提供…”被当成资料缺失。
@@ -370,7 +396,13 @@ public final class RagRefusalDetector {
         if (attribution.isBlank()) {
           return ClauseKind.NEUTRAL;
         }
-        return classifyClause(attribution, depth + 1);
+        // “仅提及线程池配置”是主题；“仅提及默认端口为 6379”仍是具体事实。
+        String prefix = value.substring(0, value.length() - attribution.length());
+        if (MENTION_QUALIFIER.matcher(prefix).find()
+            && !FACT_PREDICATE.matcher(attribution).find()) {
+          return ClauseKind.NEUTRAL;
+        }
+        return classifyClause(attribution, depth + 1, false);
       }
     }
     if (refusalKind(value) == ClauseKind.REFUSAL) {
@@ -479,8 +511,8 @@ public final class RagRefusalDetector {
 
   /** 引用被移除后仅剩“说明/指出”的归属句，不是实质回答。 */
   private static boolean isAttributionPlaceholder(String value) {
-    String remainder = value.replace("引用", "")
-        .replaceAll("[，,。.!！？?；;：:\\s]", "");
+    String remainder = value.replace(QUOTE_PLACEHOLDER, "").replace("引用", "")
+        .replaceAll("[，,。.!！？?；;：:\\s]", "").replaceFirst("^(?:为|是)", "");
     return remainder.isEmpty();
   }
 

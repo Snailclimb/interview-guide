@@ -1,0 +1,45 @@
+{
+  "command": "./gradlew :app:test --no-daemon",
+  "result": "PASS",
+  "junit": {
+    "tests": 946,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 49,
+    "passed": 897
+  },
+  "realModelCalls": 0,
+  "historicalFArtifactHashesVerified": 95,
+  "fRedRegressionBeforeFix": {
+    "tests": 16,
+    "failed": 9,
+    "passed": 7
+  },
+  "formalHumanLabelsChanged": 0,
+  "skippedExplanation": {
+    "preExistingDisabled": 45,
+    "redisIntegrationDockerUnavailable": 4
+  },
+  "regressionEvidence": {
+    "status": "PASS",
+    "sourceSha256": "24204cc360cb6e835e29888c755a66556e5ae61c271e8e6628cb4b557634405f",
+    "gitShaAtVerification": "90dd2980efbd52efea1a09fea62aaba53680df6d",
+    "gitDirtyAtVerification": true,
+    "suites": [
+      {
+        "suite": "RagRefusalDetectorTest",
+        "tests": 178,
+        "failures": 0,
+        "skipped": 0,
+        "passed": true
+      },
+      {
+        "suite": "KnowledgeBaseQueryServiceTest",
+        "tests": 153,
+        "failures": 0,
+        "skipped": 0,
+        "passed": true
+      }
+    ]
+  }
+}

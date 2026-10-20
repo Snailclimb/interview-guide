@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="双路召回融合" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-10-20T11:36:50.604Z" hostname="guidedeMacBook-Pro.local" time="0.013">
+  <properties/>
+  <testcase name="功能开关关闭：保持首个有效结果行为（改写命中即返回）" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge" time="0.002"/>
+  <testcase name="改写结果与原问题不同：调用两次向量检索" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge" time="0.002"/>
+  <testcase name="改写路弱结果、原始路正确结果：正确结果进入最终 Top K" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge" time="0.001"/>
+  <testcase name="分数为 null：不抛异常且 null 分数排后有分数结果之后" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge" time="0.002"/>
+  <testcase name="改写结果等于原问题：只调用一次向量检索" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge" time="0.002"/>
+  <testcase name="两路命中相同 Document ID：去重保留一条且分数取更高值" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge" time="0.001"/>
+  <testcase name="去重后条数超过 Top K 时按分数降序截断" classname="interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge" time="0.001"/>
+  <system-out><![CDATA[19:36:50.606 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库流式提问: kbIds=[1], questionLength=4, historySize=0
+19:36:50.606 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- Query rewrite 完成: originLength=4, rewrittenLength=4, changed=true, historySize=0
+19:36:50.607 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 检索完成: kbCount=1, questionLength=4, queryVariant=rewritten, hits=1, durationMs=0
+19:36:50.607 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 开始流式输出知识库回答: kbIds=[1]
+19:36:50.607 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 流式输出完成: kbIds=[1]
+19:36:50.608 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库流式提问: kbIds=[1], questionLength=11, historySize=0
+19:36:50.608 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- Query rewrite 完成: originLength=11, rewrittenLength=17, changed=true, historySize=0
+19:36:50.608 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 双路融合完成: kbCount=1, rewrittenHits=1, originalHits=1, dedupedHits=1, finalHits=1, topK=12
+19:36:50.609 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 开始流式输出知识库回答: kbIds=[1]
+19:36:50.609 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 流式输出完成: kbIds=[1]
+19:36:50.610 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库流式提问: kbIds=[1], questionLength=4, historySize=0
+19:36:50.610 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- Query rewrite 完成: originLength=4, rewrittenLength=7, changed=true, historySize=0
+19:36:50.610 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 双路融合完成: kbCount=1, rewrittenHits=2, originalHits=1, dedupedHits=3, finalHits=3, topK=20
+19:36:50.610 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 开始流式输出知识库回答: kbIds=[1]
+19:36:50.610 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 流式输出完成: kbIds=[1]
+19:36:50.612 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库流式提问: kbIds=[1], questionLength=4, historySize=0
+19:36:50.612 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- Query rewrite 完成: originLength=4, rewrittenLength=4, changed=true, historySize=0
+19:36:50.612 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 双路融合完成: kbCount=1, rewrittenHits=1, originalHits=2, dedupedHits=3, finalHits=3, topK=20
+19:36:50.613 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 开始流式输出知识库回答: kbIds=[1]
+19:36:50.613 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 流式输出完成: kbIds=[1]
+19:36:50.614 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库流式提问: kbIds=[1], questionLength=11, historySize=0
+19:36:50.614 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- Query rewrite 完成: originLength=11, rewrittenLength=11, changed=false, historySize=0
+19:36:50.614 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 检索完成: kbCount=1, questionLength=11, queryVariant=rewritten, hits=1, durationMs=0
+19:36:50.615 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 开始流式输出知识库回答: kbIds=[1]
+19:36:50.615 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 流式输出完成: kbIds=[1]
+19:36:50.616 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库流式提问: kbIds=[1], questionLength=4, historySize=0
+19:36:50.616 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- Query rewrite 完成: originLength=4, rewrittenLength=4, changed=true, historySize=0
+19:36:50.616 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 双路融合完成: kbCount=1, rewrittenHits=2, originalHits=1, dedupedHits=2, finalHits=2, topK=20
+19:36:50.616 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 开始流式输出知识库回答: kbIds=[1]
+19:36:50.616 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 流式输出完成: kbIds=[1]
+19:36:50.617 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 收到知识库流式提问: kbIds=[1], questionLength=21, historySize=0
+19:36:50.617 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- Query rewrite 完成: originLength=21, rewrittenLength=4, changed=true, historySize=0
+19:36:50.617 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- RAG 双路融合完成: kbCount=1, rewrittenHits=5, originalHits=5, dedupedHits=10, finalHits=8, topK=8
+19:36:50.617 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 开始流式输出知识库回答: kbIds=[1]
+19:36:50.617 [Test worker] INFO interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryService -- 流式输出完成: kbIds=[1]
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

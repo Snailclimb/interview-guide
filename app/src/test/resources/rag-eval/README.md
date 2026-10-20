@@ -2,7 +2,18 @@
 
 最小可复现的 RAG 基线测评：固定数据集 + 固定配置 + 独立可销毁环境，一条命令产出 JSON/Markdown 报告。
 
-最新状态（2026-10-20）：[阶段 F 真实交付](../../../../../docs/testing/rag-evaluation-results/2026-10-20-f/README.md) 已归档。计划内 140 条生成观测中 137 成功、3 条 ERROR；新答案仍有拒答漏判，发布未通过。人工标签继续 PENDING。下方按阶段保留的“未执行”文字是当时的历史记录，以最新交付为准。
+最新状态（2026-10-20）：[教学收尾](../../../../../docs/testing/rag-evaluation-results/2026-10-20-teaching/README.md) 已将 F 的 9 条真实漏判接入开发回归并修复到 `full-answer-rules-v5`，保留 7 条真实部分回答。A–F 工程工具与教学实验材料已具备教学使用条件。正式人工标签仍为 PENDING，发布验收未通过；本轮没有再次调用模型或改写 [F 历史报告](../../../../../docs/testing/rag-evaluation-results/2026-10-20-f/README.md)。下方各阶段的状态是历史记录。
+
+## 教学验证入口
+
+```bash
+# 无模型调用、无数据库环境要求：固定拒答与服务契约回归，并生成绑定源码的证据。
+./gradlew :app:ragRegressionEvidence --no-daemon
+# 完整后端验证；真实 RAG 评测被排除。
+./gradlew :app:test --no-daemon
+```
+
+先阅读同目录数据、评分口径与历史失败材料，再看新旧规则对比。固定答案回放用于验证代码修复；重新生成答案用于观察模型行为，二者不能互相代替。教学演示无需以正式质量门禁 PASS 为目标，不自动补填人工标签。
 
 ## 运行方式
 
@@ -18,6 +29,7 @@ RAG_EVAL_MODEL_OPTIONS_FILE=rag-eval/execution-f/model-options-example.json \
 
 - `RUN_RAG_EVAL` 与 `rag-eval` 标签构成双保险，普通 `:app:test` 排除真实评测，不产生付费调用。
 - 真实 task 加载根目录 `.env`，命令行显式环境变量优先；预检查 task 不加载 `.env`。
+- 单题生成默认总时限 120 秒，可用 `RAG_EVAL_GENERATION_TIMEOUT_SECONDS=1..600` 调整；持续 token 不重置计时，超时为 `HARNESS_ERROR`，不计入质量分母。详情见执行说明。
 - 示例模型选项已在 F 参数探测中被供应商接受，但未证明 seed 的确定性保证；不提供文件时未知参数仍记 UNPINNED，比较只能为描述性。
 - 开启改写、改变分块等对照必须使用新 runId，按 E 的流程预先声明差异。完整生成、仅检索与 split 选择见阶段 E/F 说明。
 

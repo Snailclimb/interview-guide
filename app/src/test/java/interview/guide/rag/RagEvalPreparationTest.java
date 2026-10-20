@@ -43,7 +43,8 @@ class RagEvalPreparationTest {
     env.put("RAG_EVAL_MODEL_OPTIONS_FILE", options.toString());
     var report = RagEvalPreflight.inspect(env);
     assertThat(report).containsEntry("configurationValid", true).containsEntry("unconfirmedExpectedLabels", 40L)
-        .containsEntry("paidCalls", 0).containsEntry("databaseMutations", 0);
+        .containsEntry("paidCalls", 0).containsEntry("databaseMutations", 0)
+        .containsEntry("generationTimeoutSeconds", 120L);
     assertThat(report.toString()).doesNotContain("DO_NOT_EXPOSE_TEST_SECRET").contains("NOT_CHECKED", "UNEVALUATED");
     Files.writeString(options, "{DO_NOT_EXPOSE_TEST_SECRET");
     report = RagEvalPreflight.inspect(env);
@@ -58,6 +59,19 @@ class RagEvalPreparationTest {
     var env = RagEvalIsolationTest.environment();
     env.put("RAG_EVAL_SPLITTER", "bad");
     assertThat(RagEvalPreflight.inspect(env)).containsEntry("configurationValid", false);
+  }
+
+  @Test
+  @DisplayName("生成时限进入预检查，非法值在连接服务前失败")
+  void generationDeadlinePreflight() {
+    var env = RagEvalIsolationTest.environment();
+    env.put("RAG_EVAL_GENERATION_TIMEOUT_SECONDS", "30");
+    assertThat(RagEvalPreflight.inspect(env))
+        .containsEntry("configurationValid", true).containsEntry("generationTimeoutSeconds", 30L);
+    env.put("RAG_EVAL_GENERATION_TIMEOUT_SECONDS", "0");
+    assertThat(RagEvalPreflight.inspect(env))
+        .containsEntry("configurationValid", false).containsEntry("paidCalls", 0)
+        .containsEntry("databaseMutations", 0);
   }
 
   @ParameterizedTest

@@ -88,6 +88,7 @@ dependencies {
 
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'io.projectreactor:reactor-test'
     testImplementation 'io.micrometer:micrometer-registry-prometheus'
     testImplementation libs.junit.jupiter
     testImplementation platform('org.testcontainers:testcontainers-bom:2.0.5')

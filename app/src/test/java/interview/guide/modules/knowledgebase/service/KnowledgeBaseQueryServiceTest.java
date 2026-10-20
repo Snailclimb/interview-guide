@@ -278,7 +278,7 @@ class KnowledgeBaseQueryServiceTest {
   static Stream<Arguments> expandedFindingServiceCases() throws Exception {
     var values = new ArrayList<Arguments>();
     for (String path : List.of("rag-eval/refusal-review-v2-findings.json",
-        "rag-eval/refusal-review-v3-findings.json")) {
+        "rag-eval/refusal-review-v3-findings.json", "rag-eval/refusal-regression-f.json")) {
       var resource = new ClassPathResource(path);
       try (var input = resource.getInputStream()) {
         for (var testCase : new ObjectMapper().readTree(input).get("cases")) {
@@ -291,13 +291,13 @@ class KnowledgeBaseQueryServiceTest {
         }
       }
     }
-    assertThat(values).hasSize(48);
+    assertThat(values).hasSize(96);
     return values.stream();
   }
 
   @ParameterizedTest(name = "{0} chunk={2} -> {3}")
   @MethodSource("expandedFindingServiceCases")
-  @DisplayName("v2/v3 十六条复现在同步、逐字/17 字/整段流式下得到相同业务状态")
+  @DisplayName("既有审查与 F 三十二条正文在同步、逐字/17 字/整段流式下状态和指标一致")
   void expandedFindingsUseConsistentBusinessStatus(String id, String answer, int chunkSize,
                                                    String expectedOutcome) throws Exception {
     service = buildService(false);

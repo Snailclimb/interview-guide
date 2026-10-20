@@ -1,6 +1,6 @@
 # 阶段 F：真实运行前的执行与取证工具
 
-状态：**执行工具与计划内真实运行完成，发布验收未通过**。执行代码 `c10bb8a`，完整证据见 [真实交付](../../../../../../docs/testing/rag-evaluation-results/2026-10-20-f/README.md)。140 条生成观测中 137 成功、3 条 ERROR；新答案有漏判，D 人工标签与 E 独立终评仍未完成。以下是可复用操作说明；示例端口的临时实例已经清理，重新执行前须准备独立服务。
+状态：**执行工具与计划内真实运行完成，发布验收未通过**。执行代码 `c10bb8a`，完整证据见 [真实交付](../../../../../../docs/testing/rag-evaluation-results/2026-10-20-f/README.md)。140 条生成观测中 137 成功、3 条 ERROR；新答案有漏判，D 人工标签与 E 独立终评仍未完成。其后 v5 已修复这 9 条冻结漏判并完成教学回归，见 [教学收尾](../../../../../../docs/testing/rag-evaluation-results/2026-10-20-teaching/README.md)；未新增 v5 真实生成验收。以下是可复用操作说明；示例端口的临时实例已经清理，重新执行前须准备独立服务。
 
 ## 1. 只检查配置
 
@@ -25,6 +25,8 @@ RAG_EVAL_MODEL_OPTIONS_FILE=rag-eval/execution-f/model-options-example.json \
 - 在管理库 `postgres` 取得会话级 advisory lock 后才 DROP/CREATE，锁保持到清理完成。未取得锁不执行 DDL；失去连接时不会另开无锁连接删库。初始化或清理异常必须处理，异常退出可能留下评测库，不能据此认为已清理。
 - `RAG_EVAL_MODEL_OPTIONS_FILE` 严格要求 temperature/topP/maxTokens/seed 四个数值字段。仅包装评测中 RAG 实际取得的 Plain ChatClient，同步、流式及改写共用；不会修改 Provider 表默认参数或生产代码。
 - 不提供参数文件时仍记录 `UNPINNED_PROVIDER_DEFAULT`，比较降级为描述性。提供文件后记录 `EVAL_CHAT_CLIENT_OVERRIDE` 和请求值。请求携带 seed 不等于供应商支持或保证复现；需要在真实运行中核对支持情况，不能悄悄删除不支持的参数后仍称固定条件。
+
+单题生成使用 `RAG_EVAL_GENERATION_TIMEOUT_SECONDS`，默认 120 秒，允许整数 1–600。预检查和真实准备阶段均校验，并记录 `generationTimeoutSeconds`；从生成流订阅开始计算总时限，持续输出也不重置。到时先取消上游，再将该题记为 `HARNESS_ERROR`，质量字段清空、单列执行失败；继续收集其余题的报告，最终完整性检查失败。评测器不自动重试或覆盖失败，生产查询的超时策略不变。此限制不是整轮执行的总时限：初始化、向量化、纯检索模式和取证有各自的执行边界；取消订阅也不等于供应商一定未计费。
 
 隔离锁除了 mock 回归，F 已实测 PostgreSQL 锁竞争、关闭后重新获取及库清理；Provider 接受显式参数，但 seed 遵循与确定性未证明。正式两臂与生成运行均保存同次实际查询向量。
 
