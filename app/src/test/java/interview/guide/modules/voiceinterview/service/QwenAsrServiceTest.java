@@ -54,6 +54,7 @@ class QwenAsrServiceTest {
         var errors = new ArrayList<Throwable>();
         asrService.startTranscription("text-only", text -> {}, errors::add);
         assertEquals(1, errors.size());
+        assertInstanceOf(QwenAsrService.MissingApiKeyException.class, errors.getFirst());
         assertTrue(errors.getFirst().getMessage().contains("ASR API Key"));
         assertFalse(asrService.hasActiveSession("text-only"));
     }

@@ -133,6 +133,29 @@ class LlmProviderEmbeddingConfigTest {
     verify(settings, never()).save(any());
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  @DisplayName("失败目标可修改模型并重试，运行中的重建保护目标配置")
+  void editPendingTarget(boolean failed) {
+    var setting = LlmGlobalSettingEntity.builder().defaultEmbeddingProviderId("old")
+        .pendingEmbeddingProvider("probe").embeddingRebuildFailed(failed).build();
+    when(settings.lockSettings()).thenReturn(Optional.of(setting));
+    var target = provider(true, "wrong-model");
+    when(providers.findById("probe")).thenReturn(Optional.of(target));
+    var update = new UpdateProviderRequest(null, null, null, "correct-model", 1024, true, null);
+    if (failed) {
+      service.updateProvider("probe", update);
+      assertThat(target.getEmbeddingModel()).isEqualTo("correct-model");
+      service.updateDefaultEmbeddingProvider(new DefaultProviderDTO(null, "probe"));
+      assertThat(setting.isEmbeddingRebuildFailed()).isFalse();
+    } else {
+      assertThatThrownBy(() -> service.updateProvider("probe", update)).isInstanceOf(BusinessException.class);
+      assertThat(target.getEmbeddingModel()).isEqualTo("wrong-model");
+    }
+    assertThat(setting.getDefaultEmbeddingProviderId()).isEqualTo("old");
+    assertThat(setting.getPendingEmbeddingProvider()).isEqualTo("probe");
+  }
+
   private CreateProviderRequest request(String model) {
     return new CreateProviderRequest("probe", "https://example.com/v1", "test-key",
         "chat-model", model, 1024, true, null);

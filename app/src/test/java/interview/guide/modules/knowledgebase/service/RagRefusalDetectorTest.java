@@ -506,6 +506,8 @@ class RagRefusalDetectorTest {
     assertThat(RagRefusalDetector.classify("```text\n无法回答\n```"))
         .isEqualTo(new RagRefusalDetector.Result(
             Decision.ANSWER_OR_PARTIAL, ReasonCode.CODE_ONLY));
+    assertThat(RagRefusalDetector.classify("根据文档，GET /health 返回 204，不包含响应体。"))
+        .isEqualTo(new RagRefusalDetector.Result(Decision.ANSWER_OR_PARTIAL, ReasonCode.SUBSTANTIVE_ANSWER));
     assertThat(RagRefusalDetector.classify("请查阅官方文档。"))
         .isEqualTo(new RagRefusalDetector.Result(Decision.UNKNOWN, ReasonCode.GUIDANCE_ONLY));
     assertThat(RagRefusalDetector.classify(""))

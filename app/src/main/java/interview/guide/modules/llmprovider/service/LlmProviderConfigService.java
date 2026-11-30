@@ -431,7 +431,8 @@ public class LlmProviderConfigService {
           || (request.embeddingModel() != null && !Objects.equals(trimOrNull(request.embeddingModel()), provider.getEmbeddingModel()))
           || (request.embeddingDimensions() != null && !Objects.equals(request.embeddingDimensions(), provider.getEmbeddingDimensions()))
           || (request.supportsEmbedding() != null && request.supportsEmbedding() != provider.isSupportsEmbedding());
-      if (changesIndex && (id.equals(setting.getPendingEmbeddingProvider())
+      boolean rebuildingTarget = id.equals(setting.getPendingEmbeddingProvider()) && !setting.isEmbeddingRebuildFailed();
+      if (changesIndex && (rebuildingTarget
           || (id.equals(setting.getDefaultEmbeddingProviderId()) && globalSettingRepository.hasIndexedChunks()))) {
         throw new BusinessException(ErrorCode.BAD_REQUEST, "该向量配置正在使用，请新增 Provider 后通过重建切换模型");
       }

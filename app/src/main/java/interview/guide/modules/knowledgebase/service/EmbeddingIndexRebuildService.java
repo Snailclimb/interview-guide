@@ -7,10 +7,12 @@ import interview.guide.modules.knowledgebase.repository.EmbeddingIndexRepository
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 @Service
+@Profile("!rag-eval")
 @Slf4j
 @RequiredArgsConstructor
 public class EmbeddingIndexRebuildService {
@@ -34,8 +36,9 @@ public class EmbeddingIndexRebuildService {
       }
       var model = registry.getEmbeddingModel(job.provider());
       var embeddings = model.embed(chunks.stream().map(EmbeddingIndexRepository.Chunk::content).toList());
-      if (embeddings.size() != chunks.size() || embeddings.stream().anyMatch(v -> v.length != 1024)) {
-        throw new IllegalStateException("Embedding 批次返回数量或维度不符");
+      if (embeddings.size() != chunks.size()
+          || !embeddings.stream().allMatch(EmbeddingIndexRebuildService::validCosineVector)) {
+        throw new IllegalStateException("Embedding 批次必须为每个分块返回 1024 维有限非零向量");
       }
       transactions.run(() -> {
         if (!indexes.lockLease(job)) return;
@@ -46,5 +49,15 @@ public class EmbeddingIndexRebuildService {
       indexes.release(job, true);
       log.warn("向量索引重建失败，当前模型继续提供服务: provider={}", job.provider(), ErrorLogSanitizer.forLogging(ex));
     }
+  }
+
+  private static boolean validCosineVector(float[] vector) {
+    if (vector == null || vector.length != 1024) return false;
+    boolean nonzero = false;
+    for (float value : vector) {
+      if (!Float.isFinite(value)) return false;
+      nonzero |= value != 0;
+    }
+    return nonzero;
   }
 }

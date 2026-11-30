@@ -43,7 +43,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -133,6 +132,8 @@ class RagEvaluationTest {
   @Autowired
   private KnowledgeBaseVectorProperties vectorProperties;
 
+  private Map<String, Object> runProviders;
+  private Map<String, Object> runConfiguration;
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final Map<String, Long> fixtureKbIds = new HashMap<>();
 
@@ -539,12 +540,12 @@ class RagEvaluationTest {
       env.put("promptSha256:" + prompt,
           shortSha256(new ClassPathResource("prompts/" + prompt).getInputStream().readAllBytes()));
     }
-    env.putAll(configurationSnapshot());
+    env.putAll(runConfiguration);
     env.put("redisDatabase", System.getenv().getOrDefault("REDIS_DATABASE", "1(rag-eval Profile 默认)"));
     env.put("evalDatabase", EVAL_DB + "（每 run 重建）");
     env.put("tokenUsage", "null（当前链路 .content() 无法取得 usage，补齐属 P1-04）");
     env.put("springAiVersion", springAiVersion());
-    Map<String, Object> providers = providerSnapshot();
+    Map<String, Object> providers = runProviders;
     env.putAll(providers);
     String chat = "provider:" + providers.get("defaultChatProvider");
     String embedding = "provider:" + providers.get("defaultEmbeddingProvider");
@@ -581,30 +582,23 @@ class RagEvaluationTest {
   /**
    * 从测评库读取 Provider 快照（模型、Embedding 模型、温度），不含密钥。
    */
-  private Map<String, Object> providerSnapshot() throws Exception {
+  private Map<String, Object> providerSnapshot(Connection target) throws Exception {
     Map<String, Object> snapshot = new LinkedHashMap<>();
-    try (Connection conn = DriverManager.getConnection(evalDbUrl,
-        env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"));
-        var stmt = conn.createStatement();
-        var rs = stmt.executeQuery(
-            "SELECT id, model, embedding_model, temperature FROM llm_provider_config"
-                + " WHERE id IN (SELECT default_chat_provider_id FROM llm_global_setting"
-                + "   UNION SELECT default_embedding_provider_id FROM llm_global_setting)")) {
-      while (rs.next()) {
-        String id = rs.getString("id");
-        snapshot.put("provider:" + id + ".model", rs.getString("model"));
-        snapshot.put("provider:" + id + ".embeddingModel", rs.getString("embedding_model"));
-        snapshot.put("provider:" + id + ".temperature", rs.getObject("temperature"));
-      }
-    }
-    try (Connection conn = DriverManager.getConnection(evalDbUrl,
-        env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"));
-        var stmt = conn.createStatement();
-        var rs = stmt.executeQuery("SELECT default_chat_provider_id, default_embedding_provider_id"
-            + " FROM llm_global_setting")) {
-      while (rs.next()) {
-        snapshot.put("defaultChatProvider", rs.getString(1));
-        snapshot.put("defaultEmbeddingProvider", rs.getString(2));
+    try (var stmt = target.createStatement();
+        var rows = stmt.executeQuery("""
+            SELECT s.default_chat_provider_id, s.default_embedding_provider_id,
+              p.id, p.model, p.embedding_model, p.temperature
+            FROM llm_global_setting s JOIN llm_provider_config p
+              ON p.id IN (s.default_chat_provider_id, s.default_embedding_provider_id)
+            WHERE s.id=1
+            """)) {
+      while (rows.next()) {
+        snapshot.put("defaultChatProvider", rows.getString("default_chat_provider_id"));
+        snapshot.put("defaultEmbeddingProvider", rows.getString("default_embedding_provider_id"));
+        String prefix = "provider:" + rows.getString("id");
+        snapshot.put(prefix + ".model", rows.getString("model"));
+        snapshot.put(prefix + ".embeddingModel", rows.getString("embedding_model"));
+        snapshot.put(prefix + ".temperature", rows.getObject("temperature"));
       }
     }
     return snapshot;
@@ -729,40 +723,11 @@ class RagEvaluationTest {
         env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"));
         Connection target = DriverManager.getConnection(evalDbUrl,
             env("POSTGRES_USER", "postgres"), env("POSTGRES_PASSWORD", "123456"))) {
-      source.setReadOnly(true);
-      replaceTable(source, target, "llm_provider_config");
-      replaceTable(source, target, "llm_global_setting");
+      RagEvalProviderSetup.copyActive(source, target);
+      runProviders = providerSnapshot(target);
     }
-  }
-
-  private void replaceTable(Connection source, Connection target, String table) throws Exception {
-    try (Statement tgt = target.createStatement()) {
-      tgt.execute("DELETE FROM " + table);
-    }
-    copyTable(source, target, table);
-  }
-
-  private void copyTable(Connection source, Connection target, String table) throws Exception {
-    try (Statement src = source.createStatement();
-        var rs = src.executeQuery("SELECT * FROM " + table);
-        Statement tgt = target.createStatement()) {
-      var meta = rs.getMetaData();
-      int columnCount = meta.getColumnCount();
-      List<String> columns = new ArrayList<>();
-      for (int i = 1; i <= columnCount; i++) {
-        columns.add(meta.getColumnName(i));
-      }
-      String columnList = String.join(", ", columns);
-      while (rs.next()) {
-        List<String> values = new ArrayList<>();
-        for (int i = 1; i <= columnCount; i++) {
-          Object value = rs.getObject(i);
-          values.add(value == null ? "NULL" : "'" + value.toString().replace("'", "''") + "'");
-        }
-        tgt.executeUpdate("INSERT INTO " + table + " (" + columnList + ") VALUES ("
-            + String.join(", ", values) + ")");
-      }
-    }
+    providerRegistry.reload();
+    runConfiguration = configurationSnapshot();
   }
 
   private List<Message> toMessages(List<RagEvalSample.HistoryMessage> history) {

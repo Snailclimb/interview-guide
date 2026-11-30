@@ -543,7 +543,7 @@ export default function SettingsPage() {
               {embeddingStatus?.pendingEmbeddingProvider && (
                 <p role="status" className="mb-4 text-sm text-slate-600 dark:text-slate-300">
                   {embeddingStatus.embeddingRebuildFailed
-                    ? `切换至 ${embeddingStatus.pendingEmbeddingProvider} 失败。当前仍使用 ${defaultEmbeddingProviderId}，检查配置后可重试。`
+                    ? `切换至 ${embeddingStatus.pendingEmbeddingProvider} 失败。当前仍使用 ${defaultEmbeddingProviderId}，可编辑目标配置，再点击“重试重建”。`
                     : `正在为 ${embeddingStatus.pendingEmbeddingProvider} 重建索引，当前查询继续使用 ${defaultEmbeddingProviderId}。`}
                 </p>
               )}
@@ -558,6 +558,7 @@ export default function SettingsPage() {
                   {providers.map((provider, index) => {
                     const isGlobalDefault = isGlobalDefaultProvider(provider.id);
                     const isEmbeddingDefault = isDefaultEmbeddingProvider(provider.id);
+                    const retryRebuild = embeddingStatus?.embeddingRebuildFailed && embeddingStatus.pendingEmbeddingProvider === provider.id;
                     const canUseEmbedding = provider.supportsEmbedding && !!provider.embeddingModel;
 
                     return (
@@ -674,10 +675,10 @@ export default function SettingsPage() {
                           onClick={() => handleSetEmbeddingDefault(provider)}
                           disabled={!canUseEmbedding || isEmbeddingDefault || rebuilding || settingEmbeddingDefault}
                           className={`${ACTION_BUTTON_CLASS} text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:hover:bg-transparent dark:disabled:hover:bg-transparent`}
-                          title={canUseEmbedding ? '设为默认向量服务' : '该 Provider 不支持 Embedding'}
+                          title={canUseEmbedding ? undefined : '该 Provider 不支持 Embedding'}
                         >
                           <Database className="w-3.5 h-3.5" />
-                          设为向量
+                          {retryRebuild ? '重试重建' : '设为向量'}
                         </button>
                         <button
                           onClick={() => setDeleteConfirmId(provider.id)}

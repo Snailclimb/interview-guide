@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class RagRefusalDetector {
 
-  public static final String VERSION = "full-answer-rules-v5";
+  public static final String VERSION = "full-answer-rules-v6";
 
   public enum Decision {
     REFUSAL,
@@ -68,7 +68,6 @@ public final class RagRefusalDetector {
       "(?<=\\p{IsHan})[ \\t\\u3000]+(?=\\p{IsHan})"
           + "|(?<=\\p{IsHan})\\n(?=\\p{IsHan})");
   private static final Pattern SENTENCE_SPLIT = Pattern.compile("[。！？!?；;\\r\\n：]+|:(?=\\s|$)");
-  private static final Pattern CLAUSE_SPLIT = Pattern.compile("[，,]");
   private static final Pattern LEADING_DISCOURSE = Pattern.compile(
       "^(?:因此|所以|因为|由于|但是|但|不过|然而|此外|另外|综上|综上所述|总的来说|同时|而且|并且|且|其中|"
           + "即|则|故|可见|也就是说|换言之|具体来说|首先|其次|最后|第一|第二|第三|至于|"
@@ -214,7 +213,7 @@ public final class RagRefusalDetector {
 
   /** 技术陈述的弱线索，用于识别“有实质内容”的分句。 */
   private static final Pattern SUBSTANTIVE_CUE = Pattern.compile(
-      "(?:是|为|包括|包含|分为|采用|使用|支持|提供|保证|实现|基于|依赖|通过|位于|拥有|"
+      "(?:是|为|包括|包含|分为|采用|使用|支持|提供|返回|保证|实现|基于|依赖|通过|位于|拥有|"
           + "具备|属于|称为|叫做|表示|意味着|需要|要求|允许|禁止|默认|版本|端口|线程|内存|容量|"
           + "重试|超时|阈值|流程|步骤|参数|配置|机制|模型|架构|算法|回收器|索引|队列|锁|缓存|"
           + "数据库|服务|接口|系统|代码|方法|函数|类|对象|请求|响应|连接|节点|分区|副本|事务|"
@@ -261,10 +260,11 @@ public final class RagRefusalDetector {
         continue;
       }
       boolean materialSubject = false;
-      for (String clause : CLAUSE_SPLIT.split(sentence)) {
+      for (String clause : clauses(sentence)) {
         String value = stripLeadingDiscourse(clause.strip());
-        // 只继承同一句逗号前的资料主语；句号、标题和下一段重新判断。
-        materialSubject |= isMaterial(value);
+        // 省略主语的资料谓词可承接前句；出现新的陈述主体时结束继承。
+        materialSubject = isMaterial(value) || (materialSubject
+            && (MATERIAL_ABSENCE.matcher(value).find() || MATERIAL_TOPIC.matcher(value).find()));
         ClauseKind kind = classifyClause(value, 0, materialSubject);
         if (kind == ClauseKind.REFUSAL) {
           refusal = true;
@@ -303,6 +303,27 @@ public final class RagRefusalDetector {
       return new Result(Decision.UNKNOWN, ReasonCode.GUIDANCE_ONLY);
     }
     return new Result(Decision.UNKNOWN, ReasonCode.UNCERTAIN);
+  }
+
+  private static List<String> clauses(String sentence) {
+    List<String> clauses = new ArrayList<>();
+    int start = 0;
+    int parentheses = 0;
+    for (int i = 0; i < sentence.length(); i++) {
+      switch (sentence.charAt(i)) {
+        case '（', '(' -> parentheses++;
+        case '）', ')' -> parentheses = Math.max(0, parentheses - 1);
+        case '，', ',' -> {
+          if (parentheses == 0) {
+            clauses.add(sentence.substring(start, i));
+            start = i + 1;
+          }
+        }
+        default -> { }
+      }
+    }
+    clauses.add(sentence.substring(start));
+    return clauses;
   }
 
   private static Prepared prepare(String answer) {

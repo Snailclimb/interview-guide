@@ -292,12 +292,16 @@ class KnowledgeBaseQueryServiceTest {
       }
     }
     assertThat(values).hasSize(96);
+    for (int size : List.of(1, 17, Integer.MAX_VALUE)) {
+      values.add(Arguments.of("health-204", "根据文档，GET /health 返回 204，不包含响应体。", size, "ANSWERED"));
+      values.add(Arguments.of("missing-format", "文档未提供该接口的响应格式。", size, "NO_RESULT"));
+    }
     return values.stream();
   }
 
   @ParameterizedTest(name = "{0} chunk={2} -> {3}")
   @MethodSource("expandedFindingServiceCases")
-  @DisplayName("既有审查与 F 三十二条正文在同步、逐字/17 字/整段流式下状态和指标一致")
+  @DisplayName("归档与接口响应样例在同步、逐字/17 字/整段流式下状态和指标一致")
   void expandedFindingsUseConsistentBusinessStatus(String id, String answer, int chunkSize,
                                                    String expectedOutcome) throws Exception {
     service = buildService(false);

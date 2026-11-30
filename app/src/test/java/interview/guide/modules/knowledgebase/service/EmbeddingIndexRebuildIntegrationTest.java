@@ -61,14 +61,26 @@ class EmbeddingIndexRebuildIntegrationTest {
     newVector[1] = 1;
     String insert = "INSERT INTO vector_store(content,metadata,embedding) VALUES (?,?::json,?::vector)";
     jdbc.update(insert, "first", "{\"kb_id\":\"1\"}", Arrays.toString(oldVector));
+    Flyway.configure().dataSource(source).target("20261130.1").load().migrate();
+    String invalidCopy = """
+        INSERT INTO embedding_index_copy(profile,chunk_id,embedding)
+        SELECT embedding_profile(p), v.id, array_fill(0::real, array[1024])::vector
+        FROM vector_store v CROSS JOIN llm_provider_config p WHERE p.id='new'
+        """;
+    jdbc.update(invalidCopy);
     Flyway.configure().dataSource(source).load().migrate();
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM embedding_index_copy", Integer.class)).isZero();
+    assertThatThrownBy(() -> jdbc.update(invalidCopy)).isInstanceOf(DataAccessException.class)
+        .hasMessageContaining("embedding_index_copy_nonzero");
 
     String metadata = jdbc.queryForObject("SELECT metadata::text FROM vector_store", String.class);
     var registry = mock(LlmProviderRegistry.class);
     var model = mock(EmbeddingModel.class);
     when(registry.getEmbeddingModel("new")).thenReturn(model);
-    when(model.embed(anyList())).thenThrow(new IllegalStateException("测试供应商暂时不可用"))
-        .thenReturn(List.of(newVector));
+    float[] nonFinite = newVector.clone();
+    nonFinite[12] = Float.NaN;
+    when(model.embed(anyList())).thenReturn(List.of(new float[1024]), List.of(nonFinite),
+        List.of(new float[128]), List.of(newVector));
     var template = new TransactionTemplate(new DataSourceTransactionManager(source));
     var transactions = new TransactionalExecutor() {
       @Override public void run(Runnable action) {
@@ -79,10 +91,13 @@ class EmbeddingIndexRebuildIntegrationTest {
     var worker = new EmbeddingIndexRebuildService(indexes, registry, transactions);
     String selected = "SELECT default_embedding_provider_id FROM llm_global_setting";
     String request = "UPDATE llm_global_setting SET pending_embedding_provider=?, embedding_rebuild_failed=false";
-    jdbc.update(request, "new");
-    worker.rebuildBatch();
-    assertThat(jdbc.queryForObject("SELECT embedding_rebuild_failed FROM llm_global_setting", Boolean.class)).isTrue();
-    assertThat(jdbc.queryForObject(selected, String.class)).isEqualTo("old");
+    for (int attempt = 0; attempt < 3; attempt++) {
+      jdbc.update(request, "new");
+      worker.rebuildBatch();
+      assertThat(jdbc.queryForObject("SELECT embedding_rebuild_failed FROM llm_global_setting", Boolean.class)).isTrue();
+      assertThat(jdbc.queryForObject(selected, String.class)).isEqualTo("old");
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM embedding_index_copy", Integer.class)).isZero();
+    }
     jdbc.update(request, "new");
 
     var expired = indexes.claim(UUID.randomUUID());

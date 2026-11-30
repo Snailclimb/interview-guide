@@ -75,6 +75,7 @@ public class EmbeddingIndexRepository {
         SELECT coalesce(v.metadata::jsonb->'embedding_profile', embedding_profile(p)), v.id, v.embedding
         FROM vector_store v CROSS JOIN llm_global_setting s
         JOIN llm_provider_config p ON p.id=s.default_embedding_provider_id WHERE s.id=1
+          AND vector_norm(v.embedding) > 0
         ON CONFLICT DO NOTHING
         """);
     jdbc.update("""
