@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
+import lombok.ToString;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
@@ -20,6 +21,14 @@ import java.util.Map;
 @Validated
 @ConfigurationProperties(prefix = "app.voice-interview")
 public class VoiceInterviewProperties {
+
+    public enum TtsProvider { DASHSCOPE, DEEPSEEK }
+    public enum DeepSeekVoice { STELLA, TIDE }
+
+    private TtsProvider ttsProvider = TtsProvider.DASHSCOPE;
+    private DeepSeekVoice deepseekVoice = DeepSeekVoice.STELLA;
+    @ToString.Exclude
+    private String deepseekApiKey;
 
     private PhaseConfig phase = new PhaseConfig();
     private AliyunConfig aliyun = new AliyunConfig();

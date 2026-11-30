@@ -10,7 +10,7 @@ import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.context.VoiceContextCompressor;
 import interview.guide.modules.voiceinterview.service.QwenAsrService;
-import interview.guide.modules.voiceinterview.service.QwenTtsService;
+import interview.guide.modules.voiceinterview.service.InterviewSpeechSynthesizer;
 import interview.guide.modules.voiceinterview.service.DashscopeLlmService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import jakarta.annotation.PostConstruct;
@@ -59,7 +59,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
     private final ObjectMapper objectMapper;
     private final QwenAsrService sttService;
-    private final QwenTtsService ttsService;
+    private final InterviewSpeechSynthesizer ttsService;
     private final DashscopeLlmService llmService;
     private final VoiceInterviewService interviewService;
     private final VoiceContextCompressor voiceContextCompressor;

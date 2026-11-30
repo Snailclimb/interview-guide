@@ -11,6 +11,7 @@ import interview.guide.modules.llmprovider.dto.AsrConfigRequest;
 import interview.guide.modules.llmprovider.dto.CreateProviderRequest;
 import interview.guide.modules.llmprovider.dto.DefaultProviderDTO;
 import interview.guide.modules.llmprovider.dto.ProviderDTO;
+import interview.guide.modules.llmprovider.dto.ProviderPresetResponse;
 import interview.guide.modules.llmprovider.dto.ProviderTestResult;
 import interview.guide.modules.llmprovider.dto.TtsConfigDTO;
 import interview.guide.modules.llmprovider.dto.TtsConfigRequest;
@@ -46,6 +47,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -129,6 +131,20 @@ public class LlmProviderConfigService {
   }
 
   // ===== Read operations (read lock) =====
+
+  public Map<String, ProviderPresetResponse> getPresets() {
+    Map<String, ProviderPresetResponse> presets = new LinkedHashMap<>();
+    if (properties.getProviders() == null) return presets;
+    properties.getProviders().forEach((id, config) -> {
+      var models = new LinkedHashSet<String>();
+      if (config == null || trimOrNull(config.getModel()) == null) return;
+      models.add(config.getModel());
+      models.addAll(config.getAlternativeModels());
+      presets.put(id, new ProviderPresetResponse(config.getBaseUrl(), List.copyOf(models),
+          config.getEmbeddingModel(), config.getEmbeddingDimensions(), config.getTemperature()));
+    });
+    return presets;
+  }
 
   public List<ProviderDTO> listProviders() {
     rwLock.readLock().lock();
@@ -249,8 +265,19 @@ public class LlmProviderConfigService {
   public TtsConfigDTO getTtsConfig() {
     rwLock.readLock().lock();
     try {
+      if (voiceProperties.getTtsProvider() == VoiceInterviewProperties.TtsProvider.DEEPSEEK) {
+        return TtsConfigDTO.builder()
+            .provider("deepseek")
+            .model("DeepSeek TTS")
+            .maskedApiKey(maskApiKey(voiceProperties.getDeepseekApiKey()))
+            .voice(voiceProperties.getDeepseekVoice().name().toLowerCase(Locale.ROOT))
+            .format("pcm")
+            .sampleRate(24000)
+            .build();
+      }
       VoiceInterviewProperties.QwenTtsConfig tts = voiceProperties.getQwen().getTts();
       return TtsConfigDTO.builder()
+          .provider("dashscope")
           .model(tts.getModel())
           .maskedApiKey(maskApiKey(tts.getApiKey()))
           .voice(tts.getVoice())
@@ -514,6 +541,9 @@ public class LlmProviderConfigService {
   }
 
   public void updateTtsConfig(TtsConfigRequest request) {
+    if (voiceProperties.getTtsProvider() == VoiceInterviewProperties.TtsProvider.DEEPSEEK) {
+      throw new BusinessException(ErrorCode.BAD_REQUEST, "DeepSeek TTS 音色由部署配置管理");
+    }
     rwLock.writeLock().lock();
     try {
       VoiceInterviewProperties.AsrConfig asr = voiceProperties.getQwen().getAsr();

@@ -1,3 +1,11 @@
+export interface ProviderPreset {
+  baseUrl: string;
+  models: string[];
+  embeddingModel: string | null;
+  embeddingDimensions: number | null;
+  temperature: number | null;
+}
+
 export interface ProviderItem {
   id: string;
   baseUrl: string;
@@ -57,6 +65,7 @@ export interface AsrConfig {
 }
 
 export interface TtsConfig {
+  provider: string;
   model: string;
   maskedApiKey: string;
   voice: string;

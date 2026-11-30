@@ -113,12 +113,12 @@ public class QwenAsrService {
      * This method is automatically called by Spring after the service is constructed
      * and all configuration values have been loaded from VoiceInterviewProperties.
      *
-     * @throws IllegalStateException if apiKey is not configured
      */
     @PostConstruct
     public void init() {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            throw new IllegalStateException("API key must be configured before initializing QwenAsrService");
+            log.info("百炼 ASR 尚未配置 API Key");
+            return;
         }
         log.info("QwenAsrService initialized with model: {}, url: {}", model, url);
     }
@@ -220,6 +220,10 @@ public class QwenAsrService {
             Consumer<String> onPartial,
             Runnable onReady,
             Consumer<Throwable> onError) {
+        if (apiKey == null || apiKey.isBlank()) {
+            onError.accept(new IllegalStateException("请先配置百炼 ASR API Key"));
+            return;
+        }
         if (sessions.containsKey(sessionId)) {
             throw new IllegalStateException("Session already exists: " + sessionId);
         }

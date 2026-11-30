@@ -75,6 +75,20 @@ class LlmProviderConfigServiceTest {
         );
     }
 
+    @Test
+    @DisplayName("模型目录优先显示部署的默认模型，并去除重复备选")
+    void usesConfiguredModelForCatalog() {
+        var config = new LlmProviderProperties.ProviderConfig();
+        config.setModel("deployment-model");
+        config.setAlternativeModels(List.of("other-model", "deployment-model"));
+        config.setEmbeddingModel("deployment-embedding");
+        when(properties.getProviders()).thenReturn(Map.of("custom", config));
+
+        var preset = service.getPresets().get("custom");
+        assertEquals(List.of("deployment-model", "other-model"), preset.models());
+        assertEquals("deployment-embedding", preset.embeddingModel());
+    }
+
     @Nested
     @DisplayName("启动校验")
     class Bootstrap {

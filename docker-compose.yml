@@ -161,8 +161,20 @@ services:
       
       # === AI 模型配置 (必须配置) ===
       # 这里的变量值来自宿主机的环境变量或 .env 文件
-      AI_BAILIAN_API_KEY: ${AI_BAILIAN_API_KEY}
-      AI_MODEL: ${AI_MODEL:-qwen3.5-flash}
+      AI_BAILIAN_API_KEY: ${AI_BAILIAN_API_KEY:-}
+      APP_AI_DEFAULT_PROVIDER: ${APP_AI_DEFAULT_PROVIDER:-dashscope}
+      AI_MODEL: ${AI_MODEL:-qwen3.8-flash}
+      AI_BAILIAN_BASE_URL: ${AI_BAILIAN_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-qwen3.7-text-embedding}
+      PROVIDER_KIMI_MODEL: ${PROVIDER_KIMI_MODEL:-kimi-k3.1-pro}
+      PROVIDER_KIMI_API_KEY: ${PROVIDER_KIMI_API_KEY:-}
+      PROVIDER_DEEPSEEK_MODEL: ${PROVIDER_DEEPSEEK_MODEL:-deepseek-flash}
+      PROVIDER_DEEPSEEK_API_KEY: ${PROVIDER_DEEPSEEK_API_KEY:-}
+      PROVIDER_GLM_MODEL: ${PROVIDER_GLM_MODEL:-glm-5.3}
+      PROVIDER_GLM_API_KEY: ${PROVIDER_GLM_API_KEY:-}
+      PROVIDER_LMSTUDIO_MODEL: ${PROVIDER_LMSTUDIO_MODEL:-qwen/qwen3.5-9b}
+      APP_VOICE_TTS_PROVIDER: ${APP_VOICE_TTS_PROVIDER:-dashscope}
+      APP_VOICE_DEEPSEEK_VOICE: ${APP_VOICE_DEEPSEEK_VOICE:-stella}
       APP_AI_CONFIG_ENCRYPTION_KEY: ${APP_AI_CONFIG_ENCRYPTION_KEY}
 
       # === 面试参数配置 ===

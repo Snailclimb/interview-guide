@@ -134,8 +134,16 @@ InterviewGuide 是一个集成了简历分析、模拟面试（文字 + 语音�
 
 - **多 Provider 管理**：内置 DashScope、LM Studio、Kimi、DeepSeek、GLM 等 OpenAI 兼容 Provider 配置。
 - **默认模型切换**：支持在设置页切换默认聊天模型和默认向量模型，不需要频繁修改源码配置。
-- **语音服务配置**：ASR/TTS 配置可视化管理，支持语音服务连通性测试。
-- **配置安全落盘**：运行时配置默认写入用户目录 `~/.interview-guide/`，支持 API Key 加密配置。
+- **语音服务配置**：实时识别使用百炼，可选百炼或 DeepSeek 合成面试官语音。设置页展示实际合成服务、音色和采样率。
+- **配置存储**：聊天与向量 Provider 使用 PostgreSQL 持久化，API Key 加密存储。
+
+内置聊天预设与设置页共用 `application.yml` 中的模型目录，可手动输入自定义部署的模型 ID。百炼默认使用 Flash 档，也可选 Qwen4-Max。新部署可用 `AI_BAILIAN_BASE_URL` 指定百炼工作空间专属的 OpenAI 兼容地址。新部署的 GLM 使用标准 API。升级会保留已有 Coding Plan 的端点和模型。如需切换，可在设置页配置标准 API 地址、模型和相应密钥。LM Studio 的模型 ID 须与本机已加载的模型一致。
+
+仅使用 DeepSeek 文字面试时，首次安装可设置 `APP_AI_DEFAULT_PROVIDER=deepseek`、`PROVIDER_DEEPSEEK_API_KEY` 和 `APP_AI_CONFIG_ENCRYPTION_KEY`。已安装实例在设置页选择默认聊天服务。语音识别与知识库向量化分别需要相应服务的凭据。
+
+首次安装使用 1024 维的 `qwen3.7-text-embedding`。升级会迁移匹配旧内置聊天预设的记录，并保留现有 Embedding 模型。有存量知识库时，请先安排重新向量化窗口，再切换向量模型。
+
+要用 DeepSeek 朗读面试问题，在部署环境设置 `APP_VOICE_TTS_PROVIDER=deepseek` 和 `PROVIDER_DEEPSEEK_API_KEY` 后重启后端。可用音色为 `stella` 和 `tide`，由 `APP_VOICE_DEEPSEEK_VOICE` 选择。聊天模型可独立选择。实时字幕仍需要百炼 ASR。本项目已接入 DeepSeek 聊天与 TTS。官方另外提供文件转写、OCR、文件解析、联网搜索、URL 读取与内容审核。[DeepSeek 应用 API](https://api-docs.deepseek.com/guides/build_a_chatbot/) · [语音合成](https://api-docs.deepseek.com/guides/tts/)
 
 ### TODO
 
@@ -292,14 +300,14 @@ cd interview-guide
 
 ### 2. 配置环境变量
 
-推荐复制 `.env.example` 为 `.env`，后端 `bootRun` 会自动读取根目录 `.env`。最少需要填写 `AI_BAILIAN_API_KEY`，用于 DashScope 文本模型、ASR 和 TTS：
+推荐复制 `.env.example` 为 `.env`，后端 `bootRun` 会自动读取根目录 `.env`。默认百炼配置需要填写 `AI_BAILIAN_API_KEY`；Provider 密钥的数据库加密还需要 `APP_AI_CONFIG_ENCRYPTION_KEY`：
 
 ```bash
 cp .env.example .env
 
 # 编辑 .env
 # AI_BAILIAN_API_KEY=your_dashscope_api_key
-# AI_MODEL=qwen3.5-flash
+# AI_MODEL=qwen3.8-flash
 ```
 
 如果你更习惯通过 shell 环境变量注入，也可以这样设置：
@@ -407,7 +415,7 @@ cp .env.example .env
 # vim .env
 # 必填：AI_BAILIAN_API_KEY=your_key_here
 # 必填：APP_AI_CONFIG_ENCRYPTION_KEY=your_random_long_secret
-# 可选：AI_MODEL=qwen3.5-flash   # 默认值为 qwen3.5-flash
+# 可选：AI_MODEL=qwen3.8-flash   # 默认值为 qwen3.8-flash
 # 也可以在设置页维护 DashScope、Kimi、DeepSeek、GLM、LM Studio 等 Provider
 #
 # 面试参数配置（可选）：
@@ -531,7 +539,7 @@ docker compose -f docker-compose.dev.yml up -d --force-recreate postgres redis
 
 ### Q: 设置页新增/切换模型后不生效？
 
-运行时 Provider 配置默认写到 `~/.interview-guide/llm-providers.yml` 和 `~/.interview-guide/llm-providers.env`。可以在设置页点击测试连接，或调用 `/api/llm-provider/reload` 重新加载配置。Docker 部署时如果希望配置持久化，建议为该目录挂载卷。
+聊天和向量 Provider 首次从应用配置写入 PostgreSQL，后续通过设置页修改。手动重载会清理模型客户端缓存。设置页展示的可选模型来自应用配置。
 
 ### Q: 语音面试提示“连接已断开，请刷新页面重试”？
 

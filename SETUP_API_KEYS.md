@@ -25,11 +25,7 @@
 AI_BAILIAN_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
-**费用**:
-- 新用户有免费额度
-- LLM（qwen3.5-flash 模型）: 请以阿里云最新价格页为准
-- ASR 语音识别: ¥2.4/小时（实际使用流式服务）
-- TTS 语音合成: ¥2/百万字符
+聊天、语音识别和语音合成按各自服务计费。可在服务商控制台查看当前计费档和账户额度。[百炼计费说明](https://help.aliyun.com/zh/model-studio/billing-for-model-studio) · [DeepSeek 模型与工具计费](https://api-docs.deepseek.com/quick_start/pricing/)
 
 ---
 
@@ -48,7 +44,8 @@ cp .env.example .env
 AI_BAILIAN_API_KEY=sk-your-actual-key-here
 
 # 可选：选择不同的 LLM 模型
-AI_MODEL=qwen3.5-flash  # 默认值，也可改为 qwen3.5-plus、qwen-max 等
+# 默认 Flash 档，也可改为 qwen4-max
+AI_MODEL=qwen3.8-flash
 ```
 
 3. 启动应用时会自动读取 `.env` 文件
@@ -58,11 +55,11 @@ AI_MODEL=qwen3.5-flash  # 默认值，也可改为 qwen3.5-plus、qwen-max 等
 ```bash
 # Linux/Mac
 export AI_BAILIAN_API_KEY=sk-your-key
-export AI_MODEL=qwen3.5-flash  # 可选
+export AI_MODEL=qwen3.8-flash  # 可选
 
 # Windows PowerShell
 $env:AI_BAILIAN_API_KEY="sk-your-key"
-$env:AI_MODEL="qwen3.5-flash"  # 可选
+$env:AI_MODEL="qwen3.8-flash"  # 可选
 ```
 
 ### 方式 3: 在 IDE 中配置
@@ -100,8 +97,8 @@ WebSocket failed: Expected HTTP 101 response but was '401 Unauthorized'
 1. **使用免费额度**: 新用户都有免费试用额度
 2. **限制并发**: 配置 `rate-limit` 参数控制并发数
 3. **选择合适模型**:
-   - 开发测试用 `qwen-turbo`（更便宜）
-- 生产环境优先按场景选择；当前默认使用 `qwen3.5-flash`
+   - 开发测试可使用 Flash 档并设置调用预算
+   - 生产环境优先按场景选择，当前默认使用 `qwen3.8-flash`
 4. **控制面试时长**: 通过 `plannedDuration` 参数限制面试时长
 
 ---
@@ -110,11 +107,11 @@ WebSocket failed: Expected HTTP 101 response but was '401 Unauthorized'
 
 **Q: 必须使用阿里云吗？**
 
-A: 目前 LLM 支持多家提供商（DashScope/MiniMax/OpenAI/DeepSeek），但语音服务使用的是 Qwen3 实时语音模型，需要阿里云 DashScope API Key。
+A: 聊天可选择不同 Provider。实时语音识别使用百炼。语音合成默认使用百炼，也可在部署环境设置 `APP_VOICE_TTS_PROVIDER=deepseek` 和 `PROVIDER_DEEPSEEK_API_KEY` 后重启。
 
 **Q: 如何降低成本？**
 
-A: 1) 使用 `qwen-turbo` 模型；2) 限制面试时长；3) 添加用户配额限制
+A: 1) 选择 Flash 档；2) 限制面试时长；3) 添加用户配额限制
 
 **Q: API 密钥会泄露吗？**
 
