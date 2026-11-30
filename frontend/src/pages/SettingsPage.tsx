@@ -8,7 +8,7 @@ import {
 import { llmProviderApi } from '../api/llmProvider';
 import ConfirmDialog from '../components/ConfirmDialog';
 import type {
-  ProviderPreset, ProviderItem, CreateProviderRequest, UpdateProviderRequest,
+  DefaultProvider, ProviderPreset, ProviderItem, CreateProviderRequest, UpdateProviderRequest,
   ProviderTestResult, AsrConfig, TtsConfig, AsrConfigRequest, TtsConfigRequest,
 } from '../types/llmProvider';
 
@@ -74,7 +74,9 @@ export default function SettingsPage() {
   const [presets, setPresets] = useState<Map<string, ProviderPreset>>(() => new Map());
   const [providers, setProviders] = useState<ProviderItem[]>([]);
   const [defaultProviderId, setDefaultProviderId] = useState('');
-  const [defaultEmbeddingProviderId, setDefaultEmbeddingProviderId] = useState('');
+  const [embeddingStatus, setEmbeddingStatus] = useState<DefaultProvider | null>(null);
+  const defaultEmbeddingProviderId = embeddingStatus?.defaultEmbeddingProvider ?? '';
+  const rebuilding = !!embeddingStatus?.pendingEmbeddingProvider && !embeddingStatus.embeddingRebuildFailed;
   const [loading, setLoading] = useState(true);
 
   // Modal state
@@ -158,7 +160,7 @@ export default function SettingsPage() {
       if (providerPresets) setPresets(new Map(Object.entries(providerPresets)));
       setProviders(providerList);
       setDefaultProviderId(defaultProvider.defaultProvider);
-      setDefaultEmbeddingProviderId(defaultProvider.defaultEmbeddingProvider);
+      setEmbeddingStatus(defaultProvider);
       setAsrConfig(asr);
       setTtsConfig(tts);
     } catch (err) {
@@ -172,6 +174,20 @@ export default function SettingsPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!rebuilding) return;
+    let active = true;
+    const timer = window.setInterval(async () => {
+      try {
+        const status = await llmProviderApi.getDefaultProvider();
+        if (active) setEmbeddingStatus(status);
+      } catch (error) {
+        console.warn('读取向量重建状态失败', error);
+      }
+    }, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [rebuilding]);
 
   // --- Modal helpers ---
   const openCreateModal = () => {
@@ -380,7 +396,7 @@ export default function SettingsPage() {
         defaultProvider: defaultProviderId,
         defaultEmbeddingProvider: pendingDefaultEmbeddingProviderId,
       });
-      showToast(`已将 "${pendingDefaultEmbeddingProviderId}" 的 ${pendingEmbeddingProvider?.embeddingModel ?? '向量模型'} (${pendingEmbeddingProvider?.embeddingDimensions ?? 1024}维) 设为默认向量服务`);
+      showToast(`已提交 "${pendingDefaultEmbeddingProviderId}" 的索引切换请求`);
       setPendingDefaultEmbeddingProviderId(null);
       await loadData();
     } catch (err) {
@@ -524,6 +540,13 @@ export default function SettingsPage() {
                 </motion.button>
               </div>
 
+              {embeddingStatus?.pendingEmbeddingProvider && (
+                <p role="status" className="mb-4 text-sm text-slate-600 dark:text-slate-300">
+                  {embeddingStatus.embeddingRebuildFailed
+                    ? `切换至 ${embeddingStatus.pendingEmbeddingProvider} 失败。当前仍使用 ${defaultEmbeddingProviderId}，检查配置后可重试。`
+                    : `正在为 ${embeddingStatus.pendingEmbeddingProvider} 重建索引，当前查询继续使用 ${defaultEmbeddingProviderId}。`}
+                </p>
+              )}
               {/* Provider grid */}
               {providers.length === 0 ? (
                 <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -649,7 +672,7 @@ export default function SettingsPage() {
                         </button>
                         <button
                           onClick={() => handleSetEmbeddingDefault(provider)}
-                          disabled={!canUseEmbedding || isEmbeddingDefault || settingEmbeddingDefault}
+                          disabled={!canUseEmbedding || isEmbeddingDefault || rebuilding || settingEmbeddingDefault}
                           className={`${ACTION_BUTTON_CLASS} text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:hover:bg-transparent dark:disabled:hover:bg-transparent`}
                           title={canUseEmbedding ? '设为默认向量服务' : '该 Provider 不支持 Embedding'}
                         >
@@ -1330,7 +1353,7 @@ export default function SettingsPage() {
       <ConfirmDialog
         open={pendingDefaultEmbeddingProviderId !== null}
         title="设为默认向量服务"
-        message={`确定要将 "${pendingDefaultEmbeddingProviderId ?? ''}" 的向量模型 "${pendingEmbeddingProvider?.embeddingModel ?? ''}"（${pendingEmbeddingProvider?.embeddingDimensions ?? 1024}维）设为知识库默认向量服务吗？现有知识库的查询也会立即使用新模型。请安排重新向量化，重建完成前旧索引的检索结果可能失准。`}
+        message={`确定要将 "${pendingDefaultEmbeddingProviderId ?? ''}" 的向量模型 "${pendingEmbeddingProvider?.embeddingModel ?? ''}"（${pendingEmbeddingProvider?.embeddingDimensions ?? 1024}维）设为知识库默认向量服务吗？后台将为已有分块生成新向量，全部就绪后自动切换。再次选择原服务可恢复旧索引。`}
         confirmText="确认设置"
         cancelText="取消"
         loading={settingEmbeddingDefault}

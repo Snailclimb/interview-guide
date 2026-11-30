@@ -1,41 +1,109 @@
 package interview.guide.modules.voiceinterview.integration;
 
+import com.sun.net.httpserver.HttpServer;
+import interview.guide.common.ai.LlmProviderRegistry;
+import interview.guide.common.config.LlmProviderProperties;
+import interview.guide.modules.llmprovider.model.LlmProviderEntity;
+import interview.guide.modules.llmprovider.repository.LlmProviderRepository;
+import interview.guide.modules.llmprovider.service.ApiKeyEncryptionService;
+import interview.guide.modules.llmprovider.service.LlmProviderBootstrapService;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.dto.CreateSessionRequest;
 import interview.guide.modules.voiceinterview.dto.SessionResponseDTO;
+import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProducer;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
-import org.junit.jupiter.api.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.redisson.api.RBucket;
+import org.redisson.api.RedissonClient;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-/**
- * Voice Interview Integration Test
- *
- * <p>End-to-end testing of the voice interview feature:
- * <ul>
- *   <li>Session creation via REST API</li>
- *   <li>Session lifecycle management</li>
- *   <li>Phase transition logic</li>
- *   <li>Database persistence</li>
- *   <li>Configuration validation</li>
- * </ul>
- */
-@SpringBootTest
+@SpringBootTest(classes = VoiceInterviewIntegrationTest.Config.class)
 @ActiveProfiles("test")
-@org.junit.jupiter.api.Disabled(
-    "Pending: 测试环境下 application-test.yml 的 app.ai.providers 配置漂移，Spring context 启动后 "
-        + "VoiceInterviewService.createSession 通过 LlmProviderRegistry 解析 module-default provider "
-        + "时 NPE。独立 PR 修 test profile 配置后再启用。"
-)
-@DisplayName("语音面试集成测试（待修复）")
+@DisplayName("语音面试集成测试")
 class VoiceInterviewIntegrationTest {
+
+    @ImportAutoConfiguration({DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class})
+    @EnableTransactionManagement
+    @EntityScan(basePackageClasses = {VoiceInterviewSessionEntity.class, LlmProviderEntity.class})
+    @EnableJpaRepositories(basePackageClasses = {VoiceInterviewSessionRepository.class, LlmProviderRepository.class})
+    @EnableConfigurationProperties({VoiceInterviewProperties.class, LlmProviderProperties.class})
+    @Import({VoiceInterviewService.class, LlmProviderRegistry.class, ApiKeyEncryptionService.class,
+        LlmProviderBootstrapService.class})
+    static class Config {
+        @Bean RedissonClient redissonClient() {
+            RedissonClient client = mock(RedissonClient.class);
+            RBucket<Object> bucket = mock();
+            when(client.getBucket(anyString())).thenReturn(bucket);
+            return client;
+        }
+        @Bean VoiceEvaluateStreamProducer producer() { return mock(VoiceEvaluateStreamProducer.class); }
+    }
+
+    private static HttpServer server;
+
+    @DynamicPropertySource
+    static void localProvider(DynamicPropertyRegistry properties) throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            byte[] body = """
+                {"id":"test","object":"chat.completion","created":1,"model":"test-chat",
+                 "choices":[{"index":0,"message":{"role":"assistant","content":"面试开始"},"finish_reason":"stop"}]}
+                """.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            try (var out = exchange.getResponseBody()) { out.write(body); }
+        });
+        server.start();
+        properties.add("app.ai.providers.dashscope.base-url", () -> "http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
+    }
+
+    @AfterAll
+    static void stopServer() { if (server != null) server.stop(0); }
+
+    @Autowired
+    private LlmProviderRegistry registry;
+
+    @Test
+    @DisplayName("创建语音会话后按默认 Provider 从本地服务取得面试回复")
+    void resolvesVoiceClientForSession() {
+        var result = voiceInterviewService.createSession(CreateSessionRequest.builder().build());
+        var session = sessionRepository.findById(result.getSessionId()).orElseThrow();
+        assertEquals("面试开始", registry.getVoiceChatClient(session.getLlmProvider())
+            .prompt("开始").call().content());
+    }
 
     @Autowired
     private VoiceInterviewService voiceInterviewService;
@@ -61,7 +129,7 @@ class VoiceInterviewIntegrationTest {
         void testCompleteInterviewFlow() {
             // Step 1: Create session
             CreateSessionRequest createRequest = CreateSessionRequest.builder()
-                .roleType("ali-p8")
+                .skillId("ali-p8")
                 .introEnabled(true)
                 .techEnabled(true)
                 .projectEnabled(true)
@@ -108,7 +176,7 @@ class VoiceInterviewIntegrationTest {
         void testPhaseTransition() {
             // Create session with INTRO and TECH phases
             CreateSessionRequest request = CreateSessionRequest.builder()
-                .roleType("byteance-algo")
+                .skillId("byteance-algo")
                 .introEnabled(true)
                 .techEnabled(true)
                 .projectEnabled(false)
@@ -133,14 +201,14 @@ class VoiceInterviewIntegrationTest {
             );
 
             // Verify transition logic works
-            assertNotNull(shouldTransition);
+            assertTrue(shouldTransition);
         }
 
         @Test
         @DisplayName("会话持久化 - 数据库存储和检索")
         void testSessionPersistence() {
             CreateSessionRequest request = CreateSessionRequest.builder()
-                .roleType("tencent-backend")
+                .skillId("tencent-backend")
                 .introEnabled(true)
                 .plannedDuration(25)
                 .build();
@@ -164,7 +232,7 @@ class VoiceInterviewIntegrationTest {
         @DisplayName("多阶段会话 - 验证所有阶段都能正确初始化")
         void testMultiPhaseSession() {
             CreateSessionRequest request = CreateSessionRequest.builder()
-                .roleType("ali-p8")
+                .skillId("ali-p8")
                 .introEnabled(true)
                 .techEnabled(true)
                 .projectEnabled(true)
@@ -196,8 +264,8 @@ class VoiceInterviewIntegrationTest {
             );
 
             // Verify logic works for all phases
-            assertNotNull(introTransition);
-            assertNotNull(techTransition);
+            assertTrue(introTransition);
+            assertTrue(techTransition);
         }
     }
 
@@ -222,7 +290,7 @@ class VoiceInterviewIntegrationTest {
         void testEmptyConfiguration() {
             // Create session with minimal configuration
             CreateSessionRequest request = CreateSessionRequest.builder()
-                .roleType("ali-p8")
+                .skillId("ali-p8")
                 .build();
 
             SessionResponseDTO sessionResponse = voiceInterviewService.createSession(request);
@@ -238,7 +306,7 @@ class VoiceInterviewIntegrationTest {
 
             for (String roleType : roleTypes) {
                 CreateSessionRequest request = CreateSessionRequest.builder()
-                    .roleType(roleType)
+                    .skillId(roleType)
                     .plannedDuration(30)
                     .build();
 

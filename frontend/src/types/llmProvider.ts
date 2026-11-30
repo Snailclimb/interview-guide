@@ -49,6 +49,8 @@ export interface ProviderTestResult {
 export interface DefaultProvider {
   defaultProvider: string;
   defaultEmbeddingProvider: string;
+  pendingEmbeddingProvider?: string | null;
+  embeddingRebuildFailed?: boolean;
 }
 
 export interface AsrConfig {

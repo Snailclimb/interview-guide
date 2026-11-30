@@ -141,7 +141,9 @@ InterviewGuide 是一个集成了简历分析、模拟面试（文字 + 语音�
 
 仅使用 DeepSeek 文字面试时，首次安装可设置 `APP_AI_DEFAULT_PROVIDER=deepseek`、`PROVIDER_DEEPSEEK_API_KEY` 和 `APP_AI_CONFIG_ENCRYPTION_KEY`。已安装实例在设置页选择默认聊天服务。语音识别与知识库向量化分别需要相应服务的凭据。
 
-首次安装使用 1024 维的 `qwen3.7-text-embedding`。升级会迁移匹配旧内置聊天预设的记录，并保留现有 Embedding 模型。有存量知识库时，请先安排重新向量化窗口，再切换向量模型。
+首次安装使用 1024 维的 `qwen3.7-text-embedding`。升级会迁移匹配旧内置聊天预设的记录，并保留现有 Embedding 模型。
+
+存量向量按升级时配置的默认向量服务登记来源。滚动部署时，旧实例写入的分块缺少模型标识，会被新版数据库拒绝。请把向量写入任务交给新版实例，并在所有查询实例升级后再发起首次模型切换。若以前手动混用过模型，请先用确定的模型重新向量化受影响的知识库。设置页切换向量服务时会在后台按分块重建，查询继续使用当前索引，全部就绪后原子切换。失败可在设置页重试。再次选择原 Provider 可复用上一版向量，仅补算新增或变更的分块。要更换正在使用的模型或端点，请先用新的 Provider ID 添加目标配置。
 
 要用 DeepSeek 朗读面试问题，在部署环境设置 `APP_VOICE_TTS_PROVIDER=deepseek` 和 `PROVIDER_DEEPSEEK_API_KEY` 后重启后端。可用音色为 `stella` 和 `tide`，由 `APP_VOICE_DEEPSEEK_VOICE` 选择。聊天模型可独立选择。实时字幕仍需要百炼 ASR。本项目已接入 DeepSeek 聊天与 TTS。官方另外提供文件转写、OCR、文件解析、联网搜索、URL 读取与内容审核。[DeepSeek 应用 API](https://api-docs.deepseek.com/guides/build_a_chatbot/) · [语音合成](https://api-docs.deepseek.com/guides/tts/)
 

@@ -40,6 +40,7 @@ class LlmProviderEmbeddingConfigTest {
 
   @BeforeEach
   void setUp() {
+    when(settings.lockSettings()).thenReturn(Optional.of(new LlmGlobalSettingEntity()));
     service = new LlmProviderConfigService(properties, registry, providers, settings,
         encryption, new VoiceInterviewProperties(), null, null);
   }
@@ -81,12 +82,26 @@ class LlmProviderEmbeddingConfigTest {
     when(providers.findById("probe"))
         .thenReturn(Optional.of(provider(true, "qwen3-embedding-0.6b")));
     LlmGlobalSettingEntity setting = LlmGlobalSettingEntity.builder().id(1L).build();
-    when(settings.findById(1L)).thenReturn(Optional.of(setting));
+    when(settings.lockSettings()).thenReturn(Optional.of(setting));
 
     service.updateDefaultEmbeddingProvider(new DefaultProviderDTO(null, "probe"));
 
     verify(settings).save(setting);
-    assertThat(setting.getDefaultEmbeddingProviderId()).isEqualTo("probe");
+    assertThat(setting.getPendingEmbeddingProvider()).isEqualTo("probe");
+    assertThat(setting.getDefaultEmbeddingProviderId()).isNull();
+  }
+
+  @Test
+  @DisplayName("已有索引时拒绝原地替换活动向量模型")
+  void protectsActiveEmbeddingConfiguration() {
+    when(settings.lockSettings()).thenReturn(Optional.of(LlmGlobalSettingEntity.builder()
+        .defaultEmbeddingProviderId("probe").build()));
+    when(settings.hasIndexedChunks()).thenReturn(true);
+    when(providers.findById("probe")).thenReturn(Optional.of(provider(true, "original")));
+    assertThatThrownBy(() -> service.updateProvider("probe",
+        new UpdateProviderRequest(null, null, null, "another", 1024, true, null)))
+        .isInstanceOf(BusinessException.class).hasMessageContaining("重建");
+    verify(providers, never()).save(any());
   }
 
   @Test
