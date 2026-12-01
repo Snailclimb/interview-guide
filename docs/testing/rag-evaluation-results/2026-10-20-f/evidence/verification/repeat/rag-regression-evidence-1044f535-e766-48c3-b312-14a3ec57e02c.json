@@ -1,0 +1,36 @@
+{
+  "schemaVersion" : "rag-regression-evidence-v1",
+  "sourceSha256" : "c74567b7dbddbe45c4f9c19f3711127e6ff8d768c148e3dd8d7db347569f50bb",
+  "gitSha" : "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+  "gitDirty" : false,
+  "startedAt" : "2026-10-20T04:25:26.935113Z",
+  "completedAt" : "2026-10-20T04:25:30.957647Z",
+  "sourceStable" : true,
+  "suiteResults" : [ {
+    "skipped" : 0,
+    "tests" : 146,
+    "fresh" : true,
+    "failures" : 0,
+    "xmlSha256" : {
+      "TEST-interview.guide.modules.knowledgebase.service.RagRefusalDetectorTest.xml" : "ef991b2d1959e157bce167722b37eb3fbfe94ba5372101efea3e9dafafacda87"
+    },
+    "passed" : true,
+    "suite" : "RagRefusalDetectorTest"
+  }, {
+    "skipped" : 0,
+    "tests" : 105,
+    "fresh" : true,
+    "failures" : 0,
+    "xmlSha256" : {
+      "TEST-intervie-H8G76QHIARPVQ.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$MetricsInstrumentation.xml" : "d9632078d9d0ac7590d91747f09e6947622c84a74e5cb562c685661456d75dfc",
+      "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$ChatClientSelection.xml" : "a7a0ba3a69d377b79297ea1401440b7a714eeffa7c2bc9b57260f32e9daccd21",
+      "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$DualPathMerge.xml" : "c980da625cb98c1afae400023dcff4487c44c981f502cec4c8c42b24b9af03a0",
+      "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$LogPrivacy.xml" : "05595bb494861cb4c8171d5c4d5f08fc6b4b4be82389fdc967d32d08803cebc3",
+      "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest$QueryRewrite.xml" : "87edbf7f92204707b3a95f2a010280e1ded4417d57fd23121988c0ebb841d989",
+      "TEST-interview.guide.modules.knowledgebase.service.KnowledgeBaseQueryServiceTest.xml" : "031818b598c589b9be29ac99358a12f211877d30b723d1f4736ccfa539c39a72"
+    },
+    "passed" : true,
+    "suite" : "KnowledgeBaseQueryServiceTest"
+  } ],
+  "status" : "PASS"
+}

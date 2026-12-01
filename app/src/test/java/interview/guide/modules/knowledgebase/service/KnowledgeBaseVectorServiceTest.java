@@ -373,6 +373,16 @@ class KnowledgeBaseVectorServiceTest {
     @Nested
     @DisplayName("相似度搜索测试")
     class SimilaritySearchTests {
+        @Test
+        @DisplayName("召回过程中发布新索引时丢弃跨代结果并重新查询")
+        void retriesQueryAcrossPublication() {
+            when(vectorRepository.activeEmbeddingEpoch()).thenReturn(1L, 2L, 2L, 2L);
+            Document fresh = new Document("新索引结果");
+            when(vectorStore.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of(new Document("跨代结果")), List.of(fresh));
+            assertEquals(List.of(fresh), vectorService.similaritySearch("问题", List.of(1L), 1, 0));
+        }
+
 
         @Test
         @DisplayName("基本搜索 - 无过滤条件")
@@ -755,7 +765,8 @@ class KnowledgeBaseVectorServiceTest {
             assertThat(countCaptor.getValue()).isGreaterThan(0);
             assertThat(configCaptor.getValue())
                 .contains("\"chunkSize\":400")
-                .contains("\"strategyVersion\":\"token-v1\"");
+                .contains("\"strategyVersion\":\"token-v2\"")
+                .contains("\"effectivePunctuationMarks\"");
         }
 
         @Test

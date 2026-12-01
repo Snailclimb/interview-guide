@@ -144,31 +144,21 @@ public class InterviewSessionCache {
     }
 
     /**
-     * 更新当前问题索引
+     * 一次写入本次答题后的完整会话，避免读者看到不同步的题号、答案和状态。
      */
-    public void updateCurrentIndex(String sessionId, int currentIndex) {
-        getSession(sessionId).ifPresent(session -> {
-            session.setCurrentIndex(currentIndex);
-            String key = buildSessionKey(sessionId);
-            redisService.set(key, session, SESSION_TTL);
-            log.debug("更新会话进度: sessionId={}, currentIndex={}", sessionId, currentIndex);
-        });
+    public void saveProgress(CachedSession session, List<InterviewQuestionDTO> questions,
+                             int index, SessionStatus status) {
+        session.setQuestionsJson(objectMapper.writeValueAsString(questions));
+        session.setCurrentIndex(index);
+        session.setStatus(status);
+        redisService.set(buildSessionKey(session.getSessionId()), session, SESSION_TTL);
+        if (!isUnfinishedStatus(status) && session.getResumeId() != null) {
+            removeResumeSessionMapping(session.getResumeId(), session.getSessionId());
+        }
     }
 
-    /**
-     * 更新问题列表（用于保存答案）
-     */
-    public void updateQuestions(String sessionId, List<InterviewQuestionDTO> questions) {
-        getSession(sessionId).ifPresent(session -> {
-            try {
-                session.setQuestionsJson(objectMapper.writeValueAsString(questions));
-                String key = buildSessionKey(sessionId);
-                redisService.set(key, session, SESSION_TTL);
-                log.debug("更新会话问题: sessionId={}", sessionId);
-            } catch (JacksonException e) {
-                log.error("序列化问题列表失败", e);
-            }
-        });
+    public void invalidateProgress(String sessionId) {
+        redisService.delete(buildSessionKey(sessionId));
     }
 
     /**

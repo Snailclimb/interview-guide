@@ -1,6 +1,7 @@
 import request from './request';
 import type {
   ProviderItem,
+  ProviderPreset,
   CreateProviderRequest,
   UpdateProviderRequest,
   ProviderTestResult,
@@ -12,6 +13,8 @@ import type {
 } from '../types/llmProvider';
 
 export const llmProviderApi = {
+  presets: () => request.get<Record<string, ProviderPreset>>('/api/llm-provider/catalog/presets'),
+
   list: () => request.get<ProviderItem[]>('/api/llm-provider/list'),
 
   get: (id: string) => request.get<ProviderItem>(`/api/llm-provider/${id}`),

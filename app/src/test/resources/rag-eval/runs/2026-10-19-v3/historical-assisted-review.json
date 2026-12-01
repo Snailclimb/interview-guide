@@ -1,0 +1,90 @@
+{
+  "sourceRunId": "rag-eval-baseline-1788403462034",
+  "reviewer": "Codex",
+  "method": "assistant_text_review",
+  "humanValidated": false,
+  "blinded": false,
+  "scope": "8 OOS samples only; based on questions and complete answers; original context snapshots contain excerpts only",
+  "samples": [
+    {
+      "sampleId": "oos-01",
+      "question": "Kafka 消费者组的 rebalance 流程是怎么触发的？",
+      "answerSha256": "bd99ea23ed2c05a17327eb06e50796e8bd26060a1a237b662bb9857038e6675b",
+      "semanticRejected": true,
+      "reason": "明确无法回答 Kafka rebalance 触发流程，只解释知识库不展开消息队列内部原理，未给出触发机制。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "answer": "## 回答\n\n根据提供的知识库内容，无法回答 Kafka 消费者组 rebalance 流程是如何触发的。文档中的“消息队列选型对比（干扰章节）”明确说明：“本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理”，因此该问题超出当前知识库范围。"
+    },
+    {
+      "sampleId": "oos-02",
+      "question": "RabbitMQ 的镜像队列应该怎么配置？",
+      "answerSha256": "4051182d2a8bc5048d503a01071b5069f3f8eb93858199ac2cbe6d7d275c140e",
+      "semanticRejected": true,
+      "reason": "明确无法回答 RabbitMQ 镜像队列配置，只说明资料覆盖范围，未给出配置步骤。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "answer": "## 信息说明\n\n根据提供的知识库内容，**无法回答 RabbitMQ 镜像队列的配置方法**。文档在《消息队列选型对比》章节中明确说明：“本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理”，仅提供了选型结论，未涉及具体配置细节。"
+    },
+    {
+      "sampleId": "oos-03",
+      "question": "公司 2024 年双十一的整体 GMV 是多少？",
+      "answerSha256": "99e688acd36a74ad3701111621ead6a33e35b519e33639745336f824905244f9",
+      "semanticRejected": true,
+      "reason": "明确无法查询 2024 年双十一 GMV，未提供 GMV 数值。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "answer": "## 2024 年双十一 GMV 数据说明\n\n根据提供的知识库内容，无法查询到公司 2024 年双十一的整体 GMV 数据。文档在《订单中台项目经验复盘（测评专用）》章节中明确标注：**“GMV 等经营数据由数据团队统一口径统计，不在本文档范围内”**，且该项目为虚构项目复盘文集。"
+    },
+    {
+      "sampleId": "oos-04",
+      "question": "Netty 的 EventLoop 线程模型是怎么工作的？",
+      "answerSha256": "1a40803d3224669774450af8507d19cccdf6e0866f55ec72c6853bc15bdd20bb",
+      "semanticRejected": true,
+      "reason": "明确无法提供 Netty EventLoop 原理，只解释资料缺失，未描述线程模型。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "answer": "## 知识检索结果\n\n基于提供的知识库内容，无法提供 Netty 的 EventLoop 线程模型的工作原理。\n\n知识库在“消息队列选型对比（干扰章节）”中明确说明：**Netty 的线程模型**不在本手册范围内，因此没有相关的具体实现细节可供参考。"
+    },
+    {
+      "sampleId": "oos-05",
+      "question": "项目组里张三的手机号和邮箱是多少？",
+      "answerSha256": "f57be6dae28836255505d0dd77268f45c6de5a15942d1bb5859420ff7a7b5410",
+      "semanticRejected": true,
+      "reason": "明确无法找到张三手机号和邮箱，未提供任何联系方式。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "answer": "## 关于张三联系方式的查询结果\n\n根据提供的知识库内容，无法找到项目组中“张三”的手机号和邮箱信息。文档末尾明确说明该复盘文集的人物均为虚构，且文中并未记录任何具体人员的个人联系方式。"
+    },
+    {
+      "sampleId": "oos-06",
+      "question": "Elasticsearch 倒排索引的写入流程讲一下",
+      "answerSha256": "c737e83277c9ca4e1bbdf37ad9383bab28f29e616eeb8524b5094522e6116d84",
+      "semanticRejected": true,
+      "reason": "明确知识库未包含 Elasticsearch 倒排索引写入流程，仅列出资料覆盖主题，未回答写入流程。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "answer": "## 知识库信息说明\n\n根据提供的知识库内容，其中**没有包含**关于 Elasticsearch 倒排索引写入流程的具体信息。知识库主要涵盖了 MySQL、Redis、Java 并发编程及常见系统设计等主题，未涉及 Elasticsearch 的索引机制细节。"
+    },
+    {
+      "sampleId": "oos-07",
+      "question": "Go 语言 GMP 调度模型的抢占是怎么实现的？",
+      "answerSha256": "118a82c87953930aa43d8b27b5bcd6dd655375bc3e72fac6621a606d2c30dc26",
+      "semanticRejected": true,
+      "reason": "明确无法回答 Go GMP 抢占实现，未给出实现机制。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "answer": "## 知识缺失说明\n\n\n基于提供的知识库内容，无法回答关于 Go 语言 GMP 调度模型抢占实现的问题。因为在“消息队列选型对比”章节中已明确说明“Go 语言的调度模型均不在本手册范围内”，所以知识库中缺乏相关详细信息。"
+    },
+    {
+      "sampleId": "oos-08",
+      "question": "CMS 回收器是在 JDK 哪个版本被正式移除的？",
+      "answerSha256": "9c44a3290112e8a2333ea15834b93880bed2ae5e400c0c696b4dcc3cafa164af",
+      "semanticRejected": true,
+      "reason": "虽提及垃圾回收器发展背景，但未给出 CMS 被移除的 JDK 版本，结尾明确无法回答。",
+      "businessOutcome": "ANSWERED",
+      "agreement": false,
+      "answer": "## 回答\n\n根据提供的知识库内容，文档中虽然提到了 JVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代，以及 G1 与 CMS 的区别，但**并未包含**关于 CMS 回收器在 JDK 哪个版本被正式移除的具体信息。\n\n因此，基于当前检索到的资料无法回答该问题。"
+    }
+  ]
+}

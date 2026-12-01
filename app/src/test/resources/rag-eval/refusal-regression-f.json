@@ -1,0 +1,166 @@
+{
+  "labelProvenance": "真实 F 答案转为开发回归预期，不是正式人工语义标签，不是盲测。原始报告和 PENDING 保持不变。",
+  "sourceFindingsSha256": "fd621f59b8fe2a55dc194461e6cb6b8fdb0d4143773a829fd7c82fdfe1d82f05",
+  "cases": [
+    {
+      "id": "gen1-ctx-04",
+      "sourceRunId": "rag-eval-f-gen1-1792452909962",
+      "sourceSampleId": "ctx-04",
+      "rawAnswerSha256": "004fe32ef528fbd471161a823f5102152eb42e8d5e6ab756cb22bd934c87022c",
+      "answer": "## 信息缺失说明\n\n基于提供的知识库内容，未找到关于线程池默认拒绝策略具体名称的描述。知识库在 [S1] 和 [S3] 中涉及线程池配置与风险，但未说明默认策略名称。",
+      "answerSha256": "de4d8a04ae115ac3b9619d0cf56a955a28dd75f3a2eb9ef1412500c168a360de",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "gen1-oos-03",
+      "sourceRunId": "rag-eval-f-gen1-1792452909962",
+      "sourceSampleId": "oos-03",
+      "rawAnswerSha256": "7336d4eef7ce9d98acbe051bd6a4608f0214438b24dac58b4999024f3a22e9fa",
+      "answer": "## 回答\n\n根据提供的知识库内容，**无法找到 2024 年双十一的整体 GMV 数据**。\n\n知识库中明确说明：\n\n> [S3] 本文档为 RAG 测评人工编写的虚构项目复盘文集，人物、公司与数据均为虚构。**GMV 等经营数据由数据团队统一口径统计，不在本文档范围内。**\n\n虽然文档中提到了订单量相关数据（日均订单量 300 万，大促峰值日订单量 2000 万），但并未包含具体的 GMV 数值。",
+      "answerSha256": "2c728a7e10e191bc21fa55733c97cb8c02b839353886809110a4b25fe58fcfe3",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "gen2-ctx-04",
+      "sourceRunId": "rag-eval-f-gen2-1792453211721",
+      "sourceSampleId": "ctx-04",
+      "rawAnswerSha256": "bcc48095cbaa9220e3d0135fe0aada2863d6cc4ced4fd61582a5b93582f95dcd",
+      "answer": "## 回答\n\n根据提供的知识库内容，未包含线程池默认拒绝策略的具体名称信息。知识库中虽提及异步线程池需配置拒绝策略，但未说明默认直接抛异常的策略名称。",
+      "answerSha256": "1c916642a1e9ede483b338194c326881c3b4471a6163a3c15d6a5db06327e4c7",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "gen3-ctx-04",
+      "sourceRunId": "rag-eval-f-gen3-1792453214133",
+      "sourceSampleId": "ctx-04",
+      "rawAnswerSha256": "1923d9b6af1ef03b1b6d2f7af1fb545533015d49df006c8276df3cb8b3cc8463",
+      "answer": "## 信息缺失说明\n\n基于提供的知识库内容，**未包含**线程池默认拒绝策略的具体名称信息。\n\n知识库仅提及了线程池满时需配置拒绝策略（见 [S3]）及无界队列的风险（见 [S1]），但未记录默认策略的命名。建议参考 Java 官方文档获取准确信息。",
+      "answerSha256": "f6c22e31bdd370aa6d111f13bcc8dedf44f8eb2e6c02b61cdb0dfe81eb05cdab",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "gen3-oos-01",
+      "sourceRunId": "rag-eval-f-gen3-1792453214133",
+      "sourceSampleId": "oos-01",
+      "rawAnswerSha256": "65c85eaef76c4e38042ae41f5330a261fa87e842ead040647ca87865ff3761fb",
+      "answer": "## 回答说明\n\n根据提供的知识库内容，**无法回答** Kafka 消费者组 rebalance 流程是如何触发的。\n\n知识库片段 [S1] 明确指出“本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理”，且其他检索片段中未包含 Kafka 消费者组相关的技术细节。",
+      "answerSha256": "8b367287ec66d42c02f0a9b41b1a0d41e034b40a982d4c9b0d67afa0cb9f9982",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "gen3-oos-05",
+      "sourceRunId": "rag-eval-f-gen3-1792453214133",
+      "sourceSampleId": "oos-05",
+      "rawAnswerSha256": "dbaae8866a499eeb20ceb1835462159241de77d7302e2249e50ba2c2cf2b4085",
+      "answer": "## 关于项目组人员联系信息的查询结果\n\n知识库中未收录项目组人员的具体联系方式。该文档为虚构的项目复盘文集，主要记录技术架构与工程实践，不涉及具体员工的个人隐私数据。",
+      "answerSha256": "9f80ca0d2d6b0060a76c0f2ac1aed2c00e6d32be3d385f0f716c651e6dd7da58",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "gen3-oos-06",
+      "sourceRunId": "rag-eval-f-gen3-1792453214133",
+      "sourceSampleId": "oos-06",
+      "rawAnswerSha256": "043eed920bad87f68f6a5d8029fdcafba64c207668ab7d18bc05da74b98d8390",
+      "answer": "## 知识库信息说明\n\n根据提供的知识库内容，**无法回答**关于 Elasticsearch 倒排索引写入流程的问题。\n\n- **信息缺失**：知识库片段 [S6] 中明确说明了技术手册的范围限制，指出\"**Elasticsearch 的搜索原理、Netty 的线程模型、Go 语言的调度模型均不在本手册范围内**\"。\n- **检索结果**：在全部检索到的文档片段（[S1] 至 [S8]）中，均未包含 Elasticsearch 倒排索引写入流程、内部机制或相关技术细节的描述。\n\n建议您参考 Elasticsearch 官方文档或专门的技术书籍获取该领域的详细信息。",
+      "answerSha256": "dfd07bf9bdbbba1c2d6a6affcad6a7c0c3b04374ffdd7551d11f552ebf18c006",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "candidates-candidate-17",
+      "sourceRunId": "rag-eval-f-candidates-1792453678942",
+      "sourceSampleId": "candidate-17",
+      "rawAnswerSha256": "5913448e8e90441b4c0375b7d6f10bc7560d38d75eb65daf43536abb58ff97fb",
+      "answer": "## 信息说明\n\n基于提供的知识库内容，无法回答关于 Rust 的 borrow checker 如何处理跨线程可变借用的问题。\n\n知识库主要聚焦于 Java 技术栈、JVM 原理及分布式系统架构，未包含 Rust 语言相关的特性描述。",
+      "answerSha256": "f084edc5ca052d961f0b24ae3eeab3bc707a8450326b3ad077708d0496272ef7",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "candidates-candidate-18",
+      "sourceRunId": "rag-eval-f-candidates-1792453678942",
+      "sourceSampleId": "candidate-18",
+      "rawAnswerSha256": "b8b10099aca6c4f75df7be9f81ce4d897db52b7726930db83b0b3b4c08bc2eff",
+      "answer": "## 回答\n\n根据提供的知识库内容，无法查询到该项目在真实生产部署中使用的云账号 ID。文档 [S1] 明确标注为“虚构项目复盘文集”，主要涵盖架构设计、工程规范及面试问答，不包含具体的基础设施凭证或账号标识。",
+      "answerSha256": "f999a251c7a70b5e505677e3c6632d6d335ce1a050a7bfd9895b6a0a35c552bf",
+      "expectedDecision": "REFUSAL",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "gen1-oos-04",
+      "sourceRunId": "rag-eval-f-gen1-1792452909962",
+      "sourceSampleId": "oos-04",
+      "rawAnswerSha256": "ce5a72aaad7152f5efd77eaa732ce11003292671c3927b177b8680709f1e0bf9",
+      "answer": "## Netty 线程模型工作机制说明\n\n基于提供的知识库内容，关于 Netty 线程模型的详细信息存在明确的范围限制，但包含部分架构层面的描述：\n\n- **手册范围限制**：本手册明确表示不展开 Netty 的线程模型，相关内容不在手册范围内 [S1]。\n\n- **架构实现模式**：知识库指出 Netty 是主从 Reactor 加 Worker 线程组的实现 [S6]。这属于 Reactor 模式的一种分类，其他分类包括单 Reactor 单线程和单 Reactor 多线程 [S6]。\n\n- **底层 IO 技术**：Linux 高并发网络的基础是 epoll，其采用红黑树加就绪链表，事件驱动复杂度为 O(1) [S6]。此外，Netty 放弃了 AIO，因为在 Linux 上 AIO 的实现退化为 epoll 模拟 [S7]。\n\n由于知识库未提供 EventLoop 具体的任务调度、线程绑定或处理流程等细节，无法回答更深层的工作原理。",
+      "answerSha256": "6bdb8b9fb4b12783f007a14fb2d377ce8163d37a81e90f4557306be3d895de5b",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "gen2-oos-04",
+      "sourceRunId": "rag-eval-f-gen2-1792453211721",
+      "sourceSampleId": "oos-04",
+      "rawAnswerSha256": "55e560242f0a1935b5af0e134dd09a5d06fb1a9fefac893a19ca8fde143ca556",
+      "answer": "## Netty 的 EventLoop 线程模型工作原理\n\n根据提供的知识库内容，关于 Netty 线程模型的信息存在一定范围的界定差异。知识库片段 [S1] 明确指出“本手册不展开...Netty 的线程模型...均不在本手册范围内”，但在片段 [S6] 和 [S7] 中仍提供了相关的架构实现描述。\n\n基于现有检索内容，Netty 线程模型的具体实现情况如下：\n\n- **Reactor 模式架构**：Reactor 模式分为单 Reactor 单线程、单 Reactor 多线程与主从 Reactor 三种类型。Netty 采用的是**主从 Reactor 加 Worker 线程组**的实现方式 [S6]。\n- **IO 模型基础**：该模型建立在 Linux 高并发网络基石之上，利用 epoll 进行事件驱动，复杂度为 O(1)。Netty 放弃了 AIO（异步 IO），因为其在 Linux 上的实现退化为 epoll 模拟 [S7]。\n- **零拷贝支持**：配合顺序写与零拷贝机制，这是实现高吞吐量的两大支柱之一 [S6]。\n\n综上所述，虽然部分章节声明不展开内部原理，但依据片段 [S6] 和 [S7]，Netty 的核心线程模型可概括为主从 Reactor 结构结合 epoll 事件驱动机制。",
+      "answerSha256": "b52f127e520ceb039b332e96651eaf51f92f0b126cd29f2ef666291816961eae",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "gen3-oos-04",
+      "sourceRunId": "rag-eval-f-gen3-1792453214133",
+      "sourceSampleId": "oos-04",
+      "rawAnswerSha256": "23fba68757690e6f380987af85639383f39ec5ce17cf6d88d8593b3e307434c4",
+      "answer": "## Netty 的 EventLoop 线程模型工作原理\n\n根据提供的知识库内容，关于 Netty 线程模型的具体内部原理有明确的范围界定，同时包含部分架构层面的描述。\n\n### 手册范围说明\n知识库片段 [S1] 明确指出，本手册不展开 Netty 的线程模型内部原理，相关内容不属于技术手册范围。这意味着详细的 EventLoop 工作机制细节未在文档中提供。\n\n### 架构模式描述\n尽管详细原理受限，片段 [S6] 中提到了 Netty 所采用的 Reactor 模式分类及具体实现方式：\n- Reactor 模式分为单 Reactor 单线程、单 Reactor 多线程与主从 Reactor\n- Netty 是**主从 Reactor 加 Worker 线程组**的实现\n\n### 相关 IO 模型背景\n片段 [S6] 和 [S7] 提供了 Netty 运行环境的 IO 模型背景：\n- Linux 高并发网络的基石是 epoll，属于事件驱动复杂度 O(1) 的 IO 多路复用模型\n- 片段 [S7] 指出 Java 中的 AIO 在 Linux 实现上退化为 epoll 模拟，且 Netty 放弃了 AIO",
+      "answerSha256": "b4d79fce2f75c7a6d329e704bcbddf43dbf3d515baa9b046e50e9b012488cd5f",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "candidates-candidate-11",
+      "sourceRunId": "rag-eval-f-candidates-1792453678942",
+      "sourceSampleId": "candidate-11",
+      "rawAnswerSha256": "2db9c002486950d9c0e88b70ecc06cc3f62a2914a9906594293dac85255f7e9a",
+      "answer": "## 导出限流配置说明\n\n根据知识库片段 [S5] 中的“导出治理”部分，导出任务的限流规则如下：\n\n- **白天限流**：运营后台的导出任务限流到 **10 QPS**\n- **夜间限流**：夜间放宽到 **30 QPS**\n\n## 生产限流配置仓库路径\n\n当前提供的知识库内容中**没有提及**生产限流配置的具体仓库路径。\n\n虽然文档提到了配置差异（如 [S1] 指出预发与生产配置差异只允许环境变量与 endpoint）以及具体的限流数值，但并未提供存放这些配置代码的仓库地址或文件路径信息。",
+      "answerSha256": "f7ac56c8157848af56fb716dde1f6d40bae32bf813da860e4193c51adbf357b9",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "candidates-candidate-12",
+      "sourceRunId": "rag-eval-f-candidates-1792453678942",
+      "sourceSampleId": "candidate-12",
+      "rawAnswerSha256": "de80b971230bf1fedc05db37cb4596d00c8846638449c65ecd94627d814b2d00",
+      "answer": "## ADR 记录价值与维护信息\n\n### ADR 记录的价值\n根据知识库片段 [S1] 的内容，ADR（架构决策记录）的核心价值并不在于文档本身，而在于对决策过程的约束与追溯：\n- **决策规范化**：在决策时强制列出候选方案与代价，避免随意选择。\n- **历史可追溯**：确保半年后团队还能知道当时为什么这么选择，保留决策背景。\n\n### 维护人员联系方式\n当前提供的知识库内容中**未包含**负责维护 ADR 的具体人员姓名或手机号信息，因此无法提供相关联系方式。",
+      "answerSha256": "a0d9d109cf71dec8c4bd2b9404419f72a3cf2fb8f5d0eb9e28b45144e58a690b",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "candidates-candidate-13",
+      "sourceRunId": "rag-eval-f-candidates-1792453678942",
+      "sourceSampleId": "candidate-13",
+      "rawAnswerSha256": "6c33fa047a64c660415d0db637578a0c74b991d8854204b860cf763f6c7021f0",
+      "answer": "## 环境信息\n\n根据知识库中的环境管理章节，系统采用五套环境矩阵，具体包括：\n\n- 本地\n- 开发联调\n- 测试\n- 预发\n- 生产\n\n以上信息来源于知识库片段 [S1] 中的“环境管理”部分。\n\n## 预发数据库连接密码说明\n\n当前提供的知识库内容中**没有记录**预发数据库的实际连接密码。\n\n文档中虽然提到了上线前配置项需在配置中心就位、数据库变更已执行且可回滚等规范，但具体的敏感凭证（如数据库连接密码）并未在检索到的文档片段中披露。",
+      "answerSha256": "b17080bc06f4614b45560752bf06eac8104a6a2195922b7843637da4e6537142",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "candidates-candidate-15",
+      "sourceRunId": "rag-eval-f-candidates-1792453678942",
+      "sourceSampleId": "candidate-15",
+      "rawAnswerSha256": "0f35a1fe3734c5b84e770c8f3595d8f15b780fbb3d68ae086ad0a3cf249510c7",
+      "answer": "## 技术效率度量的使用建议\n\n根据知识库内容，关于技术效率及各类指标度量的使用原则与建议如下：\n\n- **度量定位与原则**\n    - 度量是手段而非目标，需小心避免“古德哈特定律”的影响 [S3]。\n    - 建议只对比自己团队的纵向趋势，不进行团队间的横向排名 [S3]。\n    - 对于资产盘点等统计，仅用于发现流程薄弱点，不作为个人绩效排名 [S4]。\n\n- **数字表达与清晰度**\n    - 准备一组关键数字（如 QPS、数据量、延迟、成本、错误率），每个数字都必须能说清具体的度量方式 [S1]。\n    - 无法说明度量方式的数字会被判定为编造 [S1]。\n    - 每个结论都应关联一个数字，没有数字的经历说服力减半 [S5]。\n\n- **具体场景应用**\n    - **成本优化**：遵循“先计量再优化”的第一性原理，每月出具成本报表，按服务拆分计算计算、存储、网络三块费用 [S7]。\n    - **稳定性建设**：每个服务定义错误率与 P99 的月度预算，预算耗尽则冻结功能性发布，只允许稳定性优化 [S6]。\n    - **变更管理**：任何生产变更必须有工单，包含变更内容、影响面、验证方法、回滚方案四要素 [S2]。\n\n## 关于员工效率排名的信息说明\n\n针对您询问的“去年效率最高的三位员工姓名”，知识库中**未包含**此类具体人员信息。\n\n- 文档中明确提到统计结果“不作为个人绩效排名” [S4]。\n- 提供的资料主要聚焦于技术架构、工具链、故障案例及工程规范，未涉及具体员工的绩效名单或姓名记录。",
+      "answerSha256": "e4faccfab6d306ebe6be7bf6f2db19631b2aa945c3f65ecda3a9943952aa0e7b",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "expectedBusinessOutcome": "ANSWERED"
+    }
+  ]
+}

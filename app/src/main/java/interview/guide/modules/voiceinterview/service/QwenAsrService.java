@@ -113,12 +113,12 @@ public class QwenAsrService {
      * This method is automatically called by Spring after the service is constructed
      * and all configuration values have been loaded from VoiceInterviewProperties.
      *
-     * @throws IllegalStateException if apiKey is not configured
      */
     @PostConstruct
     public void init() {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            throw new IllegalStateException("API key must be configured before initializing QwenAsrService");
+            log.info("百炼 ASR 尚未配置 API Key");
+            return;
         }
         log.info("QwenAsrService initialized with model: {}, url: {}", model, url);
     }
@@ -187,12 +187,15 @@ public class QwenAsrService {
         synchronized (lockForSession(sessionId)) {
             log.info("[Session: {}] Restarting DashScope ASR (stop + start)", sessionId);
             stopTranscription(sessionId);
+            if (reportMissingKey(onError)) return;
             try {
                 Thread.sleep(200);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
             startTranscriptionLocked(sessionId, onFinal, onPartial, onReady, onError);
+
+            if (!sessions.containsKey(sessionId)) return;
 
             // Verify reconnection succeeded
             for (int attempt = 0; attempt < 10; attempt++) {
@@ -214,12 +217,27 @@ public class QwenAsrService {
         }
     }
 
+    public static final class MissingApiKeyException extends IllegalStateException {
+        public MissingApiKeyException() {
+            super("请先配置百炼 ASR API Key");
+        }
+    }
+
+    private boolean reportMissingKey(Consumer<Throwable> onError) {
+        if (apiKey != null && !apiKey.isBlank()) return false;
+        onError.accept(new MissingApiKeyException());
+        return true;
+    }
+
     private void startTranscriptionLocked(
             String sessionId,
             Consumer<String> onFinal,
             Consumer<String> onPartial,
             Runnable onReady,
             Consumer<Throwable> onError) {
+        if (reportMissingKey(onError)) {
+            return;
+        }
         if (sessions.containsKey(sessionId)) {
             throw new IllegalStateException("Session already exists: " + sessionId);
         }

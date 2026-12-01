@@ -2,8 +2,10 @@ package interview.guide.modules.llmprovider.controller;
 
 import interview.guide.common.result.Result;
 import interview.guide.modules.llmprovider.dto.DefaultProviderDTO;
+import interview.guide.modules.llmprovider.dto.DefaultProviderResponse;
 import interview.guide.modules.llmprovider.dto.ProviderDTO;
 import interview.guide.modules.llmprovider.service.LlmProviderConfigService;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +25,16 @@ class LlmProviderControllerTest {
 
     @Mock private LlmProviderConfigService configService;
     @InjectMocks private LlmProviderController controller;
+
+    @Test
+    @DisplayName("旧客户端可只提交目标向量服务，无需携带重建状态字段")
+    void acceptsEmbeddingSwitchRequest() {
+        var request = JsonMapper.builder().build().readValue(
+            "{\"defaultEmbeddingProvider\":\"target\"}", DefaultProviderDTO.class);
+        controller.updateDefaultEmbeddingProvider(request);
+        assertEquals("target", request.defaultEmbeddingProvider());
+        verify(configService).updateDefaultEmbeddingProvider(request);
+    }
 
     @Test
     @DisplayName("listProviders 返回 provider 列表")
@@ -47,9 +59,9 @@ class LlmProviderControllerTest {
     @DisplayName("getDefaultProvider 返回全局默认 provider")
     void getDefaultProviderReturnsDefaultProvider() {
         when(configService.getDefaultProvider())
-            .thenReturn(new DefaultProviderDTO("glm"));
+            .thenReturn(new DefaultProviderResponse("glm", "dashscope", null, false));
 
-        Result<DefaultProviderDTO> result = controller.getDefaultProvider();
+        Result<DefaultProviderResponse> result = controller.getDefaultProvider();
 
         assertEquals(200, result.getCode());
         assertEquals("glm", result.getData().defaultProvider());

@@ -25,6 +25,7 @@ public class LlmProviderProperties {
         private String baseUrl;
         private String apiKey;
         private String model;
+        private List<String> alternativeModels = List.of();
         private String embeddingModel;
         private Integer embeddingDimensions;
         private Boolean supportsEmbedding;

@@ -1,0 +1,138 @@
+[
+  {
+    "main": "interview.guide.rag.RagHumanReview",
+    "args": [
+      "export",
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "rag-eval/dataset-v2.jsonl",
+      "app/build/reports/rag-f-execution/review/gen1"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagQualityGate",
+    "args": [
+      "diagnostic",
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "rag-eval/dataset-v2.jsonl",
+      "rag-eval/evaluation-e/splits-v1.json",
+      "app/build/reports/rag-regression/rag-regression-evidence-da0e5b3e-a345-401f-af60-ee151365413e.json",
+      "rag-eval/evaluation-e/gate-policy-v1.json",
+      "app/build/reports/rag-f-execution/gates/gen1"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagHumanReview",
+    "args": [
+      "export",
+      "app/build/reports/rag-eval/rag-eval-f-gen2-1792453211721.json",
+      "rag-eval/dataset-v2.jsonl",
+      "app/build/reports/rag-f-execution/review/gen2"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagQualityGate",
+    "args": [
+      "diagnostic",
+      "app/build/reports/rag-eval/rag-eval-f-gen2-1792453211721.json",
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "rag-eval/dataset-v2.jsonl",
+      "rag-eval/evaluation-e/splits-v1.json",
+      "app/build/reports/rag-f-execution/verification/repeat/rag-regression-evidence-1044f535-e766-48c3-b312-14a3ec57e02c.json",
+      "rag-eval/evaluation-e/gate-policy-v1.json",
+      "app/build/reports/rag-f-execution/gates/gen2"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagHumanReview",
+    "args": [
+      "export",
+      "app/build/reports/rag-eval/rag-eval-f-gen3-1792453214133.json",
+      "rag-eval/dataset-v2.jsonl",
+      "app/build/reports/rag-f-execution/review/gen3"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagQualityGate",
+    "args": [
+      "diagnostic",
+      "app/build/reports/rag-eval/rag-eval-f-gen3-1792453214133.json",
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "rag-eval/dataset-v2.jsonl",
+      "rag-eval/evaluation-e/splits-v1.json",
+      "app/build/reports/rag-f-execution/verification/repeat/rag-regression-evidence-1044f535-e766-48c3-b312-14a3ec57e02c.json",
+      "rag-eval/evaluation-e/gate-policy-v1.json",
+      "app/build/reports/rag-f-execution/gates/gen3"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagHumanReview",
+    "args": [
+      "export",
+      "app/build/reports/rag-eval/rag-eval-f-candidates-1792453678942.json",
+      "rag-eval/evaluation-e/holdout-candidates-v2.jsonl",
+      "app/build/reports/rag-f-execution/review/candidates"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagQualityGate",
+    "args": [
+      "diagnostic",
+      "app/build/reports/rag-eval/rag-eval-f-candidates-1792453678942.json",
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "rag-eval/evaluation-e/holdout-candidates-v2.jsonl",
+      "rag-eval/evaluation-e/splits-v1.json",
+      "app/build/reports/rag-regression/rag-regression-evidence-da0e5b3e-a345-401f-af60-ee151365413e.json",
+      "rag-eval/evaluation-e/gate-policy-v1.json",
+      "app/build/reports/rag-f-execution/gates/candidates"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagDatasetReview",
+    "args": [
+      "export",
+      "rag-eval/dataset-v2.jsonl",
+      "app/build/reports/rag-f-execution/review/dataset"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagDatasetReview",
+    "args": [
+      "export",
+      "rag-eval/evaluation-e/holdout-candidates-v2.jsonl",
+      "app/build/reports/rag-f-execution/review/dataset"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagEvalComparison",
+    "args": [
+      "app/src/test/resources/rag-eval/baselines/rag-eval-baseline-1788403462034.json",
+      "app/build/reports/rag-eval/rag-eval-f-production-1792452863668.json",
+      "app/build/reports/rag-f-execution/comparisons/history-baseline"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagEvalComparison",
+    "args": [
+      "app/src/test/resources/rag-eval/runs/2026-10-19-v3/rag-eval-v3-1792400771211.json",
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "app/build/reports/rag-f-execution/comparisons/history-v3"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagEvalComparison",
+    "args": [
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "app/build/reports/rag-eval/rag-eval-f-gen2-1792453211721.json",
+      "app/build/reports/rag-f-execution/comparisons/repeat-2"
+    ]
+  },
+  {
+    "main": "interview.guide.rag.RagEvalComparison",
+    "args": [
+      "app/build/reports/rag-eval/rag-eval-f-gen1-1792452909962.json",
+      "app/build/reports/rag-eval/rag-eval-f-gen3-1792453214133.json",
+      "app/build/reports/rag-f-execution/comparisons/repeat-3"
+    ]
+  }
+]

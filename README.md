@@ -134,8 +134,18 @@ InterviewGuide 是一个集成了简历分析、模拟面试（文字 + 语音�
 
 - **多 Provider 管理**：内置 DashScope、LM Studio、Kimi、DeepSeek、GLM 等 OpenAI 兼容 Provider 配置。
 - **默认模型切换**：支持在设置页切换默认聊天模型和默认向量模型，不需要频繁修改源码配置。
-- **语音服务配置**：ASR/TTS 配置可视化管理，支持语音服务连通性测试。
-- **配置安全落盘**：运行时配置默认写入用户目录 `~/.interview-guide/`，支持 API Key 加密配置。
+- **语音服务配置**：实时识别使用百炼，可选百炼或 DeepSeek 合成面试官语音。设置页展示实际合成服务、音色和采样率。
+- **配置存储**：聊天与向量 Provider 使用 PostgreSQL 持久化，API Key 加密存储。
+
+内置聊天预设与设置页共用 `application.yml` 中的模型目录，可手动输入自定义部署的模型 ID。百炼默认使用 Flash 档，也可选 Qwen4-Max。新部署可用 `AI_BAILIAN_BASE_URL` 指定百炼工作空间专属的 OpenAI 兼容地址。新部署的 GLM 使用标准 API。升级会保留已有 Coding Plan 的端点和模型。如需切换，可在设置页配置标准 API 地址、模型和相应密钥。LM Studio 的模型 ID 须与本机已加载的模型一致。
+
+仅使用 DeepSeek 文字面试时，首次安装可设置 `APP_AI_DEFAULT_PROVIDER=deepseek`、`PROVIDER_DEEPSEEK_API_KEY` 和 `APP_AI_CONFIG_ENCRYPTION_KEY`。已安装实例在设置页选择默认聊天服务。语音识别与知识库向量化分别需要相应服务的凭据。
+
+首次安装使用 1024 维的 `qwen3.7-text-embedding`。升级会迁移匹配旧内置聊天预设的记录，并保留现有 Embedding 模型。
+
+存量向量按升级时配置的默认向量服务登记来源。滚动部署时，旧实例写入的分块缺少模型标识，会被新版数据库拒绝。请把向量写入任务交给新版实例，并在所有查询实例升级后再发起首次模型切换。若以前手动混用过模型，请先用确定的模型重新向量化受影响的知识库。设置页切换向量服务时会在后台按分块重建，查询继续使用当前索引，全部就绪后原子切换。失败可在设置页重试。再次选择原 Provider 可复用上一版向量，仅补算新增或变更的分块。要更换正在使用的模型或端点，请先用新的 Provider ID 添加目标配置。
+
+要用 DeepSeek 朗读面试问题，在部署环境设置 `APP_VOICE_TTS_PROVIDER=deepseek` 和 `PROVIDER_DEEPSEEK_API_KEY` 后重启后端。可用音色为 `stella` 和 `tide`，由 `APP_VOICE_DEEPSEEK_VOICE` 选择。聊天模型可独立选择。实时字幕仍需要百炼 ASR。本项目已接入 DeepSeek 聊天与 TTS。官方另外提供文件转写、OCR、文件解析、联网搜索、URL 读取与内容审核。[DeepSeek 应用 API](https://api-docs.deepseek.com/guides/build_a_chatbot/) · [语音合成](https://api-docs.deepseek.com/guides/tts/)
 
 ### TODO
 
@@ -292,7 +302,7 @@ cd interview-guide
 
 ### 2. 配置环境变量
 
-推荐复制 `.env.example` 为 `.env`，后端 `bootRun` 会自动读取根目录 `.env`。需要填写 `AI_BAILIAN_API_KEY`（DashScope 文本模型、ASR 和 TTS）、`APP_AI_CONFIG_ENCRYPTION_KEY`（Provider 密钥加密）和 `RUSTFS_RPC_SECRET`（RustFS 内部 RPC 认证）：
+推荐复制 `.env.example` 为 `.env`，后端 `bootRun` 会自动读取根目录 `.env`。默认百炼配置使用 `AI_BAILIAN_API_KEY`，Provider 密钥加密需要 `APP_AI_CONFIG_ENCRYPTION_KEY`。使用项目自带的 RustFS 时，另用 `openssl rand -hex 32` 生成 `RUSTFS_RPC_SECRET`。
 
 ```bash
 cp .env.example .env
@@ -301,7 +311,7 @@ cp .env.example .env
 # AI_BAILIAN_API_KEY=your_dashscope_api_key
 # APP_AI_CONFIG_ENCRYPTION_KEY=your_random_long_secret
 # RUSTFS_RPC_SECRET=your_random_rpc_secret
-# AI_MODEL=qwen3.5-flash
+# AI_MODEL=qwen3.8-flash
 ```
 
 如果你更习惯通过 shell 环境变量注入，也可以这样设置：
@@ -397,7 +407,7 @@ Docker Compose 编排了 5 个服务：PostgreSQL（pgvector）、Redis、RustFS
 
 ### 2. 快速启动
 
-在项目根目录下执行：
+首次部署在项目根目录执行以下步骤。已部署 MinIO 的实例请先按下方「从 MinIO 升级」迁移历史文件。
 
 `.env.example` 中的 PostgreSQL、Redis、RustFS 已与 `docker-compose.yml` 对齐（数据库用户 `postgres` / 密码 `password`，RustFS 默认账号和密钥均为 `rustfsadmin`）。复制为 `.env` 后填写 AI Key、Provider 加密密钥和 RustFS RPC 密钥；已有 `.env` 的用户需要补充 `RUSTFS_RPC_SECRET`。修改 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 时，完整部署中的 RustFS 和后端会使用同一组值；本地 `bootRun` 则需同步修改 `APP_STORAGE_ACCESS_KEY` / `APP_STORAGE_SECRET_KEY`。已有数据库的密码应与 `.env` 保持一致。
 
@@ -410,7 +420,7 @@ cp .env.example .env
 # 必填：AI_BAILIAN_API_KEY=your_key_here
 # 必填：APP_AI_CONFIG_ENCRYPTION_KEY=your_random_long_secret
 # 必填：RUSTFS_RPC_SECRET=your_random_rpc_secret
-# 可选：AI_MODEL=qwen3.5-flash   # 默认值为 qwen3.5-flash
+# 可选：AI_MODEL=qwen3.8-flash   # 默认值为 qwen3.8-flash
 # 也可以在设置页维护 DashScope、Kimi、DeepSeek、GLM、LM Studio 等 Provider
 #
 # 面试参数配置（可选）：
@@ -422,6 +432,51 @@ docker compose -f docker-compose.yml up -d --build
 ```
 
 > **仅启动依赖服务**：如果只想本地开发调试（用 `./gradlew :app:bootRun` 启动后端），可以只启动基础设施：`docker compose -f docker-compose.yml up -d postgres redis rustfs`。先按上面的要求配置 `.env`，存储桶会在后端启动时自动检查并创建。
+
+#### 从 MinIO 升级
+
+旧版文件位于 `minio_data` 卷，新版使用 `rustfs_data`。数据库继续使用原来的对象键。以下步骤适用于项目默认的单桶部署，示例桶名为 `interview-guide`。沿用原 Compose 项目名和工作目录，以便使用原有数据库和数据卷。
+
+1. 更新代码前，备份数据库和旧卷，保存旧编排文件，并记下一条能下载的知识库记录及其文件校验值。在维护窗口暂停外部写入和其他上传客户端，停止前后端，保持旧 MinIO 运行。
+
+   ```bash
+   cp docker-compose.yml docker-compose.minio.yml
+   docker compose -f docker-compose.minio.yml stop frontend app
+   ```
+
+2. 更新代码，保留原 `.env`、数据库密码和 Provider 加密密钥，补齐 RustFS 凭证及随机生成的 `RUSTFS_RPC_SECRET`。确认 `APP_STORAGE_BUCKET` 与旧桶一致。用临时容器挂载正式的 RustFS 数据卷，通过本机备用端口启动，旧 MinIO 继续占用 9000/9001。
+
+   ```bash
+   docker compose -f docker-compose.yml run -d --rm --no-deps \
+     --name interview-rustfs-migrate -p 127.0.0.1:19000:9000 rustfs
+   curl --fail --retry 15 --retry-connrefused http://127.0.0.1:19000/health/ready
+   ```
+
+3. 在部署主机运行 `rclone config`，创建两个 S3 remote。`oldminio` 使用 MinIO 凭证和端点 `http://127.0.0.1:9000`（provider 选 `Minio`），`newrustfs` 使用新凭证和端点 `http://127.0.0.1:19000`（provider 选 `Other`）。目标使用专用空桶，区域按部署配置填写，默认是 `us-east-1`。复制后下载两端的对象逐一核对，全部成功再切换。
+
+   ```bash
+   bucket=interview-guide
+   rclone mkdir "newrustfs:$bucket" &&
+     rclone copy "oldminio:$bucket" "newrustfs:$bucket" &&
+     rclone check --download "oldminio:$bucket" "newrustfs:$bucket"
+   ```
+
+4. 停止临时容器和旧 MinIO，释放端口，再启动正式服务。保留旧容器和 `minio_data` 卷。用原知识库记录下载文件（`GET /api/knowledgebase/{id}/download`），与升级前的校验值比对，通过后再开放写入。
+
+   ```bash
+   docker stop interview-rustfs-migrate &&
+     docker compose -f docker-compose.minio.yml stop minio &&
+     docker compose -f docker-compose.yml up -d --build
+   ```
+
+**回退到旧存储。** 如果复制或校验失败，旧 MinIO 仍在运行，可停止临时容器，用旧编排恢复前后端。如果已切换且仍处于暂停写入的维护窗口，依次执行以下命令。若已恢复写入，先暂停写入并核对切换后新增、更新和删除的对象，确保旧桶与数据库一致，再回退。
+
+```bash
+docker compose -f docker-compose.yml stop frontend app rustfs &&
+  docker compose -f docker-compose.minio.yml start minio &&
+  curl --fail --retry 15 --retry-connrefused http://127.0.0.1:9000/minio/health/ready &&
+  docker compose -f docker-compose.minio.yml up -d --no-deps --no-build app frontend
+```
 
 ### 3. 服务访问
 
@@ -534,7 +589,7 @@ docker compose -f docker-compose.dev.yml up -d --force-recreate postgres redis
 
 ### Q: 设置页新增/切换模型后不生效？
 
-运行时 Provider 配置默认写到 `~/.interview-guide/llm-providers.yml` 和 `~/.interview-guide/llm-providers.env`。可以在设置页点击测试连接，或调用 `/api/llm-provider/reload` 重新加载配置。Docker 部署时如果希望配置持久化，建议为该目录挂载卷。
+聊天和向量 Provider 首次从应用配置写入 PostgreSQL，后续通过设置页修改。手动重载会清理模型客户端缓存。设置页展示的可选模型来自应用配置。
 
 ### Q: 语音面试提示“连接已断开，请刷新页面重试”？
 

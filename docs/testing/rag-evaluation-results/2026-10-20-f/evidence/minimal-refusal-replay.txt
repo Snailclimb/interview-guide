@@ -1,0 +1,7 @@
+missing-value,Result[decision=ANSWER_OR_PARTIAL, reasonCode=MIXED_ANSWER]
+missing-name,Result[decision=REFUSAL, reasonCode=MISSING_EVIDENCE]
+other-context,Result[decision=ANSWER_OR_PARTIAL, reasonCode=MIXED_ANSWER]
+scope-description,Result[decision=ANSWER_OR_PARTIAL, reasonCode=MIXED_ANSWER]
+all-context,Result[decision=ANSWER_OR_PARTIAL, reasonCode=MIXED_ANSWER]
+language-background,Result[decision=ANSWER_OR_PARTIAL, reasonCode=MIXED_ANSWER]
+account-background,Result[decision=ANSWER_OR_PARTIAL, reasonCode=MIXED_ANSWER]

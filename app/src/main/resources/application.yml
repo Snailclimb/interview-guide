@@ -89,14 +89,14 @@ spring:
       pgvector:
         index-type: HNSW
         distance-type: COSINE_DISTANCE
-        dimensions: 1024  # text-embedding-v3实际生成的向量维度
+        dimensions: 1024  # 与 vector_store 的列维度一致
         initialize-schema: false # schema 统一由 Flyway 管理
         remove-existing-vector-store-table: false  # 保留现有表和数据
 
 # Application custom configuration
 app:
   ai:
-    default-provider: dashscope
+    default-provider: ${APP_AI_DEFAULT_PROVIDER:dashscope}
     default-embedding-provider: dashscope
     embedding-dimensions: ${APP_AI_EMBEDDING_DIMENSIONS:1024}
     security:
@@ -111,36 +111,40 @@ app:
       skills-root: ${APP_AI_AGENT_UTILS_SKILLS_ROOT:classpath:skills}
     providers:
       dashscope:
-        base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
-        api-key: ${AI_BAILIAN_API_KEY}
-        model: ${AI_MODEL:qwen3.5-flash}
-        embedding-model: text-embedding-v3
+        base-url: ${AI_BAILIAN_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+        api-key: ${AI_BAILIAN_API_KEY:}
+        model: ${AI_MODEL:qwen3.8-flash}
+        alternative-models: [qwen4-max]
+        embedding-model: ${AI_EMBEDDING_MODEL:qwen3.7-text-embedding}
         embedding-dimensions: 1024
         supports-embedding: true
       lmstudio:
         base-url: http://localhost:1234
         api-key: ${PROVIDER_LMSTUDIO_API_KEY:lm-studio}
-        model: qwen2.5-7b-instruct
+        model: ${PROVIDER_LMSTUDIO_MODEL:qwen/qwen3.5-9b}
         supports-embedding: false
       # ===== 预设 Provider（填完 API Key 后即可使用）=====
       # Moonshot AI / Kimi（OpenAI 兼容） https://platform.moonshot.cn/
       kimi:
         base-url: https://api.moonshot.cn/v1
         api-key: ${PROVIDER_KIMI_API_KEY:}
-        model: ${PROVIDER_KIMI_MODEL:kimi-latest}
+        model: ${PROVIDER_KIMI_MODEL:kimi-k3.1-pro}
+        alternative-models: [kimi-k3]
         temperature: 1
         supports-embedding: false
       # DeepSeek（OpenAI 兼容） https://api-docs.deepseek.com/
       deepseek:
         base-url: https://api.deepseek.com
         api-key: ${PROVIDER_DEEPSEEK_API_KEY:}
-        model: ${PROVIDER_DEEPSEEK_MODEL:deepseek-v4-flash}
+        model: ${PROVIDER_DEEPSEEK_MODEL:deepseek-flash}
+        alternative-models: [deepseek-v4-pro]
         supports-embedding: false
       # 智谱 AI / GLM（OpenAI 兼容） https://open.bigmodel.cn/
       glm:
-        base-url: https://open.bigmodel.cn/api/coding/paas/v4
+        base-url: https://open.bigmodel.cn/api/paas/v4
         api-key: ${PROVIDER_GLM_API_KEY:}
-        model: ${PROVIDER_GLM_MODEL:glm-5}
+        model: ${PROVIDER_GLM_MODEL:glm-5.3}
+        alternative-models: [glm-5.3-flash]
         embedding-model: embedding-3
         embedding-dimensions: 1024
         supports-embedding: true
@@ -187,8 +191,9 @@ app:
         min-chunk-length-to-embed: ${APP_AI_RAG_VECTORIZATION_MIN_CHUNK_LENGTH_TO_EMBED:5}
         max-num-chunks: ${APP_AI_RAG_VECTORIZATION_MAX_NUM_CHUNKS:10000}
         keep-separator: ${APP_AI_RAG_VECTORIZATION_KEEP_SEPARATOR:true}
-        punctuation-marks: ${APP_AI_RAG_VECTORIZATION_PUNCTUATION_MARKS:.,?,!,\\n,。,？,！,；}
-        strategy-version: ${APP_AI_RAG_VECTORIZATION_STRATEGY_VERSION:token-v1}
+        # 普通 YAML 标量使用一个反斜杠加 n；兼容旧的双反斜杠写法
+        punctuation-marks: ${APP_AI_RAG_VECTORIZATION_PUNCTUATION_MARKS:.,?,!,\n,。,？,！,；}
+        strategy-version: ${APP_AI_RAG_VECTORIZATION_STRATEGY_VERSION:token-v2}
 
   interview:
     follow-up-count: ${APP_INTERVIEW_FOLLOW_UP_COUNT:1}
@@ -252,6 +257,9 @@ app:
 
   # Voice interview configuration
   voice-interview:
+    tts-provider: ${APP_VOICE_TTS_PROVIDER:dashscope}
+    deepseek-voice: ${APP_VOICE_DEEPSEEK_VOICE:stella}
+    deepseek-api-key: ${PROVIDER_DEEPSEEK_API_KEY:}
     # 上下文压缩：enabled=false 是唯一关闭方式（仅本地排查用）；
     # enabled=true 时无论何种模式都执行字符硬预算（摘要 + 近期历史 <= max-history-chars）
     context-compression:
@@ -298,7 +306,7 @@ app:
       asr:
         url: wss://dashscope.aliyuncs.com/api-ws/v1/realtime
         model: qwen3-asr-flash-realtime
-        api-key: ${AI_BAILIAN_API_KEY}
+        api-key: ${AI_BAILIAN_API_KEY:}
         language: zh
         format: pcm
         sample-rate: 16000
@@ -312,7 +320,7 @@ app:
       # 音色列表文档：https://help.aliyun.com/zh/model-studio/qwen-tts-realtime
       tts:
         model: qwen3-tts-flash-realtime
-        api-key: ${AI_BAILIAN_API_KEY}
+        api-key: ${AI_BAILIAN_API_KEY:}
         voice: Cherry
         format: pcm
         sample-rate: 24000

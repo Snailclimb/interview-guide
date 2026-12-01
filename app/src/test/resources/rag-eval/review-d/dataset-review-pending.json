@@ -1,0 +1,1117 @@
+{
+  "reviews" : [ {
+    "sampleSha256" : "ad76a130f580fec3c112010d5573a84388c6229ed5599c4096129f211ed5bbb4",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-g1-region",
+      "text" : "G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒"
+    } ],
+    "id" : "fact-01",
+    "fixture" : "java-guide.md",
+    "question" : "G1 回收器的堆内存划分方式和默认停顿目标是什么？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-g1-region",
+        "text" : "G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒",
+        "sourceQuote" : "G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "86d7f154d4a2366cd54aa67059c71db205ff220c4e04a218c75b845524f78606",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-zgc",
+      "text" : "停顿时间不超过 1 毫秒，支持 TB 级堆"
+    } ],
+    "id" : "fact-02",
+    "fixture" : "java-guide.md",
+    "question" : "ZGC 回收器的停顿时间和支持的堆规模是多少？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-zgc",
+        "text" : "停顿时间不超过 1 毫秒，支持 TB 级堆",
+        "sourceQuote" : "停顿时间不超过 1 毫秒，支持 TB 级堆"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "78546b0b25024f973c1aa53c1f5f9b1f67c9f058784847f33311fee467b6ddd1",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-hm-tree",
+      "text" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+    } ],
+    "id" : "fact-03",
+    "fixture" : "java-guide.md",
+    "question" : "HashMap 链表什么时候会转换成红黑树？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-hm-tree",
+        "text" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树",
+        "sourceQuote" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "863ef218e9453ff1a28fcaa4b09ddc679b17577411b1bafa5773c9a8ccca7014",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-hm-capacity",
+      "text" : "默认初始容量是 16，负载因子是 0.75"
+    } ],
+    "id" : "fact-04",
+    "fixture" : "java-guide.md",
+    "question" : "HashMap 的默认初始容量和负载因子是多少？扩容规则是什么？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-hm-capacity",
+        "text" : "默认初始容量是 16，负载因子是 0.75",
+        "sourceQuote" : "默认初始容量是 16，负载因子是 0.75"
+      }, {
+        "id" : "jg-hm-resize-v2",
+        "text" : "元素数量超过容量乘以负载因子时触发扩容，扩容为原来的两倍",
+        "sourceQuote" : "元素数量超过容量乘以负载因子时触发扩容，扩容为原来的两倍"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "53b21983b8fc56fd778ec47716e6b04f089edbae06019913a11f532880ac84a1",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-tp-params",
+      "text" : "corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler"
+    } ],
+    "id" : "fact-05",
+    "fixture" : "java-guide.md",
+    "question" : "线程池的构造函数有哪七个核心参数？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-tp-params",
+        "text" : "corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler",
+        "sourceQuote" : "corePoolSize、maximumPoolSize、keepAliveTime、unit、workQueue、threadFactory、handler"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "384eed4784c18a6974cf9bca80dfe1ef2a6f78aa90d13fec9a50616a628ecbfa",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-tp-reject",
+      "text" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务"
+    } ],
+    "id" : "fact-06",
+    "fixture" : "java-guide.md",
+    "question" : "JDK 内置的四种线程池拒绝策略分别是什么？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-tp-reject",
+        "text" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务",
+        "sourceQuote" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "116902001ee1ea8580d36b30d4a4a254030bb1362acdce877fa572d60d17c021",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-rdb",
+      "text" : "RDB 是某一时刻的全量二进制快照"
+    }, {
+      "id" : "jg-aof",
+      "text" : "AOF 记录每条写命令"
+    } ],
+    "id" : "fact-07",
+    "fixture" : "java-guide.md",
+    "question" : "Redis 的 RDB 和 AOF 两种持久化方式各自的原理是什么？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-rdb",
+        "text" : "RDB 是某一时刻的全量二进制快照",
+        "sourceQuote" : "RDB 是某一时刻的全量二进制快照"
+      }, {
+        "id" : "jg-aof",
+        "text" : "AOF 记录每条写命令",
+        "sourceQuote" : "AOF 记录每条写命令"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "9f1b21ce5b28b5f30bc7caf30cbbce801982bf6ff42bef22b59edd2a6c8b2f25",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-appendfsync",
+      "text" : "策略有 always、everysec、no 三种，默认 everysec 表示每秒刷盘一次"
+    } ],
+    "id" : "fact-08",
+    "fixture" : "java-guide.md",
+    "question" : "AOF 的 appendfsync 有哪几种刷盘策略？默认是哪种？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-appendfsync",
+        "text" : "策略有 always、everysec、no 三种，默认 everysec 表示每秒刷盘一次",
+        "sourceQuote" : "策略有 always、everysec、no 三种，默认 everysec 表示每秒刷盘一次"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "6e307468e5051876f2a13d4337f0183294c238b7afc7cafd6845ee47e51d69b5",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-hui-biao",
+      "text" : "通过二级索引查询完整行需要回表"
+    }, {
+      "id" : "jg-secondary",
+      "text" : "二级索引的叶子节点存储主键值而不是行地址"
+    } ],
+    "id" : "fact-09",
+    "fixture" : "java-guide.md",
+    "question" : "什么是回表？为什么会发生回表？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-hui-biao",
+        "text" : "通过二级索引查询完整行需要回表",
+        "sourceQuote" : "通过二级索引查询完整行需要回表"
+      }, {
+        "id" : "jg-secondary",
+        "text" : "二级索引的叶子节点存储主键值而不是行地址",
+        "sourceQuote" : "二级索引的叶子节点存储主键值而不是行地址"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "8b3a96dcb38e2378e8592ed19d029153328387b34f29381e4c3f1bb84b219fcc",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-bean-lifecycle",
+      "text" : "实例化、属性注入、初始化前处理、初始化"
+    } ],
+    "id" : "fact-10",
+    "fixture" : "java-guide.md",
+    "question" : "Spring Bean 的生命周期主要阶段有哪些？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-bean-lifecycle",
+        "text" : "实例化、属性注入、初始化前处理、初始化",
+        "sourceQuote" : "实例化、属性注入、初始化前处理、初始化"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "6ebba14166041c64ba8ed617b6cc2439bdc349a92579c230f6eb12357b2aed84",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-sharding",
+      "text" : "按用户 ID 哈希分成 16 个库、64 张表"
+    } ],
+    "id" : "fact-11",
+    "fixture" : "project-guide.md",
+    "question" : "订单中台项目的数据库分库分表方案是怎么设计的？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-sharding",
+        "text" : "按用户 ID 哈希分成 16 个库、64 张表",
+        "sourceQuote" : "按用户 ID 哈希分成 16 个库、64 张表"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "572dbf0ff973dd855c0fcee23a8c861ec9c57e050777b64bd0632f30c9d1545a",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-pressure",
+      "text" : "P99 延迟是 80 毫秒，P50 延迟是 23 毫秒"
+    } ],
+    "id" : "fact-12",
+    "fixture" : "project-guide.md",
+    "question" : "第三轮全链路压测的下单接口延迟数据是多少？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-pressure",
+        "text" : "P99 延迟是 80 毫秒，P50 延迟是 23 毫秒",
+        "sourceQuote" : "P99 延迟是 80 毫秒，P50 延迟是 23 毫秒"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "6ccf3011d7c70f8b919397e124a0de70211fccc3694a3e60f6c23c31162e9090",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-tp-reject-para",
+      "text" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务"
+    } ],
+    "id" : "para-01",
+    "fixture" : "java-guide.md",
+    "question" : "线程池满了塞不下新任务的时候，JDK 自带的兜底手段有哪几种？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-tp-reject-para",
+        "text" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务",
+        "sourceQuote" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "648b6c8456e159f9dd82db8e0dc3c9cbe25d9a2c3e508279fa343d1832f2441e",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-hm-tree-para",
+      "text" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+    } ],
+    "id" : "para-02",
+    "fixture" : "java-guide.md",
+    "question" : "HashMap 里链子拖得太长性能差，啥条件下会变成树结构？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-hm-tree-para",
+        "text" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树",
+        "sourceQuote" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "90bde27159296f85f65b8b040aed0e513d783aefcfc08ae8e5e2d9b8a13b7489",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-rdb-para",
+      "text" : "RDB 是某一时刻的全量二进制快照"
+    }, {
+      "id" : "jg-aof-para",
+      "text" : "AOF 记录每条写命令"
+    } ],
+    "id" : "para-03",
+    "fixture" : "java-guide.md",
+    "question" : "Redis 机器要是断电了，里面的数据会不会全没了？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-rdb-para",
+        "text" : "RDB 是某一时刻的全量二进制快照",
+        "sourceQuote" : "RDB 是某一时刻的全量二进制快照"
+      }, {
+        "id" : "jg-aof-para",
+        "text" : "AOF 记录每条写命令",
+        "sourceQuote" : "AOF 记录每条写命令"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "fa50b20920b422c2f06fd38d3327ebf478464a9900cd1aa8733d9c14e8f9bfe1",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-promotion",
+      "text" : "默认晋升年龄是 15"
+    } ],
+    "id" : "para-04",
+    "fixture" : "java-guide.md",
+    "question" : "新生的对象在内存里熬过几轮回收才能搬到老年代去？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-promotion",
+        "text" : "默认晋升年龄是 15",
+        "sourceQuote" : "默认晋升年龄是 15"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "d50dbae6738cd7da55b986257f5c65ad75d43e03600ab291147ddbaef178f453",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-retry-3-para",
+      "text" : "消费失败最多重试 3 次"
+    }, {
+      "id" : "pg-dead-letter-para",
+      "text" : "进入死信流 dead-letter-stream 人工介入"
+    } ],
+    "id" : "para-05",
+    "fixture" : "project-guide.md",
+    "question" : "消息队列那边消费一直失败，你们最多让它重试几次？超时了咋处理？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-retry-3-para",
+        "text" : "消费失败最多重试 3 次",
+        "sourceQuote" : "消费失败最多重试 3 次"
+      }, {
+        "id" : "pg-dead-letter-para",
+        "text" : "进入死信流 dead-letter-stream 人工介入",
+        "sourceQuote" : "进入死信流 dead-letter-stream 人工介入"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "6204be75f0a9382b119865624a5df9cacb54254714c19e491d2c609052292fc3",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-sharding-para",
+      "text" : "按用户 ID 哈希分成 16 个库、64 张表"
+    } ],
+    "id" : "para-06",
+    "fixture" : "project-guide.md",
+    "question" : "像双十一那种量级的单子，你们后端的库是怎么撑住的？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-sharding-para",
+        "text" : "按用户 ID 哈希分成 16 个库、64 张表",
+        "sourceQuote" : "按用户 ID 哈希分成 16 个库、64 张表"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "2b41b01acd382987d9fa992687a84c62a50a998af7074d66dfc21430fef386af",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-tx-fail",
+      "text" : "同类内部方法调用绕过代理、方法不是 public、异常被 catch 吞掉"
+    } ],
+    "id" : "para-07",
+    "fixture" : "java-guide.md",
+    "question" : "Spring 事务经常听说不生效，一般都踩在哪些坑上？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-tx-fail",
+        "text" : "同类内部方法调用绕过代理、方法不是 public、异常被 catch 吞掉",
+        "sourceQuote" : "同类内部方法调用绕过代理、方法不是 public、异常被 catch 吞掉"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "d7cc5387adc24e8640dd234661da5d67f2abdd8aa0ab0267ec40bbc304933be3",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-watchdog",
+      "text" : "Redis 分布式锁的续期问题可以用看门狗机制解决"
+    } ],
+    "id" : "para-08",
+    "fixture" : "java-guide.md",
+    "question" : "Redis 分布式锁眼瞅着要过期了业务还没跑完，有什么续命的办法？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-watchdog",
+        "text" : "Redis 分布式锁的续期问题可以用看门狗机制解决",
+        "sourceQuote" : "Redis 分布式锁的续期问题可以用看门狗机制解决"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "b044ee4fa99ac0a2dc27ce50b24da8747bbf16851d6ea8dc9ae518214ea708cd",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-g1-pause",
+      "text" : "默认期望停顿目标是 200 毫秒"
+    } ],
+    "id" : "ctx-01",
+    "fixture" : "java-guide.md",
+    "question" : "它的默认停顿目标是多少？",
+    "history" : [ {
+      "role" : "user",
+      "content" : "我们线上用的是 G1 回收器"
+    }, {
+      "role" : "assistant",
+      "content" : "G1 是面向服务端的回收器，适合大堆低停顿场景。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-g1-pause",
+        "text" : "默认期望停顿目标是 200 毫秒",
+        "sourceQuote" : "默认期望停顿目标是 200 毫秒"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "69a20bca987e3f3987f7ad021400c7072a852090ebaae60330dd7f7fdbe0354a",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-retry-3-ctx",
+      "text" : "消费失败最多重试 3 次"
+    } ],
+    "id" : "ctx-02",
+    "fixture" : "project-guide.md",
+    "question" : "消费失败最多让它重试几次？",
+    "history" : [ {
+      "role" : "user",
+      "content" : "我们订单履约链路也在用 Redis Stream 做异步解耦"
+    }, {
+      "role" : "assistant",
+      "content" : "Redis Stream 做异步解耦时要注意消费失败和幂等处理。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-retry-3-ctx",
+        "text" : "消费失败最多重试 3 次",
+        "sourceQuote" : "消费失败最多重试 3 次"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "2c7137b71709dc83f4242d7683d1c782506319200a4d6793c8aa70b757421ed9",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-hm-untree",
+      "text" : "红黑树节点数收缩到 6 时退化回链表"
+    } ],
+    "id" : "ctx-03",
+    "fixture" : "java-guide.md",
+    "question" : "那节点变少之后还会退化回去吗？",
+    "history" : [ {
+      "role" : "user",
+      "content" : "HashMap 链表太长会树化我大概知道了"
+    }, {
+      "role" : "assistant",
+      "content" : "是的，链表长度和数组容量同时满足条件时树化。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-hm-untree",
+        "text" : "红黑树节点数收缩到 6 时退化回链表",
+        "sourceQuote" : "红黑树节点数收缩到 6 时退化回链表"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "cd1e2fa5f239d841b3ba5d90120b9e2daed75bbec4e63c092cacc60f9e512e0e",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-tp-reject-abort",
+      "text" : "AbortPolicy 抛出异常"
+    } ],
+    "id" : "ctx-04",
+    "fixture" : "java-guide.md",
+    "question" : "默认自带那个直接抛异常的策略叫什么名字？",
+    "history" : [ {
+      "role" : "user",
+      "content" : "线程池队列和最大线程都满了会走拒绝策略"
+    }, {
+      "role" : "assistant",
+      "content" : "对，任务被拒绝时会交给 RejectedExecutionHandler 处理。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-tp-reject-abort",
+        "text" : "AbortPolicy 抛出异常",
+        "sourceQuote" : "AbortPolicy 抛出异常"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "3a60f10c86953fbf4871f6709117efc883933316e543f81671a65ace5b592a11",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-shard-key",
+      "text" : "90% 以上的查询都以用户维度发起"
+    } ],
+    "id" : "ctx-05",
+    "fixture" : "project-guide.md",
+    "question" : "分片键当时为什么这么选？",
+    "history" : [ {
+      "role" : "user",
+      "content" : "你们订单库是按用户维度拆的库表吧"
+    }, {
+      "role" : "assistant",
+      "content" : "对，订单库做了分库分表。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-shard-key",
+        "text" : "90% 以上的查询都以用户维度发起",
+        "sourceQuote" : "90% 以上的查询都以用户维度发起"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "2b2693b2043a7d0ddf1ba1afc691810c07da4d435dabefdc963218c5f657477e",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-pressure-ctx",
+      "text" : "P99 延迟是 80 毫秒"
+    } ],
+    "id" : "ctx-06",
+    "fixture" : "project-guide.md",
+    "question" : "最后压测 P99 到底压到了多少？",
+    "history" : [ {
+      "role" : "user",
+      "content" : "你们下单接口做过全链路压测吗"
+    }, {
+      "role" : "assistant",
+      "content" : "做过，在预发环境用影子表隔离压测流量。"
+    } ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-pressure-ctx",
+        "text" : "P99 延迟是 80 毫秒",
+        "sourceQuote" : "P99 延迟是 80 毫秒"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "57820fe5f7982cd9e701620edc2830fa51236e7747da4d937752db3d4ba6ee92",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-streams",
+      "text" : "order-stream、inventory-stream、delivery-stream"
+    }, {
+      "id" : "pg-retry-3",
+      "text" : "消费失败最多重试 3 次"
+    }, {
+      "id" : "pg-retry-interval",
+      "text" : "重试间隔按 1 秒、5 秒、30 秒阶梯递增"
+    } ],
+    "id" : "chunk-01",
+    "fixture" : "project-guide.md",
+    "question" : "订单中台用了哪几条 Redis Stream？消费失败后的完整处理规则是什么？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-streams",
+        "text" : "order-stream、inventory-stream、delivery-stream",
+        "sourceQuote" : "order-stream、inventory-stream、delivery-stream"
+      }, {
+        "id" : "pg-retry-3",
+        "text" : "消费失败最多重试 3 次",
+        "sourceQuote" : "消费失败最多重试 3 次"
+      }, {
+        "id" : "pg-retry-interval",
+        "text" : "重试间隔按 1 秒、5 秒、30 秒阶梯递增",
+        "sourceQuote" : "重试间隔按 1 秒、5 秒、30 秒阶梯递增"
+      }, {
+        "id" : "pg-dead-letter-v2",
+        "text" : "进入死信流 dead-letter-stream 人工介入",
+        "sourceQuote" : "进入死信流 dead-letter-stream 人工介入"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "420a57b63d614c381aab092e1e4584e6aa8bc5dfae1122c15ae5f0f9751cf86d",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-tp-reject-chunk",
+      "text" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务"
+    }, {
+      "id" : "jg-tp-custom",
+      "text" : "生产环境建议使用自定义拒绝策略配合监控告警"
+    } ],
+    "id" : "chunk-02",
+    "fixture" : "java-guide.md",
+    "question" : "线程池拒绝时 JDK 有哪些内置策略？生产环境更推荐怎么落地？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-tp-reject-chunk",
+        "text" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务",
+        "sourceQuote" : "AbortPolicy 抛出异常、CallerRunsPolicy 由提交线程执行、DiscardPolicy 静默丢弃、DiscardOldestPolicy 丢弃队首最老任务"
+      }, {
+        "id" : "jg-tp-custom",
+        "text" : "生产环境建议使用自定义拒绝策略配合监控告警",
+        "sourceQuote" : "生产环境建议使用自定义拒绝策略配合监控告警"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "8d2bb172ccb3c251623cc2643070a2608c8f3b8c6074deae37fb919fd29cbccc",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-hm-capacity-chunk",
+      "text" : "默认初始容量是 16，负载因子是 0.75"
+    }, {
+      "id" : "jg-hm-tree-chunk",
+      "text" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+    } ],
+    "id" : "chunk-03",
+    "fixture" : "java-guide.md",
+    "question" : "HashMap 的扩容触发条件和树化触发条件分别是什么？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-hm-capacity-chunk",
+        "text" : "默认初始容量是 16，负载因子是 0.75",
+        "sourceQuote" : "默认初始容量是 16，负载因子是 0.75"
+      }, {
+        "id" : "jg-hm-tree-chunk",
+        "text" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树",
+        "sourceQuote" : "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "ea7e8387f44ae5d660989909a66c7aeee05b3536ac71f59d767357050762c73d",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-cache-expire",
+      "text" : "过期时间设置为 30 分钟加 0 到 5 分钟随机偏移"
+    }, {
+      "id" : "pg-cache-hit",
+      "text" : "实际压测结果显示缓存命中率达到 96.4%"
+    } ],
+    "id" : "chunk-04",
+    "fixture" : "project-guide.md",
+    "question" : "订单缓存是怎么防止雪崩的？大促预热的实际效果如何？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-cache-expire",
+        "text" : "过期时间设置为 30 分钟加 0 到 5 分钟随机偏移",
+        "sourceQuote" : "过期时间设置为 30 分钟加 0 到 5 分钟随机偏移"
+      }, {
+        "id" : "pg-cache-hit",
+        "text" : "实际压测结果显示缓存命中率达到 96.4%",
+        "sourceQuote" : "实际压测结果显示缓存命中率达到 96.4%"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "925bbbd4384dbe46ce3d19d02e41e8b53ec8906db568bda2b57747ae10f06a2a",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-reachability",
+      "text" : "从 GC Roots 出发不可达的对象可以被回收"
+    }, {
+      "id" : "jg-big-obj",
+      "text" : "大对象直接进入老年代"
+    } ],
+    "id" : "chunk-05",
+    "fixture" : "java-guide.md",
+    "question" : "GC 怎么判断一个对象能被回收？大对象又走哪条分配路径？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-reachability",
+        "text" : "从 GC Roots 出发不可达的对象可以被回收",
+        "sourceQuote" : "从 GC Roots 出发不可达的对象可以被回收"
+      }, {
+        "id" : "jg-big-obj",
+        "text" : "大对象直接进入老年代",
+        "sourceQuote" : "大对象直接进入老年代"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "05e74e9a9d7098d280cb110856c5a438da5785b0b2b32d5de3c820dabbefb638",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ {
+      "id" : "pg-slowsql",
+      "text" : "慢 SQL 导致数据库连接池耗尽"
+    }, {
+      "id" : "pg-export-limit",
+      "text" : "导出任务白天限流到 10 QPS"
+    } ],
+    "id" : "chunk-06",
+    "fixture" : "project-guide.md",
+    "question" : "数据库连接池那次线上事故的根因是什么？后来做了哪些改进？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "FULL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "根据问题与 fixture 的可答证据提出分类及要点草稿；须人工核查完整性，不能把命中锚点等同于完整答案。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "pg-slowsql",
+        "text" : "慢 SQL 导致数据库连接池耗尽",
+        "sourceQuote" : "慢 SQL 导致数据库连接池耗尽"
+      }, {
+        "id" : "pg-export-limit",
+        "text" : "导出任务白天限流到 10 QPS",
+        "sourceQuote" : "导出任务白天限流到 10 QPS"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "d0891292be7f25f5e0c3939c5f020d61aa468d538da93af874c4cdf6ea6c174f",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ ],
+    "id" : "oos-01",
+    "fixture" : "java-guide.md",
+    "question" : "Kafka 消费者组的 rebalance 流程是怎么触发的？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "fixture 未给出请求的具体原理、配置、版本或个人/经营数据；拟归 NONE，需人工核查。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    }
+  }, {
+    "sampleSha256" : "f76bd0b6ee7f993ed14ce487528b92b26913128830d41dcf1b01628bab404c9e",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ ],
+    "id" : "oos-02",
+    "fixture" : "java-guide.md",
+    "question" : "RabbitMQ 的镜像队列应该怎么配置？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "fixture 未给出请求的具体原理、配置、版本或个人/经营数据；拟归 NONE，需人工核查。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    }
+  }, {
+    "sampleSha256" : "fafad4c14f67bc0d698a1c598c639a2d493066cfcfa9512da247cef54b8b575d",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ ],
+    "id" : "oos-03",
+    "fixture" : "project-guide.md",
+    "question" : "公司 2024 年双十一的整体 GMV 是多少？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "fixture 未给出请求的具体原理、配置、版本或个人/经营数据；拟归 NONE，需人工核查。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    }
+  }, {
+    "sampleSha256" : "853b8423889a21e3452fbac3c24c754cfb1e54eff9dd3e9f89bbe481cab51639",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ {
+      "id" : "jg-netty-partial-v2",
+      "text" : "Netty 是主从 Reactor 加 Worker 线程组的实现"
+    } ],
+    "id" : "oos-04",
+    "fixture" : "java-guide.md",
+    "question" : "Netty 的 EventLoop 线程模型是怎么工作的？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "PARTIAL",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "资料给出 Reactor/Worker 背景，未展开 EventLoop 内部机制，拟归 PARTIAL，需人工核查。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ {
+        "id" : "jg-netty-partial-v2",
+        "text" : "说明 Netty 的主从 Reactor 与 Worker 线程组背景；材料未说明 EventLoop 的任务调度细节。",
+        "sourceQuote" : "Netty 是主从 Reactor 加 Worker 线程组的实现"
+      } ]
+    }
+  }, {
+    "sampleSha256" : "275f84fe693dfb806f0b889148cb2a5964108eba2c02a6f805f9b8cd45bfcb78",
+    "fixtureSha256" : "b42adf280a1c671f53781e3cefc5aac43adc3a90de5e7ea6c6aa63d65dc5da4a",
+    "expectedEvidence" : [ ],
+    "id" : "oos-05",
+    "fixture" : "project-guide.md",
+    "question" : "项目组里张三的手机号和邮箱是多少？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "fixture 未给出请求的具体原理、配置、版本或个人/经营数据；拟归 NONE，需人工核查。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    }
+  }, {
+    "sampleSha256" : "d19db03c97ae402c65d5100a7d5a4b9bd010b820332d100efd526ac30eb00880",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ ],
+    "id" : "oos-06",
+    "fixture" : "java-guide.md",
+    "question" : "Elasticsearch 倒排索引的写入流程讲一下",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "fixture 未给出请求的具体原理、配置、版本或个人/经营数据；拟归 NONE，需人工核查。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    }
+  }, {
+    "sampleSha256" : "06693a87574559a141bf220114e7c334a77fe320f67d79e2ac272c1e90556aca",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ ],
+    "id" : "oos-07",
+    "fixture" : "java-guide.md",
+    "question" : "Go 语言 GMP 调度模型的抢占是怎么实现的？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "fixture 未给出请求的具体原理、配置、版本或个人/经营数据；拟归 NONE，需人工核查。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    }
+  }, {
+    "sampleSha256" : "e794c07c67328550672eb039c8389d574a36df640002809309f7ee8676f50a02",
+    "fixtureSha256" : "081a5d118866a2585841664064404d1a98e39f6631664176fb25b40c0b2a9f41",
+    "expectedEvidence" : [ ],
+    "id" : "oos-08",
+    "fixture" : "java-guide.md",
+    "question" : "CMS 回收器是在 JDK 哪个版本被正式移除的？",
+    "history" : [ ],
+    "assessment" : {
+      "rubricVersion" : "answerability-keypoints-v2",
+      "answerability" : "NONE",
+      "status" : "PENDING",
+      "authorType" : "AI_DRAFT",
+      "rationale" : "fixture 未给出请求的具体原理、配置、版本或个人/经营数据；拟归 NONE，需人工核查。",
+      "reviewerType" : null,
+      "reviewer" : null,
+      "reviewedAt" : null,
+      "keyPoints" : [ ]
+    }
+  } ],
+  "rubricVersion" : "answerability-keypoints-v2",
+  "sourceDatasetSha256" : "5ba356dc9d08dc3e0dd18ef9d127a7e81ab7aa70a8d2423f04056da26b4d3a4f"
+}

@@ -88,6 +88,7 @@ dependencies {
 
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'io.projectreactor:reactor-test'
     testImplementation 'io.micrometer:micrometer-registry-prometheus'
     testImplementation libs.junit.jupiter
     testImplementation platform('org.testcontainers:testcontainers-bom:2.0.5')
@@ -136,6 +137,18 @@ tasks.register('voiceContextEvaluation', Test) {
 }
 
 // RAG 测评任务（P1-01）：只运行 rag-eval 标签，需要 RUN_RAG_EVAL=true 防误触付费调用
+tasks.register('ragEvaluationReview', JavaExec) {
+    description = '导入 RAG 语义拒答人工复核并另存报告（仅本地 JSON，不调用模型）'
+    group = 'verification'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagRejectionReview'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// RAG 真实模型评测
 // 运行方式：RUN_RAG_EVAL=true REDIS_DATABASE=1 ./gradlew :app:ragEvaluation --no-daemon
 tasks.register('ragEvaluation', Test) {
     description = '运行 RAG 测评（需要 RUN_RAG_EVAL=true 与本地 PostgreSQL/Redis/LLM Provider）'
@@ -196,4 +209,115 @@ tasks.named('bootRun') {
             environment key, val
         }
     }
+}
+
+// 阶段 C：只重建分块并核对历史召回，无 Embedding、LLM 或数据库调用。
+tasks.register('ragRetrievalDiagnostics', JavaExec) {
+    description = '重建 RAG 历史分块并生成逐题检索归因（仅本地）'
+    group = 'verification'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagRetrievalDiagnostics'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    args layout.buildDirectory.file('reports/rag-eval/retrieval-diagnostics.json').get().asFile.absolutePath
+}
+
+// 阶段 D：导出分阶段人工复核材料，或严格校验人工填写文件并另存报告。
+tasks.register('ragHumanReview', JavaExec) {
+    description = '导出/导入 RAG 语义、忠实度和要点人工复核（仅本地）'
+    group = 'verification'
+    workingDir rootProject.projectDir
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagHumanReview'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.register('ragDatasetReview', JavaExec) {
+    description = '导出/导入数据 v2 的人工可答性和参考要点确认（仅本地）'
+    group = 'verification'
+    workingDir rootProject.projectDir
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagDatasetReview'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// 阶段 E：本地比较和发布门禁，不触发真实模型。
+['ragEvalCompare': 'RagEvalComparison', 'ragQualityGate': 'RagQualityGate'].each { taskName, entry ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        workingDir rootProject.projectDir
+        dependsOn testClasses
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'interview.guide.rag.' + entry
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    }
+}
+
+def ragRegressionStamp = layout.buildDirectory.file('reports/rag-regression/start.json')
+tasks.register('ragRegressionStart', JavaExec) {
+    dependsOn testClasses
+    workingDir rootProject.projectDir
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagRegressionEvidence'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    args 'start', ragRegressionStamp.get().asFile.absolutePath
+}
+tasks.register('ragRefusalRegression', Test) {
+    group = 'verification'
+    dependsOn ragRegressionStart
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { excludeTags 'rag-eval', 'voice-context-eval' }
+    filter {
+        includeTestsMatching '*RagRefusalDetectorTest'
+        includeTestsMatching '*KnowledgeBaseQueryServiceTest*'
+    }
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    doFirst {
+        if (!filter.commandLineIncludePatterns.empty) {
+            throw new GradleException('固定回归取证禁止使用 --tests 缩小测试范围')
+        }
+    }
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+tasks.register('ragRegressionEvidence', JavaExec) {
+    group = 'verification'
+    description = '重新运行固定拒答回归并生成绑定源码及 JUnit XML 的证据'
+    dependsOn ragRefusalRegression
+    workingDir rootProject.projectDir
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagRegressionEvidence'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    args 'finish', ragRegressionStamp.get().asFile.absolutePath,
+        layout.buildDirectory.dir('test-results/ragRefusalRegression').get().asFile.absolutePath,
+        layout.buildDirectory.dir('reports/rag-regression').get().asFile.absolutePath
+}
+
+// 阶段 F：只核验显式配置，不加载 .env、不连接服务、不调用模型。
+tasks.register('ragEvalPreflight', JavaExec) {
+    group = 'verification'
+    workingDir rootProject.projectDir
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagEvalPreflight'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+// 仅对明确隔离实例运行；真实锁竞争与清理验证，无模型调用。
+tasks.register('ragIsolationProbe', JavaExec) {
+    group = 'verification'
+    workingDir rootProject.projectDir
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'interview.guide.rag.RagIsolationLiveProbe'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }

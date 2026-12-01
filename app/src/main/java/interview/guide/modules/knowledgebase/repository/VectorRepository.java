@@ -18,6 +18,10 @@ public class VectorRepository {
     
     private final JdbcTemplate jdbcTemplate;
     
+    public long activeEmbeddingEpoch() {
+        return jdbcTemplate.queryForObject("SELECT embedding_epoch FROM llm_global_setting WHERE id=1", Long.class);
+    }
+
     /**
      * 删除指定知识库的所有向量数据
      * 使用 SQL 直接删除，利用数据库索引和删除能力

@@ -1,0 +1,24 @@
+{
+  "scope": "Sanitized selected runtime events; not full logs",
+  "events": {
+    "candidates": [
+      "2026-10-20T07:47:59.375+08:00  INFO 33979 --- [ai-interview-platform] [    Test worker] interview.guide.rag.RagEvaluationTest    : The following 1 profile is active: \"rag-eval\"",
+      "Caused by: okhttp3.internal.http2.StreamResetException: stream was reset: CANCEL",
+      "2026-10-20T07:53:05.202+08:00 ERROR 33979 --- [ai-interview-platform] [dedElastic-8245] i.g.m.k.s.KnowledgeBaseQueryService      : 流式输出失败: kbIds=[2], error=OpenAIIoException",
+      "Caused by: com.openai.errors.OpenAIIoException: Request failed",
+      "Caused by: javax.net.ssl.SSLHandshakeException: Remote host terminated the handshake",
+      "Caused by: java.io.EOFException: SSL peer shut down incorrectly",
+      "2026-10-20T09:44:05.706+08:00 ERROR 33979 --- [ai-interview-platform] [edElastic-10802] i.g.m.k.s.KnowledgeBaseQueryService      : 流式输出失败: kbIds=[2], error=CompletionException"
+    ],
+    "gen2": [
+      "2026-10-20T07:40:12.277+08:00  INFO 32922 --- [ai-interview-platform] [    Test worker] interview.guide.rag.RagEvaluationTest    : The following 1 profile is active: \"rag-eval\"",
+      "Caused by: okhttp3.internal.http2.StreamResetException: stream was reset: CANCEL",
+      "2026-10-20T10:13:46.983+08:00 ERROR 32922 --- [ai-interview-platform] [edElastic-26275] i.g.m.k.s.KnowledgeBaseQueryService      : 流式输出失败: kbIds=[1], error=OpenAIIoException"
+    ],
+    "gen3": [
+      "2026-10-20T07:40:14.679+08:00  INFO 32927 --- [ai-interview-platform] [    Test worker] interview.guide.rag.RagEvaluationTest    : The following 1 profile is active: \"rag-eval\""
+    ]
+  },
+  "attribution": "Observed IO stream CANCEL / TLS handshake failures; provider vs local network origin not proven. No 401 is present in these failure events.",
+  "runtimeCaveat": "Long wall-clock gaps and concurrent execution make these runs unsuitable as an isolated latency benchmark."
+}

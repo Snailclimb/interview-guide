@@ -10,7 +10,7 @@ import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.context.VoiceContextCompressor;
 import interview.guide.modules.voiceinterview.service.QwenAsrService;
-import interview.guide.modules.voiceinterview.service.QwenTtsService;
+import interview.guide.modules.voiceinterview.service.InterviewSpeechSynthesizer;
 import interview.guide.modules.voiceinterview.service.DashscopeLlmService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import jakarta.annotation.PostConstruct;
@@ -59,7 +59,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
     private final ObjectMapper objectMapper;
     private final QwenAsrService sttService;
-    private final QwenTtsService ttsService;
+    private final InterviewSpeechSynthesizer ttsService;
     private final DashscopeLlmService llmService;
     private final VoiceInterviewService interviewService;
     private final VoiceContextCompressor voiceContextCompressor;
@@ -424,16 +424,33 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 text -> handleSttResult(sessionId, text, true),
                 text -> handleSttResult(sessionId, text, false),
                 () -> sendAsrReady(session),
-                error -> {
-                    log.error("STT error for session {}", sessionId, error);
-                    sendError(session, "语音识别失败: " + error.getMessage());
-                }
+                error -> handleAsrError(sessionId, session, error)
         );
 
         scheduleAsrReadyCheck(sessionId, session, 0);
     }
 
+    private void handleAsrError(String sessionId, WebSocketSession session, Throwable error) {
+        if (sessions.get(sessionId) != session) return;
+        SessionState state = sessionStates.get(sessionId);
+        if (state == null) return;
+        if (error instanceof QwenAsrService.MissingApiKeyException) {
+            if (state.asrConfigurationFailed.compareAndSet(false, true)) {
+                sendError(session, error.getMessage());
+            }
+            return;
+        }
+        log.error("STT error for session {}", sessionId, error);
+        sendError(session, "语音识别失败: " + error.getMessage());
+    }
+
+    private boolean acceptsAsr(String sessionId, WebSocketSession session) {
+        SessionState state = sessionStates.get(sessionId);
+        return sessions.get(sessionId) == session && state != null && !state.asrConfigurationFailed.get();
+    }
+
     private void scheduleAsrReadyCheck(String sessionId, WebSocketSession session, int retryCount) {
+        if (!acceptsAsr(sessionId, session)) return;
         utteranceMergeScheduler.schedule(
             () -> checkAsrReadyOrRetry(sessionId, session, retryCount),
             ASR_READY_CHECK_DELAY_SECONDS,
@@ -442,7 +459,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     }
 
     private void checkAsrReadyOrRetry(String sessionId, WebSocketSession session, int retryCount) {
-        if (session == null || !session.isOpen() || sttService.isReady(sessionId)) {
+        if (!acceptsAsr(sessionId, session) || !session.isOpen() || sttService.isReady(sessionId)) {
             return;
         }
 
@@ -473,10 +490,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 text -> handleSttResult(sessionId, text, true),
                 text -> handleSttResult(sessionId, text, false),
                 () -> sendAsrReady(session),
-                error -> {
-                    log.error("STT error for session {}", sessionId, error);
-                    sendError(session, "语音识别失败: " + error.getMessage());
-                }
+                error -> handleAsrError(sessionId, session, error)
         );
     }
 
@@ -493,7 +507,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
 
         // AI 正在说话或处于回声冷却期时，丢弃麦克风输入，防止回声触发 LLM
         SessionState state = sessionStates.get(sessionId);
-        if (state != null && state.isAiSpeakingOrCooldown()) {
+        if (state == null || state.asrConfigurationFailed.get() || state.isAiSpeakingOrCooldown()) {
             return;
         }
 
@@ -511,6 +525,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                     log.warn("[Session: {}] ASR send failed ({}), restarting DashScope and retrying chunk",
                             sessionId, ex.getMessage() != null ? ex.getMessage() : "unknown");
                     restartDashScopeStt(sessionId);
+                    if (!acceptsAsr(sessionId, session)) return;
                     boolean sent = false;
                     for (int i = 0; i < 15; i++) {
                         try {
@@ -1335,6 +1350,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
      * Internal class to hold session state
      */
     private static class SessionState {
+        private final AtomicBoolean asrConfigurationFailed = new AtomicBoolean();
         private final AtomicReference<String> accumulatedText = new AtomicReference<>("");
         private final AtomicBoolean processing = new AtomicBoolean(false);
         /** AI 正在播放 TTS 音频，期间丢弃麦克风回声 */

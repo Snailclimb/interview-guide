@@ -13,6 +13,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,12 +24,16 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ResourceLoader;
+import org.springframework.core.io.ClassPathResource;
 import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -149,7 +157,8 @@ class KnowledgeBaseQueryServiceTest {
     prompts.addAll(captor.getAllValues());
     assertThat(prompts).anySatisfy(prompt -> assertThat(prompt)
         .containsSubsequence("[S1]", "第一段", "[S2]", "第二段"));
-    assertThat(answer).endsWith(RagSources.footer(docs)).doesNotContain("- [S99]");
+    assertThat(answer).endsWith(RagSources.footer(docs)).doesNotContain("- [S99]")
+        .containsOnlyOnce("参考片段（本次检索提供）");
   }
 
   @Test
@@ -164,7 +173,293 @@ class KnowledgeBaseQueryServiceTest {
         .thenReturn(Flux.just("信息", "不足"));
     String sync = service.answerQuestion(List.of(1L), "问题");
     String stream = String.join("", service.answerQuestionStream(List.of(1L), "问题").collectList().block());
-    assertThat(sync).isEqualTo(stream).contains("未检索到相关信息").doesNotContain("参考片段", "[S1]");
+    assertThat(sync).isEqualTo(stream).isEqualTo("信息不足").doesNotContain("参考片段", "[S1]");
+  }
+
+  static Stream<String> historicalRefusalAnswers() throws Exception {
+    var answers = new ArrayList<String>();
+    var resource = new ClassPathResource(
+        "rag-eval/baselines/rag-eval-baseline-1788403462034.json");
+    try (var input = resource.getInputStream()) {
+      for (var sample : new ObjectMapper().readTree(input).get("samples")) {
+        if (sample.path("shouldReject").asBoolean()) {
+          answers.add(sample.path("answer").asText());
+        }
+      }
+    }
+    assertThat(answers).hasSize(8);
+    return answers.stream();
+  }
+
+  @ParameterizedTest
+  @MethodSource("historicalRefusalAnswers")
+  @DisplayName("历史八条拒答在同步和逐字流式入口均记为模型拒答，并保留原文")
+  void historicalRefusalsUseConsistentBusinessStatus(String answer) throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).call().content())
+        .thenReturn(answer);
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(Flux.fromStream(answer.chars().mapToObj(c -> String.valueOf((char) c))));
+    var traces = new ArrayList<RagQueryExecution>();
+
+    assertThat(service.answerQuestion(List.of(1L), "问题")).isEqualTo(answer);
+    String streamed = String.join("", service.answerQuestionStream(
+        List.of(1L), "问题", List.of(), traces::add).collectList().block());
+
+    assertThat(streamed).isEqualTo(answer).doesNotContain("参考片段");
+    assertThat(traces).singleElement().satisfies(trace -> {
+      assertThat(trace.outcome()).isEqualTo("NO_RESULT");
+      assertThat(trace.answer()).isEqualTo(streamed);
+      assertThat(trace.retrievedDocs()).hasSize(1);
+    });
+    verify(ragMetrics).recordRequest("sync", "reject");
+    verify(ragMetrics).recordRequest("stream", "reject");
+    verify(ragMetrics, times(2)).recordRefusal("model_refusal");
+    verify(ragMetrics, never()).recordRefusal("no_hit");
+  }
+
+  static Stream<Arguments> v3ArchivedAnswers() throws Exception {
+    var values = new ArrayList<Arguments>();
+    var resource = new ClassPathResource("rag-eval/refusal-regression-v2.json");
+    try (var input = resource.getInputStream()) {
+      for (var testCase : new ObjectMapper().readTree(input).get("cases")) {
+        String id = testCase.path("id").asText();
+        if (!id.startsWith("v3-") && !id.startsWith("review-")) {
+          continue;
+        }
+        String expected = "REFUSAL".equals(testCase.path("expectedDecision").asText())
+            ? "NO_RESULT" : "ANSWERED";
+        values.add(Arguments.of(id, testCase.path("answer").asText(), expected));
+      }
+    }
+    assertThat(values).hasSize(10);
+    return values.stream();
+  }
+
+  @ParameterizedTest(name = "{0} -> {2}")
+  @MethodSource("v3ArchivedAnswers")
+  @DisplayName("v3 新答案在同步和逐字流式入口得到相同业务决定，部分回答不截断")
+  void v3ArchivedAnswersUseConsistentBusinessStatus(String id, String answer, String expectedOutcome)
+      throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).call().content())
+        .thenReturn(answer);
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(Flux.fromStream(answer.chars().mapToObj(c -> String.valueOf((char) c))));
+    var traces = new ArrayList<RagQueryExecution>();
+
+    String sync = service.answerQuestion(List.of(1L), "问题");
+    String streamed = String.join("", service.answerQuestionStream(
+        List.of(1L), "问题", List.of(), traces::add).collectList().block());
+
+    assertThat(streamed).as(id).isEqualTo(sync);
+    assertThat(traces).singleElement().satisfies(trace -> {
+      assertThat(trace.outcome()).as(id).isEqualTo(expectedOutcome);
+      assertThat(trace.answer()).as(id).isEqualTo(streamed);
+    });
+    if ("NO_RESULT".equals(expectedOutcome)) {
+      assertThat(streamed).as(id).isEqualTo(answer).doesNotContain("参考片段");
+      verify(ragMetrics).recordRequest("sync", "reject");
+      verify(ragMetrics).recordRequest("stream", "reject");
+      verify(ragMetrics, times(2)).recordRefusal("model_refusal");
+      verify(ragMetrics, never()).recordRefusal("no_hit");
+    } else {
+      assertThat(streamed).as(id).startsWith(answer).contains("参考片段", "[S1]");
+      verify(ragMetrics).recordRequest("sync", "success");
+      verify(ragMetrics).recordRequest("stream", "success");
+      verify(ragMetrics, never()).recordRefusal(anyString());
+    }
+  }
+
+  static Stream<Arguments> expandedFindingServiceCases() throws Exception {
+    var values = new ArrayList<Arguments>();
+    for (String path : List.of("rag-eval/refusal-review-v2-findings.json",
+        "rag-eval/refusal-review-v3-findings.json", "rag-eval/refusal-regression-f.json")) {
+      var resource = new ClassPathResource(path);
+      try (var input = resource.getInputStream()) {
+        for (var testCase : new ObjectMapper().readTree(input).get("cases")) {
+          String id = testCase.path("id").asText();
+          String answer = testCase.path("answer").asText();
+          String outcome = testCase.path("expectedBusinessOutcome").asText();
+          for (int chunkSize : List.of(1, 17, Integer.MAX_VALUE)) {
+            values.add(Arguments.of(id, answer, chunkSize, outcome));
+          }
+        }
+      }
+    }
+    assertThat(values).hasSize(96);
+    for (int size : List.of(1, 17, Integer.MAX_VALUE)) {
+      values.add(Arguments.of("health-204", "根据文档，GET /health 返回 204，不包含响应体。", size, "ANSWERED"));
+      values.add(Arguments.of("missing-format", "文档未提供该接口的响应格式。", size, "NO_RESULT"));
+    }
+    return values.stream();
+  }
+
+  @ParameterizedTest(name = "{0} chunk={2} -> {3}")
+  @MethodSource("expandedFindingServiceCases")
+  @DisplayName("归档与接口响应样例在同步、逐字/17 字/整段流式下状态和指标一致")
+  void expandedFindingsUseConsistentBusinessStatus(String id, String answer, int chunkSize,
+                                                   String expectedOutcome) throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).call().content())
+        .thenReturn(answer);
+    Flux<String> stream;
+    if (chunkSize == Integer.MAX_VALUE) {
+      stream = Flux.just(answer);
+    } else {
+      var chunks = new ArrayList<String>();
+      for (int i = 0; i < answer.length(); i += chunkSize) {
+        chunks.add(answer.substring(i, Math.min(i + chunkSize, answer.length())));
+      }
+      stream = Flux.fromIterable(chunks);
+    }
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(stream);
+    var traces = new ArrayList<RagQueryExecution>();
+
+    String sync = service.answerQuestion(List.of(1L), "问题");
+    String streamed = String.join("", service.answerQuestionStream(
+        List.of(1L), "问题", List.of(), traces::add).collectList().block());
+
+    assertThat(streamed).as(id).isEqualTo(sync);
+    assertThat(traces).singleElement().satisfies(trace -> {
+      assertThat(trace.outcome()).as(id).isEqualTo(expectedOutcome);
+      assertThat(trace.answer()).as(id).isEqualTo(streamed);
+    });
+    if ("NO_RESULT".equals(expectedOutcome)) {
+      assertThat(streamed).as(id).isEqualTo(answer).doesNotContain("参考片段");
+      verify(ragMetrics).recordRequest("sync", "reject");
+      verify(ragMetrics).recordRequest("stream", "reject");
+      verify(ragMetrics, times(2)).recordRefusal("model_refusal");
+      verify(ragMetrics, never()).recordRefusal("no_hit");
+    } else {
+      assertThat(streamed).as(id).startsWith(answer)
+          .containsOnlyOnce("参考片段（本次检索提供）").contains("[S1]");
+      verify(ragMetrics).recordRequest("sync", "success");
+      verify(ragMetrics).recordRequest("stream", "success");
+      verify(ragMetrics, never()).recordRefusal(anyString());
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {1, 17, 1000})
+  @DisplayName("拒答信号晚于 120 字时仍按完整答案判断，结果不依赖 chunk 边界")
+  void detectsLateRefusal(int chunkSize) throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    String answer = "根据提供的知识库内容，文档中虽然提到了"
+        + "Serial、Parallel、CMS、G1、ZGC 的发展历程及对比；".replace("；", "、").repeat(6)
+        + "但并未包含 CMS 在哪个版本被移除的信息。因此，无法回答该问题。";
+    assertThat(answer.indexOf("并未包含")).isGreaterThan(120);
+    var chunks = new ArrayList<String>();
+    for (int i = 0; i < answer.length(); i += chunkSize) {
+      chunks.add(answer.substring(i, Math.min(i + chunkSize, answer.length())));
+    }
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(Flux.fromIterable(chunks));
+    var traces = new ArrayList<RagQueryExecution>();
+
+    String streamed = String.join("", service.answerQuestionStream(
+        List.of(1L), "问题", List.of(), traces::add).collectList().block());
+
+    assertThat(streamed).isEqualTo(answer);
+    assertThat(traces).extracting(RagQueryExecution::outcome).containsExactly("NO_RESULT");
+    verify(ragMetrics).recordRequest("stream", "reject");
+    verify(ragMetrics).recordRefusal("model_refusal");
+  }
+
+  @Test
+  @DisplayName("拒答开头立即透传但不提前结束，后续实质答案保留并记为 ANSWERED")
+  void keepsPartialAnswerAndStreamsBeforeCompletion() throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    Sinks.Many<String> model = Sinks.many().unicast().onBackpressureBuffer();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(model.asFlux());
+    var chunks = new ArrayList<String>();
+    var traces = new ArrayList<RagQueryExecution>();
+    service.answerQuestionStream(List.of(1L), "问题", List.of(), traces::add).subscribe(chunks::add);
+
+    model.tryEmitNext("信息不足").orThrow();
+    assertThat(chunks).containsExactly("信息不足");
+    assertThat(traces).isEmpty();
+    verify(ragMetrics, never()).recordRefusal(anyString());
+    model.tryEmitNext("，但 Redis 的默认端口是 6379。[S1]").orThrow();
+    model.tryEmitComplete().orThrow();
+
+    assertThat(String.join("", chunks)).startsWith("信息不足，但 Redis 的默认端口是 6379。[S1]")
+        .contains("参考片段");
+    assertThat(traces).extracting(RagQueryExecution::outcome).containsExactly("ANSWERED");
+    verify(ragMetrics).recordRequest("stream", "success");
+    verify(ragMetrics, never()).recordRefusal(anyString());
+  }
+
+  @Test
+  @DisplayName("拒答开头之后上游失败仍是 ERROR，不提前记拒答或追加来源")
+  void refusesOnlyAfterSuccessfulCompletion() throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(Flux.concat(Flux.just("信息不足"), Flux.error(new IllegalStateException("down"))));
+    var traces = new ArrayList<RagQueryExecution>();
+    String answer = String.join("", service.answerQuestionStream(
+        List.of(1L), "问题", List.of(), traces::add).collectList().block());
+
+    assertThat(answer).contains("【错误】").doesNotContain("参考片段");
+    assertThat(traces).extracting(RagQueryExecution::outcome).containsExactly("ERROR");
+    verify(ragMetrics).recordRequest("stream", "error");
+    verify(ragMetrics, never()).recordRequest("stream", "reject");
+    verify(ragMetrics, never()).recordRefusal(anyString());
+  }
+
+  @Test
+  @DisplayName("拒答开头后取消只记 cancel，不当作完整拒答")
+  void cancellationIsNotRefusal() throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(Flux.concat(Flux.just("信息不足"), Flux.never()));
+    var traces = new ArrayList<RagQueryExecution>();
+    var subscription = service.answerQuestionStream(
+        List.of(1L), "问题", List.of(), traces::add).subscribe();
+    subscription.dispose();
+
+    assertThat(traces).isEmpty();
+    verify(ragMetrics).recordRequest("stream", "cancel");
+    verify(ragMetrics, never()).recordRefusal(anyString());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "  \n\t"})
+  @DisplayName("同步与流式空回答均按执行错误处理，不能伪造拒答")
+  void emptyOutputIsAnError(String answer) throws Exception {
+    service = buildService(false);
+    mockPlainClient();
+    stubDocuments();
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).call().content())
+        .thenReturn(answer);
+    when(plainChatClient.prompt().system(anyString()).user(anyString()).stream().content())
+        .thenReturn(answer.isEmpty() ? Flux.empty() : Flux.just(answer));
+    var traces = new ArrayList<RagQueryExecution>();
+
+    assertThatThrownBy(() -> service.answerQuestion(List.of(1L), "问题"))
+        .isInstanceOf(interview.guide.common.exception.BusinessException.class);
+    service.answerQuestionStream(List.of(1L), "问题", List.of(), traces::add).collectList().block();
+
+    assertThat(traces).extracting(RagQueryExecution::outcome).containsExactly("ERROR");
+    verify(ragMetrics).recordRequest("sync", "error");
+    verify(ragMetrics).recordRequest("stream", "error");
+    verify(ragMetrics, never()).recordRefusal(anyString());
   }
 
   @Test

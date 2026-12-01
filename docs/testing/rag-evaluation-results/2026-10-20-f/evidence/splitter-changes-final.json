@@ -1,0 +1,28 @@
+{
+  "environment.vectorization.effectivePunctuationMarks": {
+    "from": [
+      ".",
+      "?",
+      "!",
+      "\\",
+      "。",
+      "？",
+      "！",
+      "；"
+    ],
+    "to": [
+      ".",
+      "?",
+      "!",
+      "\n",
+      "。",
+      "？",
+      "！",
+      "；"
+    ]
+  },
+  "environment.vectorization.strategyVersion": {
+    "from": "token-v2-legacy-backslash-replay",
+    "to": "token-v2"
+  }
+}

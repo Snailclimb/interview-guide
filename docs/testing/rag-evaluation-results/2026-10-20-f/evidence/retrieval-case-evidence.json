@@ -1,0 +1,683 @@
+{
+  "schemaVersion": "rag-f-retrieval-analysis-v1",
+  "baselineRunId": "rag-eval-f-legacy-final-1792452813628",
+  "candidateRunId": "rag-eval-f-production-1792452863668",
+  "identicalQueryVectors": 40,
+  "queryCount": 40,
+  "formalHumanReview": "NOT_PERFORMED",
+  "cases": [
+    {
+      "id": "fact-03",
+      "question": "HashMap 链表什么时候会转换成红黑树？",
+      "history": [],
+      "runs": {
+        "legacy": {
+          "runId": "rag-eval-f-legacy-final-1792452813628",
+          "attemptedQueries": [
+            "HashMap 链表什么时候会转换成红黑树？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": false,
+          "recall": 0.0,
+          "firstHitRank": null,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-hm-tree",
+                "text": "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "ff9f5025-c181-4026-8994-480265fa1d50",
+                  "chunkIndex": 22,
+                  "contentSha256": "2c856ccee646c6de195ce03ef23791efd2a59a3c51bd09f00d796a5637983efb",
+                  "similarity": 0.4573865002120346,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hm-tree"
+                  ],
+                  "referenceRank": 13,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "数据库客户端与建模工具：DataGrip 管多数据源，dbdiagram 画关系图，Flyway 或 Liquibase 管理迁移版本，迁移文件命名 V 版本号 双下划线 描述。接口联调：Swagger 或 SpringDoc 自动生成文档，Postman 集合做回归，Apifox 支持中文与 mock。性能工具：JMeter 图形化压测，Gatling 代码化场景，wrk 轻量快速。终端效率：zsh 加 oh-my-zsh，tmux 会话保活，jq 处理 JSON，http"
+                }
+              ]
+            }
+          ]
+        },
+        "production": {
+          "runId": "rag-eval-f-production-1792452863668",
+          "attemptedQueries": [
+            "HashMap 链表什么时候会转换成红黑树？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": false,
+          "recall": 0.0,
+          "firstHitRank": null,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-hm-tree",
+                "text": "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "31dadac5-6847-4802-9f3a-73f5ad607704",
+                  "chunkIndex": 22,
+                  "contentSha256": "2c856ccee646c6de195ce03ef23791efd2a59a3c51bd09f00d796a5637983efb",
+                  "similarity": 0.4573865002120346,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hm-tree"
+                  ],
+                  "referenceRank": 12,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "数据库客户端与建模工具：DataGrip 管多数据源，dbdiagram 画关系图，Flyway 或 Liquibase 管理迁移版本，迁移文件命名 V 版本号 双下划线 描述。接口联调：Swagger 或 SpringDoc 自动生成文档，Postman 集合做回归，Apifox 支持中文与 mock。性能工具：JMeter 图形化压测，Gatling 代码化场景，wrk 轻量快速。终端效率：zsh 加 oh-my-zsh，tmux 会话保活，jq 处理 JSON，http"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "para-02",
+      "question": "HashMap 里链子拖得太长性能差，啥条件下会变成树结构？",
+      "history": [],
+      "runs": {
+        "legacy": {
+          "runId": "rag-eval-f-legacy-final-1792452813628",
+          "attemptedQueries": [
+            "HashMap 里链子拖得太长性能差，啥条件下会变成树结构？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": false,
+          "recall": 0.0,
+          "firstHitRank": null,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-hm-tree-para",
+                "text": "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "ff9f5025-c181-4026-8994-480265fa1d50",
+                  "chunkIndex": 22,
+                  "contentSha256": "2c856ccee646c6de195ce03ef23791efd2a59a3c51bd09f00d796a5637983efb",
+                  "similarity": 0.4642613957438024,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hm-tree-para"
+                  ],
+                  "referenceRank": 19,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "数据库客户端与建模工具：DataGrip 管多数据源，dbdiagram 画关系图，Flyway 或 Liquibase 管理迁移版本，迁移文件命名 V 版本号 双下划线 描述。接口联调：Swagger 或 SpringDoc 自动生成文档，Postman 集合做回归，Apifox 支持中文与 mock。性能工具：JMeter 图形化压测，Gatling 代码化场景，wrk 轻量快速。终端效率：zsh 加 oh-my-zsh，tmux 会话保活，jq 处理 JSON，http"
+                }
+              ]
+            }
+          ]
+        },
+        "production": {
+          "runId": "rag-eval-f-production-1792452863668",
+          "attemptedQueries": [
+            "HashMap 里链子拖得太长性能差，啥条件下会变成树结构？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": false,
+          "recall": 0.0,
+          "firstHitRank": null,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-hm-tree-para",
+                "text": "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "31dadac5-6847-4802-9f3a-73f5ad607704",
+                  "chunkIndex": 22,
+                  "contentSha256": "2c856ccee646c6de195ce03ef23791efd2a59a3c51bd09f00d796a5637983efb",
+                  "similarity": 0.4642613957438024,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hm-tree-para"
+                  ],
+                  "referenceRank": 17,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "数据库客户端与建模工具：DataGrip 管多数据源，dbdiagram 画关系图，Flyway 或 Liquibase 管理迁移版本，迁移文件命名 V 版本号 双下划线 描述。接口联调：Swagger 或 SpringDoc 自动生成文档，Postman 集合做回归，Apifox 支持中文与 mock。性能工具：JMeter 图形化压测，Gatling 代码化场景，wrk 轻量快速。终端效率：zsh 加 oh-my-zsh，tmux 会话保活，jq 处理 JSON，http"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ctx-04",
+      "question": "默认自带那个直接抛异常的策略叫什么名字？",
+      "history": [
+        {
+          "role": "user",
+          "content": "线程池队列和最大线程都满了会走拒绝策略"
+        },
+        {
+          "role": "assistant",
+          "content": "对，任务被拒绝时会交给 RejectedExecutionHandler 处理。"
+        }
+      ],
+      "runs": {
+        "legacy": {
+          "runId": "rag-eval-f-legacy-final-1792452813628",
+          "attemptedQueries": [
+            "默认自带那个直接抛异常的策略叫什么名字？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": false,
+          "recall": 0.0,
+          "firstHitRank": null,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-tp-reject-abort",
+                "text": "AbortPolicy 抛出异常"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "795704c0-6ce2-4cf8-a18e-12d74a50fe1e",
+                  "chunkIndex": 0,
+                  "contentSha256": "b92830945cb47f65db33f52d109813d54826fb42bc4432615209db4cd058cb55",
+                  "similarity": 0.5079497812822921,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-tp-reject-abort"
+                  ],
+                  "referenceRank": 10,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾回收的判断使用可达性分析算法，从 GC Roots 出发不可达的对象可以被回收。"
+                }
+              ]
+            }
+          ]
+        },
+        "production": {
+          "runId": "rag-eval-f-production-1792452863668",
+          "attemptedQueries": [
+            "默认自带那个直接抛异常的策略叫什么名字？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": false,
+          "recall": 0.0,
+          "firstHitRank": null,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-tp-reject-abort",
+                "text": "AbortPolicy 抛出异常"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "36ddf32f-2ffd-4121-b405-f4b5d6080551",
+                  "chunkIndex": 0,
+                  "contentSha256": "b92830945cb47f65db33f52d109813d54826fb42bc4432615209db4cd058cb55",
+                  "similarity": 0.5079497812822921,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-tp-reject-abort"
+                  ],
+                  "referenceRank": 10,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾回收的判断使用可达性分析算法，从 GC Roots 出发不可达的对象可以被回收。"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fact-09",
+      "question": "什么是回表？为什么会发生回表？",
+      "history": [],
+      "runs": {
+        "legacy": {
+          "runId": "rag-eval-f-legacy-final-1792452813628",
+          "attemptedQueries": [
+            "什么是回表？为什么会发生回表？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": false,
+          "recall": 0.0,
+          "firstHitRank": null,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-hui-biao",
+                "text": "通过二级索引查询完整行需要回表"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "64618578-07c5-4a6f-881f-10fd421f8c8f",
+                  "chunkIndex": 1,
+                  "contentSha256": "988d360da98b6e1da7829f07129666748b7f77ebd78c3e3ff1222c6c3b3fb250",
+                  "similarity": 0.4777596098713502,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hui-biao",
+                    "jg-secondary"
+                  ],
+                  "referenceRank": 16,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "IO 密集型任务建议线程数为 CPU 核数乘以二，或按 IO 等待比例用公式核数乘以（一加 IO 时间除以 CPU 时间）估算。\n\n## MySQL 索引\n\nInnoDB 的索引组织结构是 B+ 树，数据行本身存储在主键索引的叶子节点上，这种表称为索引组织表。二级索引的叶子节点存储主键值而不是行地址，因此通过二级索引查询完整行需要回表。\n\n最左前缀原则要求联合索引只能按定义顺序从最左列开始匹配。索引下推是 MySQL 5.6 引入的优化，在存储引擎层先过滤联合索引中包含的条件"
+                }
+              ]
+            },
+            {
+              "evidence": {
+                "id": "jg-secondary",
+                "text": "二级索引的叶子节点存储主键值而不是行地址"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "64618578-07c5-4a6f-881f-10fd421f8c8f",
+                  "chunkIndex": 1,
+                  "contentSha256": "988d360da98b6e1da7829f07129666748b7f77ebd78c3e3ff1222c6c3b3fb250",
+                  "similarity": 0.4777596098713502,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hui-biao",
+                    "jg-secondary"
+                  ],
+                  "referenceRank": 16,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "IO 密集型任务建议线程数为 CPU 核数乘以二，或按 IO 等待比例用公式核数乘以（一加 IO 时间除以 CPU 时间）估算。\n\n## MySQL 索引\n\nInnoDB 的索引组织结构是 B+ 树，数据行本身存储在主键索引的叶子节点上，这种表称为索引组织表。二级索引的叶子节点存储主键值而不是行地址，因此通过二级索引查询完整行需要回表。\n\n最左前缀原则要求联合索引只能按定义顺序从最左列开始匹配。索引下推是 MySQL 5.6 引入的优化，在存储引擎层先过滤联合索引中包含的条件"
+                }
+              ]
+            }
+          ]
+        },
+        "production": {
+          "runId": "rag-eval-f-production-1792452863668",
+          "attemptedQueries": [
+            "什么是回表？为什么会发生回表？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": false,
+          "recall": 0.0,
+          "firstHitRank": null,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-hui-biao",
+                "text": "通过二级索引查询完整行需要回表"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "5995dfcc-48cf-4f7e-978c-fba6db1ba2c6",
+                  "chunkIndex": 1,
+                  "contentSha256": "988d360da98b6e1da7829f07129666748b7f77ebd78c3e3ff1222c6c3b3fb250",
+                  "similarity": 0.4777596098713502,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hui-biao",
+                    "jg-secondary"
+                  ],
+                  "referenceRank": 16,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "IO 密集型任务建议线程数为 CPU 核数乘以二，或按 IO 等待比例用公式核数乘以（一加 IO 时间除以 CPU 时间）估算。\n\n## MySQL 索引\n\nInnoDB 的索引组织结构是 B+ 树，数据行本身存储在主键索引的叶子节点上，这种表称为索引组织表。二级索引的叶子节点存储主键值而不是行地址，因此通过二级索引查询完整行需要回表。\n\n最左前缀原则要求联合索引只能按定义顺序从最左列开始匹配。索引下推是 MySQL 5.6 引入的优化，在存储引擎层先过滤联合索引中包含的条件"
+                }
+              ]
+            },
+            {
+              "evidence": {
+                "id": "jg-secondary",
+                "text": "二级索引的叶子节点存储主键值而不是行地址"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "5995dfcc-48cf-4f7e-978c-fba6db1ba2c6",
+                  "chunkIndex": 1,
+                  "contentSha256": "988d360da98b6e1da7829f07129666748b7f77ebd78c3e3ff1222c6c3b3fb250",
+                  "similarity": 0.4777596098713502,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hui-biao",
+                    "jg-secondary"
+                  ],
+                  "referenceRank": 16,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "IO 密集型任务建议线程数为 CPU 核数乘以二，或按 IO 等待比例用公式核数乘以（一加 IO 时间除以 CPU 时间）估算。\n\n## MySQL 索引\n\nInnoDB 的索引组织结构是 B+ 树，数据行本身存储在主键索引的叶子节点上，这种表称为索引组织表。二级索引的叶子节点存储主键值而不是行地址，因此通过二级索引查询完整行需要回表。\n\n最左前缀原则要求联合索引只能按定义顺序从最左列开始匹配。索引下推是 MySQL 5.6 引入的优化，在存储引擎层先过滤联合索引中包含的条件"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "chunk-03",
+      "question": "HashMap 的扩容触发条件和树化触发条件分别是什么？",
+      "history": [],
+      "runs": {
+        "legacy": {
+          "runId": "rag-eval-f-legacy-final-1792452813628",
+          "attemptedQueries": [
+            "HashMap 的扩容触发条件和树化触发条件分别是什么？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": true,
+          "recall": 0.5,
+          "firstHitRank": 3,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-hm-capacity-chunk",
+                "text": "默认初始容量是 16，负载因子是 0.75"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "795704c0-6ce2-4cf8-a18e-12d74a50fe1e",
+                  "chunkIndex": 0,
+                  "contentSha256": "b92830945cb47f65db33f52d109813d54826fb42bc4432615209db4cd058cb55",
+                  "similarity": 0.5195163868361624,
+                  "inFinalContext": true,
+                  "evidenceIds": [
+                    "jg-hm-capacity-chunk"
+                  ],
+                  "referenceRank": 3,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": true,
+                  "boundaryOrTie": false,
+                  "observation": "SELECTED_IN_FINAL_CONTEXT",
+                  "chunkPrefix": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾回收的判断使用可达性分析算法，从 GC Roots 出发不可达的对象可以被回收。"
+                }
+              ]
+            },
+            {
+              "evidence": {
+                "id": "jg-hm-tree-chunk",
+                "text": "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "ff9f5025-c181-4026-8994-480265fa1d50",
+                  "chunkIndex": 22,
+                  "contentSha256": "2c856ccee646c6de195ce03ef23791efd2a59a3c51bd09f00d796a5637983efb",
+                  "similarity": 0.4596599798155738,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hm-tree-chunk"
+                  ],
+                  "referenceRank": 17,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "数据库客户端与建模工具：DataGrip 管多数据源，dbdiagram 画关系图，Flyway 或 Liquibase 管理迁移版本，迁移文件命名 V 版本号 双下划线 描述。接口联调：Swagger 或 SpringDoc 自动生成文档，Postman 集合做回归，Apifox 支持中文与 mock。性能工具：JMeter 图形化压测，Gatling 代码化场景，wrk 轻量快速。终端效率：zsh 加 oh-my-zsh，tmux 会话保活，jq 处理 JSON，http"
+                }
+              ]
+            }
+          ]
+        },
+        "production": {
+          "runId": "rag-eval-f-production-1792452863668",
+          "attemptedQueries": [
+            "HashMap 的扩容触发条件和树化触发条件分别是什么？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": true,
+          "recall": 0.5,
+          "firstHitRank": 3,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "jg-hm-capacity-chunk",
+                "text": "默认初始容量是 16，负载因子是 0.75"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "36ddf32f-2ffd-4121-b405-f4b5d6080551",
+                  "chunkIndex": 0,
+                  "contentSha256": "b92830945cb47f65db33f52d109813d54826fb42bc4432615209db4cd058cb55",
+                  "similarity": 0.5195163868361624,
+                  "inFinalContext": true,
+                  "evidenceIds": [
+                    "jg-hm-capacity-chunk"
+                  ],
+                  "referenceRank": 3,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": true,
+                  "boundaryOrTie": false,
+                  "observation": "SELECTED_IN_FINAL_CONTEXT",
+                  "chunkPrefix": "# Java 后端核心知识手册（测评专用）\n\n本文档为 RAG 测评人工编写的虚构知识库，内容与任何真实项目无关。\n\n## JVM 垃圾回收\n\nJVM 垃圾回收器的发展经历了 Serial、Parallel、CMS、G1、ZGC 几代。G1 回收器把堆划分为多个等大的 Region，默认期望停顿目标是 200 毫秒。ZGC 是面向低延迟的回收器，停顿时间不超过 1 毫秒，支持 TB 级堆。\n\n垃圾回收的判断使用可达性分析算法，从 GC Roots 出发不可达的对象可以被回收。"
+                }
+              ]
+            },
+            {
+              "evidence": {
+                "id": "jg-hm-tree-chunk",
+                "text": "当链表长度超过 8 且数组容量达到 64 时，链表转换为红黑树"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "31dadac5-6847-4802-9f3a-73f5ad607704",
+                  "chunkIndex": 22,
+                  "contentSha256": "2c856ccee646c6de195ce03ef23791efd2a59a3c51bd09f00d796a5637983efb",
+                  "similarity": 0.4596599798155738,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "jg-hm-tree-chunk"
+                  ],
+                  "referenceRank": 17,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "数据库客户端与建模工具：DataGrip 管多数据源，dbdiagram 画关系图，Flyway 或 Liquibase 管理迁移版本，迁移文件命名 V 版本号 双下划线 描述。接口联调：Swagger 或 SpringDoc 自动生成文档，Postman 集合做回归，Apifox 支持中文与 mock。性能工具：JMeter 图形化压测，Gatling 代码化场景，wrk 轻量快速。终端效率：zsh 加 oh-my-zsh，tmux 会话保活，jq 处理 JSON，http"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "chunk-04",
+      "question": "订单缓存是怎么防止雪崩的？大促预热的实际效果如何？",
+      "history": [],
+      "runs": {
+        "legacy": {
+          "runId": "rag-eval-f-legacy-final-1792452813628",
+          "attemptedQueries": [
+            "订单缓存是怎么防止雪崩的？大促预热的实际效果如何？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": true,
+          "recall": 0.5,
+          "firstHitRank": 1,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "pg-cache-expire",
+                "text": "过期时间设置为 30 分钟加 0 到 5 分钟随机偏移"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "4dc72326-8ba6-4cd9-8eed-1e9fa23319f6",
+                  "chunkIndex": 1,
+                  "contentSha256": "f0ef819cf0c61ae9e9d68dcd1cc14a09923501ba6d490c9b3ebb8317b639a23e",
+                  "similarity": 0.7008436159684099,
+                  "inFinalContext": true,
+                  "evidenceIds": [
+                    "pg-cache-expire"
+                  ],
+                  "referenceRank": 1,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": true,
+                  "boundaryOrTie": false,
+                  "observation": "SELECTED_IN_FINAL_CONTEXT",
+                  "chunkPrefix": "## 缓存设计\n\n订单查询的热点数据放入 Redis 缓存，缓存 key 按用户 ID 分桶，过期时间设置为 30 分钟加 0 到 5 分钟随机偏移，避免同一时刻批量过期造成缓存雪崩。缓存更新策略采用先更新数据库再删除缓存的旁路缓存模式，删除失败时投递到重试队列补偿。\n\n缓存一致性对账：每晚抽样对比缓存与数据库的订单状态，不一致率告警阈值百万分之一，发现后强制失效并复盘根因。上线变更期的 key 结构变化通过版本号前缀隔离，新版本写新 key，观察一周后下线旧 key。\n\n大"
+                }
+              ]
+            },
+            {
+              "evidence": {
+                "id": "pg-cache-hit",
+                "text": "实际压测结果显示缓存命中率达到 96.4%"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "29bddabe-ba6f-48bd-9e7d-ebdb7614a513",
+                  "chunkIndex": 18,
+                  "contentSha256": "1e949aa342bf530f46c127906278cb43fe31896320a242aeeb4ea02f19a44dd2",
+                  "similarity": 0.5326168877243275,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "pg-cache-hit"
+                  ],
+                  "referenceRank": 11,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "每个结论都跟一个数字，没有数字的经历说服力减半。第三，主动暴露取舍。说出你放弃了什么、为什么放弃，比只说选了什么更显功力。第四，准备反问。深挖点讲完主动问一句要不要展开另一个维度，把节奏掌握在自己手里。\n\n常见减分项：名词堆砌没有细节；把团队成果说成个人成果被追问穿；贬低前公司或前同事；被问倒后强行圆场。遇到不会的问题，坦诚加推理路径的回答通过率远高于硬编。\n\n## 附：一周迭代节奏参考\n\n周一需求澄清与方案设计，周二方案评审与技术评审，周三到周四编码与联调，周四晚提测，周五"
+                }
+              ]
+            }
+          ]
+        },
+        "production": {
+          "runId": "rag-eval-f-production-1792452863668",
+          "attemptedQueries": [
+            "订单缓存是怎么防止雪崩的？大促预热的实际效果如何？"
+          ],
+          "topK": 8,
+          "minScore": 0.28,
+          "hit": true,
+          "recall": 0.5,
+          "firstHitRank": 1,
+          "anchors": [
+            {
+              "evidence": {
+                "id": "pg-cache-expire",
+                "text": "过期时间设置为 30 分钟加 0 到 5 分钟随机偏移"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "1cef4dd6-2b82-4bab-a7bc-c8222d00052b",
+                  "chunkIndex": 1,
+                  "contentSha256": "95a03321360903d8511b6e12332c6c26868c8205bb629b3ad3d8b5ff967a15d6",
+                  "similarity": 0.7204077498768965,
+                  "inFinalContext": true,
+                  "evidenceIds": [
+                    "pg-cache-expire"
+                  ],
+                  "referenceRank": 1,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": true,
+                  "boundaryOrTie": false,
+                  "observation": "SELECTED_IN_FINAL_CONTEXT",
+                  "chunkPrefix": "订单查询的热点数据放入 Redis 缓存，缓存 key 按用户 ID 分桶，过期时间设置为 30 分钟加 0 到 5 分钟随机偏移，避免同一时刻批量过期造成缓存雪崩。缓存更新策略采用先更新数据库再删除缓存的旁路缓存模式，删除失败时投递到重试队列补偿。\n\n缓存一致性对账：每晚抽样对比缓存与数据库的订单状态，不一致率告警阈值百万分之一，发现后强制失效并复盘根因。上线变更期的 key 结构变化通过版本号前缀隔离，新版本写新 key，观察一周后下线旧 key。\n\n大促前通过离线预热脚"
+                }
+              ]
+            },
+            {
+              "evidence": {
+                "id": "pg-cache-hit",
+                "text": "实际压测结果显示缓存命中率达到 96.4%"
+              },
+              "fullAnchorChunkCount": 1,
+              "candidates": [
+                {
+                  "id": "12c45822-7d90-4af6-b49d-d065c6b22d8c",
+                  "chunkIndex": 18,
+                  "contentSha256": "caaa8546d0dd389d0958456f894a418a8c9060f1287e6202282a647713702257",
+                  "similarity": 0.5316013308386548,
+                  "inFinalContext": false,
+                  "evidenceIds": [
+                    "pg-cache-hit"
+                  ],
+                  "referenceRank": 13,
+                  "aboveThreshold": true,
+                  "insideReferenceTopK": false,
+                  "boundaryOrTie": false,
+                  "observation": "OUTSIDE_REFERENCE_TOP_K",
+                  "chunkPrefix": "每个结论都跟一个数字，没有数字的经历说服力减半。第三，主动暴露取舍。说出你放弃了什么、为什么放弃，比只说选了什么更显功力。第四，准备反问。深挖点讲完主动问一句要不要展开另一个维度，把节奏掌握在自己手里。\n\n常见减分项：名词堆砌没有细节；把团队成果说成个人成果被追问穿；贬低前公司或前同事；被问倒后强行圆场。遇到不会的问题，坦诚加推理路径的回答通过率远高于硬编。\n\n## 附：一周迭代节奏参考\n\n周一需求澄清与方案设计，周二方案评审与技术评审，周三到周四编码与联调，周四晚提测，周五"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "limitation": "Full-corpus cosine reference is not the actual HNSW candidate trace.",
+  "actualReturnedOrderMatchesReference": {
+    "legacy": {
+      "matched": 40,
+      "total": 40
+    },
+    "production": {
+      "matched": 40,
+      "total": 40
+    }
+  },
+  "finding": "本轮两臂的全部实际返回文本顺序均与全量余弦 Top K 参考一致；六组目标缺失证据完整入块且均高于阈值，但参考排名在 Top K=8 之外。结论仅针对本轮观测，不推广为所有 HNSW 查询精确。"
+}

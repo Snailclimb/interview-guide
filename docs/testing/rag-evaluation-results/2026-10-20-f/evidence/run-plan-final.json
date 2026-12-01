@@ -1,0 +1,67 @@
+{
+  "createdAt": "2026-10-19T23:33:29.761321+00:00",
+  "codeCommit": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+  "purpose": "F development verification; not human release acceptance",
+  "plannedRuns": [
+    {
+      "tag": "f-legacy-final",
+      "dataset": "v1",
+      "generation": "none",
+      "splitter": "legacy-backslash",
+      "samples": 40
+    },
+    {
+      "tag": "f-production",
+      "dataset": "v1",
+      "generation": "none",
+      "splitter": "production",
+      "samples": 40
+    },
+    {
+      "tag": "f-gen1",
+      "dataset": "v2",
+      "generation": "all",
+      "splitter": "production",
+      "samples": 40
+    },
+    {
+      "tag": "f-gen2",
+      "dataset": "v2",
+      "generation": "all",
+      "splitter": "production",
+      "samples": 40
+    },
+    {
+      "tag": "f-gen3",
+      "dataset": "v2",
+      "generation": "all",
+      "splitter": "production",
+      "samples": 40
+    },
+    {
+      "tag": "f-candidates",
+      "dataset": "holdout-candidates-v2",
+      "generation": "all",
+      "splitter": "production",
+      "samples": 20,
+      "independence": "AI_DEVELOPMENT_DRAFT"
+    }
+  ],
+  "plannedGenerationSamples": 140,
+  "parameters": {
+    "temperature": 0.0,
+    "topP": 1.0,
+    "maxTokens": 1024,
+    "seed": 42
+  },
+  "rewrite": false,
+  "mergeOriginalQuery": false,
+  "chunkSize": 800,
+  "retries": "No quality-driven reruns; infrastructure failures retained separately",
+  "formalLabels": "PENDING until actual human confirmation",
+  "cost": "Actual SDK token usage and monetary charges may be unavailable; do not fabricate zero cost",
+  "preparationObservations": [
+    "rag-eval-f-legacy-1792452615554: source encryption preparation error",
+    "rag-eval-f-legacy-1792452702037: proxy metadata exposed in configuration snapshot; retained as pilot"
+  ]
+}

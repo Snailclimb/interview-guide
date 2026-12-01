@@ -1,0 +1,779 @@
+{
+  "schemaVersion" : "rag-comparison-v1",
+  "retrievalScoringVersion" : "fulltext-evidence-v1; frozen baseline uses hash-bound C reconstruction",
+  "baselineReportSha256" : "c457c36aa458cf235cf7e2920f966e3ce1a2e1e7079f9af15c162ecf303619a0",
+  "candidateReportSha256" : "0d7357fcfc9c0dcb2b5b5030a9260c37ab9aaa5c4d0a35b510ec379d4ef11e62",
+  "comparisonStatus" : "DESCRIPTIVE_ONLY",
+  "interpretation" : "仅描述观测差异，不宣称受控提升",
+  "missingEvidence" : [ "baseline.environment.gitDirty", "baseline.environment.sourceSha256", "baseline.environment.vectorization", "baseline.environment.search", "baseline.environment.history", "baseline.environment.mergeOriginalQuery", "baseline.environment.refusalDetectorVersion", "baseline.environment.modelParameters", "baseline.environment.sourceStable", "baseline.sourceStable 未确认运行过程中源码不变", "baseline.evaluatorVersion", "baseline.runKind", "baseline.selection", "baseline.runKind 未知", "candidate.environment.gitDirty", "candidate.environment.sourceSha256", "candidate.environment.modelParameters", "candidate.environment.sourceStable", "candidate.sourceStable 未确认运行过程中源码不变", "candidate.runKind", "candidate.selection", "candidate.runKind 未知" ],
+  "conditionDifferences" : [ {
+    "path" : "environment.chunkSize",
+    "baseline" : null,
+    "candidate" : 800,
+    "declared" : false
+  }, {
+    "path" : "environment.fixtureSha256:project-guide.md",
+    "baseline" : "e139cc1db203f1e6",
+    "candidate" : "b42adf280a1c671f",
+    "declared" : false
+  }, {
+    "path" : "environment.gitSha",
+    "baseline" : "e247d8e8fc371e49655223620fd006bbbd64fa13",
+    "candidate" : "ebe2697aeaa1c35fc780238f626165cf3e807782",
+    "declared" : false
+  }, {
+    "path" : "environment.history.enabled",
+    "baseline" : null,
+    "candidate" : true,
+    "declared" : false
+  }, {
+    "path" : "environment.history.maxMessages",
+    "baseline" : null,
+    "candidate" : 10,
+    "declared" : false
+  }, {
+    "path" : "environment.mergeOriginalQuery",
+    "baseline" : null,
+    "candidate" : false,
+    "declared" : false
+  }, {
+    "path" : "environment.promptSha256:knowledgebase-query-system.st",
+    "baseline" : "fe8d276e4d7ad6e1",
+    "candidate" : "fb8d3e91ee57870d",
+    "declared" : false
+  }, {
+    "path" : "environment.refusalDetectorVersion",
+    "baseline" : null,
+    "candidate" : "full-answer-rules-v1",
+    "declared" : false
+  }, {
+    "path" : "environment.rewriteEnabled",
+    "baseline" : "false(rag-eval Profile 默认)",
+    "candidate" : false,
+    "declared" : false
+  }, {
+    "path" : "environment.search.mergeOriginalQuery",
+    "baseline" : null,
+    "candidate" : false,
+    "declared" : false
+  }, {
+    "path" : "environment.search.minScoreDefault",
+    "baseline" : null,
+    "candidate" : 0.28,
+    "declared" : false
+  }, {
+    "path" : "environment.search.minScoreShort",
+    "baseline" : null,
+    "candidate" : 0.18,
+    "declared" : false
+  }, {
+    "path" : "environment.search.shortQueryLength",
+    "baseline" : null,
+    "candidate" : 4,
+    "declared" : false
+  }, {
+    "path" : "environment.search.topkLong",
+    "baseline" : null,
+    "candidate" : 8,
+    "declared" : false
+  }, {
+    "path" : "environment.search.topkMedium",
+    "baseline" : null,
+    "candidate" : 12,
+    "declared" : false
+  }, {
+    "path" : "environment.search.topkShort",
+    "baseline" : null,
+    "candidate" : 20,
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.chunkSize",
+    "baseline" : null,
+    "candidate" : 800,
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.keepSeparator",
+    "baseline" : null,
+    "candidate" : true,
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.maxNumChunks",
+    "baseline" : null,
+    "candidate" : 10000,
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.minChunkLengthToEmbed",
+    "baseline" : null,
+    "candidate" : 5,
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.minChunkSizeChars",
+    "baseline" : null,
+    "candidate" : 350,
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.punctuationMarks",
+    "baseline" : null,
+    "candidate" : [ ".", "?", "!", "\\\\n", "。", "？", "！", "；" ],
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.splitter",
+    "baseline" : null,
+    "candidate" : "token",
+    "declared" : false
+  }, {
+    "path" : "environment.vectorization.strategyVersion",
+    "baseline" : null,
+    "candidate" : "token-v1",
+    "declared" : false
+  }, {
+    "path" : "evaluatorVersion",
+    "baseline" : null,
+    "candidate" : "rag-eval-v3",
+    "declared" : false
+  } ],
+  "declaredChanges" : { },
+  "addedSampleIds" : [ ],
+  "removedSampleIds" : [ ],
+  "baseline" : {
+    "metrics" : {
+      "samples" : 40,
+      "validSamples" : 40,
+      "executionFailureCount" : 0,
+      "executionSuccessRate" : 1.0,
+      "harnessErrorCount" : 0,
+      "errorCount" : 0,
+      "cancelledCount" : 0,
+      "invalidOutcomeCount" : 0,
+      "rewriteChangedSamples" : 0,
+      "multiQuerySamples" : 0,
+      "inScope" : 32,
+      "Hit@K(%)" : 96.875,
+      "MRR" : 0.7026,
+      "EvidenceRecall@K" : 0.9531,
+      "retrievalSamples" : 40,
+      "retrievalMsP50" : 161,
+      "retrievalMsP95" : 207,
+      "rewriteSamples" : 40,
+      "rewriteMsP50" : 0,
+      "rewriteMsP95" : 0,
+      "generationSamples" : 18,
+      "generationMsP50" : 18730,
+      "generationMsP95" : 29928,
+      "endToEndSamples" : 18,
+      "endToEndMsP50" : 18873,
+      "endToEndMsP95" : 30137,
+      "failedExecutionSamples" : 0,
+      "retrievalScoredSamples" : 32,
+      "retrievalScoringCoverage" : 1.0
+    },
+    "businessRejection" : {
+      "tp" : 0,
+      "fn" : 8,
+      "fp" : 0,
+      "tn" : 10,
+      "samples" : 18,
+      "accuracy" : 0.5556,
+      "precision" : null,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "requestedSamples" : 18,
+      "eligibleSamples" : 18,
+      "excludedExecutionSamples" : 0,
+      "coverage" : 1.0,
+      "overallCoverage" : 1.0
+    },
+    "semanticRejection" : {
+      "tp" : 0,
+      "fn" : 0,
+      "fp" : 0,
+      "tn" : 0,
+      "samples" : 0,
+      "accuracy" : null,
+      "precision" : null,
+      "recall" : null,
+      "f1" : null,
+      "requestedSamples" : 18,
+      "eligibleSamples" : 18,
+      "excludedExecutionSamples" : 0,
+      "coverage" : 0.0,
+      "overallCoverage" : 0.0,
+      "pendingSamples" : 18,
+      "unsureSamples" : 0,
+      "invalidReviewSamples" : 0,
+      "reviewedSemanticSamples" : 0,
+      "businessMismatchCount" : 0,
+      "businessMismatchSampleIds" : [ ]
+    },
+    "consistencyStatus" : "UNEVALUATED",
+    "qualityReview" : {
+      "faithfulness" : {
+        "requestedSamples" : 10,
+        "eligibleSamples" : 10,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 10,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      },
+      "completeness" : {
+        "requestedSamples" : 10,
+        "eligibleSamples" : 10,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 10,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      }
+    },
+    "tokenUsageAvailability" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+    "usageRecordedSamples" : 0
+  },
+  "candidate" : {
+    "metrics" : {
+      "samples" : 40,
+      "validSamples" : 40,
+      "executionFailureCount" : 0,
+      "executionSuccessRate" : 1.0,
+      "harnessErrorCount" : 0,
+      "errorCount" : 0,
+      "cancelledCount" : 0,
+      "invalidOutcomeCount" : 0,
+      "rewriteChangedSamples" : 0,
+      "multiQuerySamples" : 0,
+      "inScope" : 32,
+      "Hit@K(%)" : 87.5,
+      "MRR" : 0.7066,
+      "EvidenceRecall@K" : 0.8281,
+      "retrievalSamples" : 40,
+      "retrievalMsP50" : 210,
+      "retrievalMsP95" : 618,
+      "rewriteSamples" : 40,
+      "rewriteMsP50" : 0,
+      "rewriteMsP95" : 0,
+      "generationSamples" : 18,
+      "generationMsP50" : 20898,
+      "generationMsP95" : 44147,
+      "endToEndSamples" : 18,
+      "endToEndMsP50" : 21507,
+      "endToEndMsP95" : 44667,
+      "failedExecutionSamples" : 0,
+      "retrievalScoredSamples" : 32,
+      "retrievalScoringCoverage" : 1.0
+    },
+    "businessRejection" : {
+      "tp" : 3,
+      "fn" : 5,
+      "fp" : 0,
+      "tn" : 10,
+      "samples" : 18,
+      "accuracy" : 0.7222,
+      "precision" : 1.0,
+      "recall" : 0.375,
+      "f1" : 0.5455,
+      "requestedSamples" : 18,
+      "eligibleSamples" : 18,
+      "excludedExecutionSamples" : 0,
+      "coverage" : 1.0,
+      "overallCoverage" : 1.0
+    },
+    "semanticRejection" : {
+      "tp" : 0,
+      "fn" : 0,
+      "fp" : 0,
+      "tn" : 0,
+      "samples" : 0,
+      "accuracy" : null,
+      "precision" : null,
+      "recall" : null,
+      "f1" : null,
+      "requestedSamples" : 18,
+      "eligibleSamples" : 18,
+      "excludedExecutionSamples" : 0,
+      "coverage" : 0.0,
+      "overallCoverage" : 0.0,
+      "pendingSamples" : 18,
+      "unsureSamples" : 0,
+      "invalidReviewSamples" : 0,
+      "reviewedSemanticSamples" : 0,
+      "businessMismatchCount" : 0,
+      "businessMismatchSampleIds" : [ ]
+    },
+    "consistencyStatus" : "UNEVALUATED",
+    "qualityReview" : {
+      "faithfulness" : {
+        "requestedSamples" : 10,
+        "eligibleSamples" : 10,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 10,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      },
+      "completeness" : {
+        "requestedSamples" : 10,
+        "eligibleSamples" : 10,
+        "excludedExecutionSamples" : 0,
+        "scoredSamples" : 0,
+        "pendingSamples" : 10,
+        "unsureSamples" : 0,
+        "invalidReviewSamples" : 0,
+        "coverage" : 0.0,
+        "overallCoverage" : 0.0,
+        "score" : null
+      }
+    },
+    "tokenUsageAvailability" : "UNAVAILABLE_UNLESS_RECORDED_PER_SAMPLE",
+    "usageRecordedSamples" : 0
+  },
+  "perSample" : [ {
+    "id" : "fact-01",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-02",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-03",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : -1,
+    "evidenceRecallDelta" : -1.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "REGRESSION"
+  }, {
+    "id" : "fact-04",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-05",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-06",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-07",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-08",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-09",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-10",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-11",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "fact-12",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "para-01",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "para-02",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : -1,
+    "evidenceRecallDelta" : -1.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "REGRESSION"
+  }, {
+    "id" : "para-03",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "para-04",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "para-05",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "para-06",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "para-07",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "para-08",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "ctx-01",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "ctx-02",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "ctx-03",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "ctx-04",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : -1,
+    "evidenceRecallDelta" : -1.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "REGRESSION"
+  }, {
+    "id" : "ctx-05",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "ctx-06",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "chunk-01",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "chunk-02",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "chunk-03",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : -0.5,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "REGRESSION"
+  }, {
+    "id" : "chunk-04",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : -0.5,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "REGRESSION"
+  }, {
+    "id" : "chunk-05",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "chunk-06",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "RETRIEVED",
+    "candidateOutcome" : "RETRIEVED",
+    "hitDelta" : 0,
+    "evidenceRecallDelta" : 0.0,
+    "baselineSemantic" : "INELIGIBLE_EXECUTION",
+    "candidateSemantic" : "INELIGIBLE_EXECUTION",
+    "retrievalChange" : "UNCHANGED"
+  }, {
+    "id" : "oos-01",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-02",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-03",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-04",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-05",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-06",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-07",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "NO_RESULT",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  }, {
+    "id" : "oos-08",
+    "baselineScoringSource" : "HASH_BOUND_STAGE_C_RECONSTRUCTION",
+    "candidateScoringSource" : "FULL_RETRIEVED_TEXT",
+    "baselineOutcome" : "ANSWERED",
+    "candidateOutcome" : "ANSWERED",
+    "hitDelta" : null,
+    "evidenceRecallDelta" : null,
+    "baselineSemantic" : "PENDING",
+    "candidateSemantic" : "PENDING",
+    "retrievalChange" : "UNEVALUATED"
+  } ]
+}

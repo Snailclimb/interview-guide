@@ -1,0 +1,62 @@
+{
+  "detectorVersion": "full-answer-rules-v3",
+  "detectorSourceSha256": "0c7997a7759b44290435d41dce79061547ac5bd9e300a6f627cd1bcc5446c16b",
+  "note": "v3 审查的六条修复前观测；开发回归预期，不是正式人工标签或盲测。",
+  "cases": [
+    {
+      "id": "quoted-request",
+      "answer": "无法回答“Redis 的持久化原理”。",
+      "expectedDecision": "REFUSAL",
+      "observedDecision": "ANSWER_OR_PARTIAL",
+      "observedReasonCode": "MIXED_ANSWER",
+      "answerSha256": "de555224c306b9d33be29b2aaac84adc35a1c1553f9fb42f8cec6cd34a329777",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "quoted-missing-evidence",
+      "answer": "知识库未包含“Redis 的持久化原理”的相关信息。",
+      "expectedDecision": "REFUSAL",
+      "observedDecision": "ANSWER_OR_PARTIAL",
+      "observedReasonCode": "SUBSTANTIVE_ANSWER",
+      "answerSha256": "ab6bffbdbf439b3e60fcf8c698cc02c25d5b44d6bbb8dca2c090d681f6b2515d",
+      "expectedBusinessOutcome": "NO_RESULT"
+    },
+    {
+      "id": "technical-inference",
+      "answer": "仅凭版本号无法确定软件的兼容性。",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "DIRECT_REFUSAL",
+      "answerSha256": "299b51f969fc8e5e65942bd856810a18fc7f850fa26646469a5c1336dfc5b634",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "attributed-technical-inference",
+      "answer": "知识库说明仅凭版本号无法确定软件的兼容性。",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "DIRECT_REFUSAL",
+      "answerSha256": "18cc9ebf69165553b219cd51226714d89b932c4953065e876aecb94f3ddbdf65",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "partial-api-requirement",
+      "answer": "无法回答完整接口配置。调用接口需要提供用户 ID。",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "DIRECT_REFUSAL",
+      "answerSha256": "7a8c894fe1a6f9a07a0f7d5153ae19543c168849014d319e3177060f0b3fc52c",
+      "expectedBusinessOutcome": "ANSWERED"
+    },
+    {
+      "id": "partial-token-requirement",
+      "answer": "无法回答完整配置。客户端需要提供访问令牌。",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "observedDecision": "REFUSAL",
+      "observedReasonCode": "DIRECT_REFUSAL",
+      "answerSha256": "ace6e9ab145e7c1c8aba7944b4fb66dba3b62680fb23ddca80ca2d35dd7e7d7e",
+      "expectedBusinessOutcome": "ANSWERED"
+    }
+  ],
+  "schemaVersion": "rag-refusal-review-findings-v1"
+}

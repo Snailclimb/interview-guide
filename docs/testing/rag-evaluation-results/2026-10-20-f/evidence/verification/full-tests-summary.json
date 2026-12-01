@@ -1,0 +1,9 @@
+{
+  "tests": 855,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 45,
+  "passed": 810,
+  "command": "./gradlew :app:test --no-daemon",
+  "codeCommit": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7"
+}

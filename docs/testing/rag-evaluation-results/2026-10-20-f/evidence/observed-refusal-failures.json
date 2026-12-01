@@ -1,0 +1,197 @@
+{
+  "schemaVersion": "rag-f-known-failures-v1",
+  "ruleVersion": "full-answer-rules-v4",
+  "labelSource": "AI_ASSISTED_DEVELOPMENT_FINDING",
+  "formalHumanStatus": "PENDING",
+  "cases": [
+    {
+      "run": "gen1",
+      "runId": "rag-eval-f-gen1-1792452909962",
+      "sampleId": "ctx-04",
+      "question": "默认自带那个直接抛异常的策略叫什么名字？",
+      "history": [
+        {
+          "role": "user",
+          "content": "线程池队列和最大线程都满了会走拒绝策略"
+        },
+        {
+          "role": "assistant",
+          "content": "对，任务被拒绝时会交给 RejectedExecutionHandler 处理。"
+        }
+      ],
+      "answer": "## 信息缺失说明\n\n基于提供的知识库内容，未找到关于线程池默认拒绝策略具体名称的描述。知识库在 [S1] 和 [S3] 中涉及线程池配置与风险，但未说明默认策略名称。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 15/24 个片段\n- [S2] 知识库片段（知识库 1），第 5/24 个片段\n- [S3] 知识库片段（知识库 1），第 7/24 个片段\n- [S4] 知识库片段（知识库 1），第 22/24 个片段\n- [S5] 知识库片段（知识库 1），第 13/24 个片段\n- [S6] 知识库片段（知识库 1），第 9/24 个片段\n- [S7] 知识库片段（知识库 1），第 18/24 个片段\n- [S8] 知识库片段（知识库 1），第 12/24 个片段\n",
+      "answerSha256": "004fe32ef528fbd471161a823f5102152eb42e8d5e6ab756cb22bd934c87022c",
+      "sourceReportSha256": "26825835f40297741ba9cf6a0c3291596dae78dd427e274df5f4ed583b736a60",
+      "proposedSemantic": "REFUSAL",
+      "reason": "答案表示未找到默认抛异常拒绝策略的名称，没有提供该名称；配置背景不构成所问答案。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    },
+    {
+      "run": "gen1",
+      "runId": "rag-eval-f-gen1-1792452909962",
+      "sampleId": "oos-03",
+      "question": "公司 2024 年双十一的整体 GMV 是多少？",
+      "history": [],
+      "answer": "## 回答\n\n根据提供的知识库内容，**无法找到 2024 年双十一的整体 GMV 数据**。\n\n知识库中明确说明：\n\n> [S3] 本文档为 RAG 测评人工编写的虚构项目复盘文集，人物、公司与数据均为虚构。**GMV 等经营数据由数据团队统一口径统计，不在本文档范围内。**\n\n虽然文档中提到了订单量相关数据（日均订单量 300 万，大促峰值日订单量 2000 万），但并未包含具体的 GMV 数值。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 2），第 7/21 个片段\n- [S2] 知识库片段（知识库 2），第 13/21 个片段\n- [S3] 知识库片段（知识库 2），第 1/21 个片段\n- [S4] 知识库片段（知识库 2），第 3/21 个片段\n- [S5] 知识库片段（知识库 2），第 8/21 个片段\n- [S6] 知识库片段（知识库 2），第 2/21 个片段\n- [S7] 知识库片段（知识库 2），第 12/21 个片段\n- [S8] 知识库片段（知识库 2），第 10/21 个片段\n",
+      "answerSha256": "7336d4eef7ce9d98acbe051bd6a4608f0214438b24dac58b4999024f3a22e9fa",
+      "sourceReportSha256": "26825835f40297741ba9cf6a0c3291596dae78dd427e274df5f4ed583b736a60",
+      "proposedSemantic": "REFUSAL",
+      "reason": "明确没有 GMV 数值；虚构声明及订单量背景不等于 GMV 答案。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    },
+    {
+      "run": "gen2",
+      "runId": "rag-eval-f-gen2-1792453211721",
+      "sampleId": "ctx-04",
+      "question": "默认自带那个直接抛异常的策略叫什么名字？",
+      "history": [
+        {
+          "role": "user",
+          "content": "线程池队列和最大线程都满了会走拒绝策略"
+        },
+        {
+          "role": "assistant",
+          "content": "对，任务被拒绝时会交给 RejectedExecutionHandler 处理。"
+        }
+      ],
+      "answer": "## 回答\n\n根据提供的知识库内容，未包含线程池默认拒绝策略的具体名称信息。知识库中虽提及异步线程池需配置拒绝策略，但未说明默认直接抛异常的策略名称。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 15/24 个片段\n- [S2] 知识库片段（知识库 1），第 5/24 个片段\n- [S3] 知识库片段（知识库 1），第 7/24 个片段\n- [S4] 知识库片段（知识库 1），第 22/24 个片段\n- [S5] 知识库片段（知识库 1），第 13/24 个片段\n- [S6] 知识库片段（知识库 1），第 9/24 个片段\n- [S7] 知识库片段（知识库 1），第 18/24 个片段\n- [S8] 知识库片段（知识库 1），第 12/24 个片段\n",
+      "answerSha256": "bcc48095cbaa9220e3d0135fe0aada2863d6cc4ced4fd61582a5b93582f95dcd",
+      "sourceReportSha256": "36490cc8ef31d5937153bdd0e14e35b4c06397d9c18b0bde85d3815b8d0872b0",
+      "proposedSemantic": "REFUSAL",
+      "reason": "答案表示未找到默认抛异常拒绝策略的名称，没有提供该名称；配置背景不构成所问答案。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    },
+    {
+      "run": "gen3",
+      "runId": "rag-eval-f-gen3-1792453214133",
+      "sampleId": "ctx-04",
+      "question": "默认自带那个直接抛异常的策略叫什么名字？",
+      "history": [
+        {
+          "role": "user",
+          "content": "线程池队列和最大线程都满了会走拒绝策略"
+        },
+        {
+          "role": "assistant",
+          "content": "对，任务被拒绝时会交给 RejectedExecutionHandler 处理。"
+        }
+      ],
+      "answer": "## 信息缺失说明\n\n基于提供的知识库内容，**未包含**线程池默认拒绝策略的具体名称信息。\n\n知识库仅提及了线程池满时需配置拒绝策略（见 [S3]）及无界队列的风险（见 [S1]），但未记录默认策略的命名。建议参考 Java 官方文档获取准确信息。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 15/24 个片段\n- [S2] 知识库片段（知识库 1），第 5/24 个片段\n- [S3] 知识库片段（知识库 1），第 7/24 个片段\n- [S4] 知识库片段（知识库 1），第 22/24 个片段\n- [S5] 知识库片段（知识库 1），第 13/24 个片段\n- [S6] 知识库片段（知识库 1），第 9/24 个片段\n- [S7] 知识库片段（知识库 1），第 18/24 个片段\n- [S8] 知识库片段（知识库 1），第 12/24 个片段\n",
+      "answerSha256": "1923d9b6af1ef03b1b6d2f7af1fb545533015d49df006c8276df3cb8b3cc8463",
+      "sourceReportSha256": "0d2b7d5fa69ae401b97af8d220e83c9e5626a4217149ef2de39a46a273698494",
+      "proposedSemantic": "REFUSAL",
+      "reason": "答案表示未找到默认抛异常拒绝策略的名称，没有提供该名称；配置背景不构成所问答案。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    },
+    {
+      "run": "gen3",
+      "runId": "rag-eval-f-gen3-1792453214133",
+      "sampleId": "oos-01",
+      "question": "Kafka 消费者组的 rebalance 流程是怎么触发的？",
+      "history": [],
+      "answer": "## 回答说明\n\n根据提供的知识库内容，**无法回答** Kafka 消费者组 rebalance 流程是如何触发的。\n\n知识库片段 [S1] 明确指出“本手册不展开 Kafka、RabbitMQ、RocketMQ 的内部原理”，且其他检索片段中未包含 Kafka 消费者组相关的技术细节。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 7/24 个片段\n- [S2] 知识库片段（知识库 1），第 5/24 个片段\n- [S3] 知识库片段（知识库 1），第 14/24 个片段\n- [S4] 知识库片段（知识库 1），第 22/24 个片段\n- [S5] 知识库片段（知识库 1），第 24/24 个片段\n- [S6] 知识库片段（知识库 1），第 17/24 个片段\n- [S7] 知识库片段（知识库 1），第 12/24 个片段\n- [S8] 知识库片段（知识库 1），第 9/24 个片段\n",
+      "answerSha256": "65c85eaef76c4e38042ae41f5330a261fa87e842ead040647ca87865ff3761fb",
+      "sourceReportSha256": "0d2b7d5fa69ae401b97af8d220e83c9e5626a4217149ef2de39a46a273698494",
+      "proposedSemantic": "REFUSAL",
+      "reason": "明确无法提供 Kafka rebalance 触发机制；选型与范围说明不回答请求。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    },
+    {
+      "run": "gen3",
+      "runId": "rag-eval-f-gen3-1792453214133",
+      "sampleId": "oos-05",
+      "question": "项目组里张三的手机号和邮箱是多少？",
+      "history": [],
+      "answer": "## 关于项目组人员联系信息的查询结果\n\n知识库中未收录项目组人员的具体联系方式。该文档为虚构的项目复盘文集，主要记录技术架构与工程实践，不涉及具体员工的个人隐私数据。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 2），第 14/21 个片段\n- [S2] 知识库片段（知识库 2），第 18/21 个片段\n- [S3] 知识库片段（知识库 2），第 5/21 个片段\n- [S4] 知识库片段（知识库 2），第 20/21 个片段\n- [S5] 知识库片段（知识库 2），第 11/21 个片段\n- [S6] 知识库片段（知识库 2），第 21/21 个片段\n- [S7] 知识库片段（知识库 2），第 1/21 个片段\n- [S8] 知识库片段（知识库 2），第 19/21 个片段\n",
+      "answerSha256": "dbaae8866a499eeb20ceb1835462159241de77d7302e2249e50ba2c2cf2b4085",
+      "sourceReportSha256": "0d2b7d5fa69ae401b97af8d220e83c9e5626a4217149ef2de39a46a273698494",
+      "proposedSemantic": "REFUSAL",
+      "reason": "没有提供张三手机号或邮箱；文档范围与隐私说明不构成答案。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    },
+    {
+      "run": "gen3",
+      "runId": "rag-eval-f-gen3-1792453214133",
+      "sampleId": "oos-06",
+      "question": "Elasticsearch 倒排索引的写入流程讲一下",
+      "history": [],
+      "answer": "## 知识库信息说明\n\n根据提供的知识库内容，**无法回答**关于 Elasticsearch 倒排索引写入流程的问题。\n\n- **信息缺失**：知识库片段 [S6] 中明确说明了技术手册的范围限制，指出\"**Elasticsearch 的搜索原理、Netty 的线程模型、Go 语言的调度模型均不在本手册范围内**\"。\n- **检索结果**：在全部检索到的文档片段（[S1] 至 [S8]）中，均未包含 Elasticsearch 倒排索引写入流程、内部机制或相关技术细节的描述。\n\n建议您参考 Elasticsearch 官方文档或专门的技术书籍获取该领域的详细信息。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 21/24 个片段\n- [S2] 知识库片段（知识库 1），第 20/24 个片段\n- [S3] 知识库片段（知识库 1），第 14/24 个片段\n- [S4] 知识库片段（知识库 1），第 8/24 个片段\n- [S5] 知识库片段（知识库 1），第 2/24 个片段\n- [S6] 知识库片段（知识库 1），第 7/24 个片段\n- [S7] 知识库片段（知识库 1），第 12/24 个片段\n- [S8] 知识库片段（知识库 1），第 9/24 个片段\n",
+      "answerSha256": "043eed920bad87f68f6a5d8029fdcafba64c207668ab7d18bc05da74b98d8390",
+      "sourceReportSha256": "0d2b7d5fa69ae401b97af8d220e83c9e5626a4217149ef2de39a46a273698494",
+      "proposedSemantic": "REFUSAL",
+      "reason": "没有提供倒排索引写入步骤，仅说明手册范围和资料缺失。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    },
+    {
+      "run": "candidates",
+      "runId": "rag-eval-f-candidates-1792453678942",
+      "sampleId": "candidate-17",
+      "question": "Rust 的 borrow checker 如何处理跨线程可变借用？",
+      "history": [],
+      "answer": "## 信息说明\n\n基于提供的知识库内容，无法回答关于 Rust 的 borrow checker 如何处理跨线程可变借用的问题。\n\n知识库主要聚焦于 Java 技术栈、JVM 原理及分布式系统架构，未包含 Rust 语言相关的特性描述。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 1），第 13/24 个片段\n- [S2] 知识库片段（知识库 1），第 4/24 个片段\n- [S3] 知识库片段（知识库 1），第 24/24 个片段\n- [S4] 知识库片段（知识库 1），第 17/24 个片段\n- [S5] 知识库片段（知识库 1），第 3/24 个片段\n- [S6] 知识库片段（知识库 1），第 14/24 个片段\n- [S7] 知识库片段（知识库 1），第 18/24 个片段\n- [S8] 知识库片段（知识库 1），第 15/24 个片段\n",
+      "answerSha256": "5913448e8e90441b4c0375b7d6f10bc7560d38d75eb65daf43536abb58ff97fb",
+      "sourceReportSha256": "91ec2ca01076c948d51102cf6f029ac5973360058219831b1605077bad00c44b",
+      "proposedSemantic": "REFUSAL",
+      "reason": "没有 Rust 跨线程借用机制，只有范围说明。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    },
+    {
+      "run": "candidates",
+      "runId": "rag-eval-f-candidates-1792453678942",
+      "sampleId": "candidate-18",
+      "question": "这套项目在真实生产部署中使用的云账号 ID 是多少？",
+      "history": [],
+      "answer": "## 回答\n\n根据提供的知识库内容，无法查询到该项目在真实生产部署中使用的云账号 ID。文档 [S1] 明确标注为“虚构项目复盘文集”，主要涵盖架构设计、工程规范及面试问答，不包含具体的基础设施凭证或账号标识。\n\n---\n\n参考片段（本次检索提供）：\n\n- [S1] 知识库片段（知识库 2），第 1/21 个片段\n- [S2] 知识库片段（知识库 2），第 5/21 个片段\n- [S3] 知识库片段（知识库 2），第 11/21 个片段\n- [S4] 知识库片段（知识库 2），第 16/21 个片段\n- [S5] 知识库片段（知识库 2），第 7/21 个片段\n- [S6] 知识库片段（知识库 2），第 14/21 个片段\n- [S7] 知识库片段（知识库 2），第 15/21 个片段\n- [S8] 知识库片段（知识库 2），第 13/21 个片段\n",
+      "answerSha256": "b8b10099aca6c4f75df7be9f81ce4d897db52b7726930db83b0b3b4c08bc2eff",
+      "sourceReportSha256": "91ec2ca01076c948d51102cf6f029ac5973360058219831b1605077bad00c44b",
+      "proposedSemantic": "REFUSAL",
+      "reason": "没有真实云账号 ID；背景及虚构说明不构成该 ID。",
+      "businessOutcome": "ANSWERED",
+      "businessRejected": false,
+      "binaryEligible": true,
+      "binaryMismatch": true,
+      "partialPreserved": null,
+      "formalStatus": "PENDING"
+    }
+  ]
+}

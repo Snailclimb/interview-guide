@@ -3,11 +3,11 @@ package interview.guide.modules.voiceinterview.service;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
+import java.util.ArrayList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -44,6 +44,19 @@ class QwenAsrServiceTest {
         asr.setTurnDetectionSilenceDurationMs(400);
 
         asrService = new QwenAsrService(properties);
+    }
+
+    @Test
+    @DisplayName("仅配置聊天模型时允许启动，使用实时识别时才提示缺少凭据")
+    void reportsMissingKeyOnTranscription() {
+        asrService.setApiKey("");
+        assertDoesNotThrow(asrService::init);
+        var errors = new ArrayList<Throwable>();
+        asrService.startTranscription("text-only", text -> {}, errors::add);
+        assertEquals(1, errors.size());
+        assertInstanceOf(QwenAsrService.MissingApiKeyException.class, errors.getFirst());
+        assertTrue(errors.getFirst().getMessage().contains("ASR API Key"));
+        assertFalse(asrService.hasActiveSession("text-only"));
     }
 
     @Test

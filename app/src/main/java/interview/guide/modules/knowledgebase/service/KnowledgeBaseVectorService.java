@@ -188,6 +188,16 @@ public class KnowledgeBaseVectorService {
      * @return 相关文档列表
      */
     public List<Document> similaritySearch(String query, List<Long> knowledgeBaseIds, int topK, double minScore) {
+        // A cutover can occur between obtaining the query embedding and pgvector's SQL search.
+        for (int attempt = 0; attempt < 2; attempt++) {
+            long epoch = vectorRepository.activeEmbeddingEpoch();
+            List<Document> hits = searchCurrentIndex(query, knowledgeBaseIds, topK, minScore);
+            if (epoch == vectorRepository.activeEmbeddingEpoch()) return hits;
+        }
+        throw new BusinessException(ErrorCode.KNOWLEDGE_BASE_QUERY_FAILED, "向量索引正在切换，请重试");
+    }
+
+    private List<Document> searchCurrentIndex(String query, List<Long> knowledgeBaseIds, int topK, double minScore) {
         log.info("向量相似度搜索: queryLength={}, kbIds={}, topK={}, minScore={}",
             query.length(), knowledgeBaseIds, topK, minScore);
         
@@ -339,6 +349,7 @@ public class KnowledgeBaseVectorService {
         config.put("maxNumChunks", vectorProperties.getMaxNumChunks());
         config.put("keepSeparator", vectorProperties.isKeepSeparator());
         config.put("punctuationMarks", vectorProperties.getPunctuationMarks());
+        config.put("effectivePunctuationMarks", vectorProperties.getEffectivePunctuationMarks());
         config.put("strategyVersion", vectorProperties.getStrategyVersion());
         try {
             return new tools.jackson.databind.ObjectMapper().writeValueAsString(config);

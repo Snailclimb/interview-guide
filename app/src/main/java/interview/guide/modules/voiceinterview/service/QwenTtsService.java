@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @Slf4j
 @Service
-public class QwenTtsService {
+public class QwenTtsService implements InterviewSpeechSynthesizer {
 
     // Runtime configuration values (loaded from VoiceInterviewProperties; setters kept for tests)
     private String model;
@@ -96,12 +96,12 @@ public class QwenTtsService {
      * This method is automatically called by Spring after the service is constructed
      * and all configuration values have been loaded from VoiceInterviewProperties.
      *
-     * @throws IllegalStateException if apiKey is not configured
      */
     @PostConstruct
     public void init() {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            throw new IllegalStateException("API key must be configured before initializing QwenTtsService");
+            log.info("百炼 TTS 尚未配置 API Key");
+            return;
         }
         log.info("QwenTtsService initialized with model: {}, voice: {}, sampleRate: {}Hz",
                  model, voice, sampleRate);
@@ -120,7 +120,12 @@ public class QwenTtsService {
      * @param text Text to synthesize (null, empty, or whitespace-only text returns empty array)
      * @return PCM audio data at configured sample rate, or empty array if synthesis fails
      */
+    @Override
     public byte[] synthesize(String text) {
+        if (apiKey == null || apiKey.isBlank()) {
+            log.warn("语音合成缺少百炼 TTS API Key");
+            return new byte[0];
+        }
         // Handle null, empty, or whitespace-only text
         if (text == null || text.trim().isEmpty()) {
             log.debug("Empty or null text provided, returning empty audio array");

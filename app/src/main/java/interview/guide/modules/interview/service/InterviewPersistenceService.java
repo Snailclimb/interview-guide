@@ -9,6 +9,8 @@ import interview.guide.modules.interview.model.InterviewAnswerEntity;
 import interview.guide.modules.interview.model.InterviewQuestionDTO;
 import interview.guide.modules.interview.model.InterviewReportDTO;
 import interview.guide.modules.interview.model.InterviewSessionEntity;
+import interview.guide.modules.interview.model.InterviewSessionEntity.SessionStatus;
+import interview.guide.modules.interview.model.SubmitAnswerRequest;
 import interview.guide.modules.interview.repository.InterviewAnswerRepository;
 import interview.guide.modules.interview.repository.InterviewSessionRepository;
 import interview.guide.modules.resume.model.ResumeEntity;
@@ -159,19 +161,30 @@ public class InterviewPersistenceService {
     }
     
     /**
-     * 更新当前问题索引
+     * 正式提交时，当前题的答案、下一题索引和交卷状态一起提交。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void updateCurrentQuestionIndex(String sessionId, int index) {
-        Optional<InterviewSessionEntity> sessionOpt = sessionRepository.findBySessionId(sessionId);
-        if (sessionOpt.isPresent()) {
-            InterviewSessionEntity session = sessionOpt.get();
-            session.setCurrentQuestionIndex(index);
-            session.setStatus(InterviewSessionEntity.SessionStatus.IN_PROGRESS);
-            sessionRepository.save(session);
+    public void submitAnswer(SubmitAnswerRequest request, InterviewQuestionDTO question,
+                             int nextIndex, boolean completed) {
+        InterviewSessionEntity session = sessionRepository.findBySessionIdForUpdate(request.sessionId())
+            .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND));
+        if (session.getStatus() == SessionStatus.COMPLETED || session.getStatus() == SessionStatus.EVALUATED) {
+            throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_COMPLETED, "面试已结束");
+        }
+        if (!request.questionIndex().equals(session.getCurrentQuestionIndex())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "面试进度已变化，请刷新后继续");
+        }
+
+        writeAnswer(session, request.questionIndex(), question.question(), question.category(),
+            request.answer(), 0, null);
+        session.setCurrentQuestionIndex(nextIndex);
+        session.setStatus(completed ? SessionStatus.COMPLETED : SessionStatus.IN_PROGRESS);
+        if (completed) {
+            session.setCompletedAt(LocalDateTime.now());
+            session.setEvaluateStatus(AsyncTaskStatus.PENDING);
         }
     }
-    
+
     /**
      * 保存面试答案
      */
@@ -184,11 +197,18 @@ public class InterviewPersistenceService {
             throw new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND);
         }
 
+        return writeAnswer(sessionOpt.get(), questionIndex, question, category, userAnswer, score, feedback);
+    }
+
+    private InterviewAnswerEntity writeAnswer(InterviewSessionEntity session, int questionIndex,
+                                              String question, String category, String userAnswer,
+                                              int score, String feedback) {
+        String sessionId = session.getSessionId();
         InterviewAnswerEntity answer = answerRepository
             .findBySession_SessionIdAndQuestionIndex(sessionId, questionIndex)
             .orElseGet(() -> {
                 InterviewAnswerEntity created = new InterviewAnswerEntity();
-                created.setSession(sessionOpt.get());
+                created.setSession(session);
                 created.setQuestionIndex(questionIndex);
                 return created;
             });
@@ -291,6 +311,10 @@ public class InterviewPersistenceService {
     /**
      * 根据会话ID获取会话
      */
+    public Optional<InterviewSessionEntity> findBySessionIdWithResume(String sessionId) {
+        return sessionRepository.findBySessionIdWithResume(sessionId);
+    }
+
     public Optional<InterviewSessionEntity> findBySessionId(String sessionId) {
         return sessionRepository.findBySessionId(sessionId);
     }

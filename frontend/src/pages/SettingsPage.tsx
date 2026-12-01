@@ -8,76 +8,9 @@ import {
 import { llmProviderApi } from '../api/llmProvider';
 import ConfirmDialog from '../components/ConfirmDialog';
 import type {
-  ProviderItem, CreateProviderRequest, UpdateProviderRequest,
+  DefaultProvider, ProviderPreset, ProviderItem, CreateProviderRequest, UpdateProviderRequest,
   ProviderTestResult, AsrConfig, TtsConfig, AsrConfigRequest, TtsConfigRequest,
 } from '../types/llmProvider';
-
-// Provider 预设：已知 Provider 的 Base URL、推荐模型和向量模型
-const PROVIDER_PRESETS: Record<string, {
-  baseUrl: string;
-  models: { value: string; label: string }[];
-  embeddingModels?: { value: string; label: string }[];
-  embeddingDimensions?: number;
-  supportsEmbedding: boolean;
-}> = {
-  dashscope: {
-    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-    models: [
-      { value: 'qwen3.6-flash', label: 'Qwen3.6 Flash — 最新旗舰' },
-      { value: 'qwen3.5-plus', label: 'Qwen3.5 Plus — 高性能' },
-      { value: 'qwen3.5-flash', label: 'Qwen3.5 Flash — 性价比' },
-      { value: 'qwen3-max', label: 'Qwen3 Max — 旗舰' },
-      { value: 'qwen-max', label: 'Qwen Max — 稳定版' },
-      { value: 'qwen-plus', label: 'Qwen Plus — 均衡' },
-      { value: 'qwen-flash', label: 'Qwen Flash — 经济' },
-      { value: 'qwq-32b', label: 'QwQ-32B — 推理专用' },
-    ],
-    embeddingModels: [
-      { value: 'text-embedding-v3', label: 'text-embedding-v3 — 推荐' },
-    ],
-    embeddingDimensions: 1024,
-    supportsEmbedding: true,
-  },
-  deepseek: {
-    baseUrl: 'https://api.deepseek.com',
-    models: [
-      { value: 'deepseek-v4-flash', label: 'DeepSeek V4 Flash — 最新·快速' },
-      { value: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro — 最强推理' },
-      { value: 'deepseek-chat', label: 'DeepSeek V3.2 — 旧版对话（即将弃用）' },
-      { value: 'deepseek-reasoner', label: 'DeepSeek R1 — 旧版推理（即将弃用）' },
-    ],
-    supportsEmbedding: false,
-  },
-  glm: {
-    baseUrl: 'https://open.bigmodel.cn/api/coding/paas/v4',
-    models: [
-      { value: 'glm-5.1', label: 'GLM-5.1 — 最新旗舰' },
-      { value: 'glm-5', label: 'GLM-5 — 旗舰' },
-      { value: 'glm-4.7', label: 'GLM-4.7 — Coding 强' },
-      { value: 'glm-4.7-flash', label: 'GLM-4.7 Flash — 免费' },
-      { value: 'glm-4.6', label: 'GLM-4.6 — 200K 上下文' },
-      { value: 'glm-4-plus', label: 'GLM-4 Plus — 高性能' },
-      { value: 'glm-4-air-250414', label: 'GLM-4 Air — 高性价比' },
-      { value: 'glm-4-flash-250414', label: 'GLM-4 Flash — 免费' },
-    ],
-    embeddingModels: [
-      { value: 'embedding-3', label: 'embedding-3 — 推荐' },
-    ],
-    embeddingDimensions: 1024,
-    supportsEmbedding: true,
-  },
-  kimi: {
-    baseUrl: 'https://api.moonshot.cn/v1',
-    models: [
-      { value: 'kimi-k2.6', label: 'Kimi K2.6 — 最新最智能' },
-      { value: 'kimi-k2.5', label: 'Kimi K2.5 — 多模态' },
-      { value: 'kimi-k2', label: 'Kimi K2 — MoE 基座' },
-      { value: 'kimi-k2-thinking', label: 'Kimi K2 Thinking — 深度推理' },
-      { value: 'kimi-latest', label: 'kimi-latest — 自动最新' },
-    ],
-    supportsEmbedding: false,
-  },
-};
 
 type ConfigRowProps = {
   label: string;
@@ -138,9 +71,12 @@ function ConfigRow({ label, value, title, monospace = false, emphasis = false }:
 }
 
 export default function SettingsPage() {
+  const [presets, setPresets] = useState<Map<string, ProviderPreset>>(() => new Map());
   const [providers, setProviders] = useState<ProviderItem[]>([]);
   const [defaultProviderId, setDefaultProviderId] = useState('');
-  const [defaultEmbeddingProviderId, setDefaultEmbeddingProviderId] = useState('');
+  const [embeddingStatus, setEmbeddingStatus] = useState<DefaultProvider | null>(null);
+  const defaultEmbeddingProviderId = embeddingStatus?.defaultEmbeddingProvider ?? '';
+  const rebuilding = !!embeddingStatus?.pendingEmbeddingProvider && !embeddingStatus.embeddingRebuildFailed;
   const [loading, setLoading] = useState(true);
 
   // Modal state
@@ -162,10 +98,7 @@ export default function SettingsPage() {
   const [showEmbeddingDropdown, setShowEmbeddingDropdown] = useState(false);
 
   // 当前表单 Provider ID 匹配的预设
-  const currentPreset = useMemo(
-    () => PROVIDER_PRESETS[formId.toLowerCase()],
-    [formId],
-  );
+  const currentPreset = presets.get(formId.toLowerCase());
 
   // Test state
   const [testingId, setTestingId] = useState<string | null>(null);
@@ -214,15 +147,20 @@ export default function SettingsPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [providerList, defaultProvider, asr, tts] = await Promise.all([
+      const [providerList, defaultProvider, asr, tts, providerPresets] = await Promise.all([
         llmProviderApi.list(),
         llmProviderApi.getDefaultProvider(),
         llmProviderApi.getAsrConfig(),
         llmProviderApi.getTtsConfig(),
+        llmProviderApi.presets().catch(err => {
+          console.warn('模型预设加载失败，可手动填写模型配置', err);
+          return null;
+        }),
       ]);
+      if (providerPresets) setPresets(new Map(Object.entries(providerPresets)));
       setProviders(providerList);
       setDefaultProviderId(defaultProvider.defaultProvider);
-      setDefaultEmbeddingProviderId(defaultProvider.defaultEmbeddingProvider);
+      setEmbeddingStatus(defaultProvider);
       setAsrConfig(asr);
       setTtsConfig(tts);
     } catch (err) {
@@ -237,6 +175,20 @@ export default function SettingsPage() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!rebuilding) return;
+    let active = true;
+    const timer = window.setInterval(async () => {
+      try {
+        const status = await llmProviderApi.getDefaultProvider();
+        if (active) setEmbeddingStatus(status);
+      } catch (error) {
+        console.warn('读取向量重建状态失败', error);
+      }
+    }, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [rebuilding]);
+
   // --- Modal helpers ---
   const openCreateModal = () => {
     setEditingProvider(null);
@@ -244,6 +196,7 @@ export default function SettingsPage() {
     setFormBaseUrl('');
     setFormApiKey('');
     setFormModel('');
+    setFormTemperature('');
     setFormEmbeddingModel('');
     setFormEmbeddingDimensions('1024');
     setFormSupportsEmbedding(false);
@@ -443,7 +396,7 @@ export default function SettingsPage() {
         defaultProvider: defaultProviderId,
         defaultEmbeddingProvider: pendingDefaultEmbeddingProviderId,
       });
-      showToast(`已将 "${pendingDefaultEmbeddingProviderId}" 的 ${pendingEmbeddingProvider?.embeddingModel ?? '向量模型'} (${pendingEmbeddingProvider?.embeddingDimensions ?? 1024}维) 设为默认向量服务`);
+      showToast(`已提交 "${pendingDefaultEmbeddingProviderId}" 的索引切换请求`);
       setPendingDefaultEmbeddingProviderId(null);
       await loadData();
     } catch (err) {
@@ -587,6 +540,13 @@ export default function SettingsPage() {
                 </motion.button>
               </div>
 
+              {embeddingStatus?.pendingEmbeddingProvider && (
+                <p role="status" className="mb-4 text-sm text-slate-600 dark:text-slate-300">
+                  {embeddingStatus.embeddingRebuildFailed
+                    ? `切换至 ${embeddingStatus.pendingEmbeddingProvider} 失败。当前仍使用 ${defaultEmbeddingProviderId}，可编辑目标配置，再点击“重试重建”。`
+                    : `正在为 ${embeddingStatus.pendingEmbeddingProvider} 重建索引，当前查询继续使用 ${defaultEmbeddingProviderId}。`}
+                </p>
+              )}
               {/* Provider grid */}
               {providers.length === 0 ? (
                 <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -598,6 +558,7 @@ export default function SettingsPage() {
                   {providers.map((provider, index) => {
                     const isGlobalDefault = isGlobalDefaultProvider(provider.id);
                     const isEmbeddingDefault = isDefaultEmbeddingProvider(provider.id);
+                    const retryRebuild = embeddingStatus?.embeddingRebuildFailed && embeddingStatus.pendingEmbeddingProvider === provider.id;
                     const canUseEmbedding = provider.supportsEmbedding && !!provider.embeddingModel;
 
                     return (
@@ -712,12 +673,12 @@ export default function SettingsPage() {
                         </button>
                         <button
                           onClick={() => handleSetEmbeddingDefault(provider)}
-                          disabled={!canUseEmbedding || isEmbeddingDefault || settingEmbeddingDefault}
+                          disabled={!canUseEmbedding || isEmbeddingDefault || rebuilding || settingEmbeddingDefault}
                           className={`${ACTION_BUTTON_CLASS} text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20 disabled:hover:bg-transparent dark:disabled:hover:bg-transparent`}
-                          title={canUseEmbedding ? '设为默认向量服务' : '该 Provider 不支持 Embedding'}
+                          title={canUseEmbedding ? undefined : '该 Provider 不支持 Embedding'}
                         >
                           <Database className="w-3.5 h-3.5" />
-                          设为向量
+                          {retryRebuild ? '重试重建' : '设为向量'}
                         </button>
                         <button
                           onClick={() => setDeleteConfirmId(provider.id)}
@@ -841,7 +802,7 @@ export default function SettingsPage() {
                         <ConfigRow label="合成模型" value={ttsConfig.model} title={ttsConfig.model} emphasis />
                         <ConfigRow label="音色" value={ttsConfig.voice} title={ttsConfig.voice} emphasis />
                         <ConfigRow label="采样率" value={`${ttsConfig.sampleRate}Hz`} />
-                        <ConfigRow label="音量" value={ttsConfig.volume} />
+                        {ttsConfig.provider !== 'deepseek' && <ConfigRow label="音量" value={ttsConfig.volume} />}
                         <ConfigRow
                           label="API Key"
                           value={ttsConfig.maskedApiKey}
@@ -852,13 +813,17 @@ export default function SettingsPage() {
                       </dl>
 
                       <div className={ACTION_BAR_CLASS}>
-                        <button
-                          onClick={openTtsModal}
-                          className={`${ACTION_BUTTON_CLASS} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700`}
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                          编辑
-                        </button>
+                        {ttsConfig.provider === 'deepseek' ? (
+                          <span className="text-xs text-slate-500">音色由部署变量 APP_VOICE_DEEPSEEK_VOICE 设置</span>
+                        ) : (
+                          <button
+                            onClick={openTtsModal}
+                            className={`${ACTION_BUTTON_CLASS} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700`}
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            编辑
+                          </button>
+                        )}
                       </div>
                     </motion.div>
                   )}
@@ -903,13 +868,15 @@ export default function SettingsPage() {
                       onChange={(e) => {
                         const newId = e.target.value;
                         setFormId(newId);
-                        // 新建时自动填充已知 Provider 的 Base URL
+                        // 使用部署提供的预设填充模型和连接参数
                         if (!editingProvider) {
-                          const preset = PROVIDER_PRESETS[newId.toLowerCase()];
+                          const preset = presets.get(newId.toLowerCase());
                           if (preset) {
                             setFormBaseUrl(preset.baseUrl);
-                            setFormSupportsEmbedding(preset.supportsEmbedding);
-                            setFormEmbeddingModel(preset.embeddingModels?.[0]?.value ?? '');
+                            setFormModel(preset.models[0] ?? '');
+                            setFormTemperature(preset.temperature?.toString() ?? '');
+                            setFormSupportsEmbedding(!!preset.embeddingModel);
+                            setFormEmbeddingModel(preset.embeddingModel ?? '');
                             setFormEmbeddingDimensions(String(preset.embeddingDimensions ?? 1024));
                           }
                         }
@@ -987,7 +954,7 @@ export default function SettingsPage() {
                         }}
                         onFocus={() => currentPreset && setShowModelDropdown(true)}
                         onBlur={() => setTimeout(() => setShowModelDropdown(false), 150)}
-                        placeholder={currentPreset ? '从下拉列表选择或输入自定义聊天模型名' : '例如: qwen3.5-flash, deepseek-v4-flash, glm-5'}
+                        placeholder={currentPreset ? '从下拉列表选择或输入自定义聊天模型名' : '输入服务商提供的聊天模型 ID'}
                         className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
                           bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
                           placeholder:text-slate-400 focus:outline-none focus:ring-2
@@ -1009,20 +976,19 @@ export default function SettingsPage() {
                           max-h-60 overflow-auto">
                           {currentPreset.models.map((m) => (
                             <button
-                              key={m.value}
+                              key={m}
                               type="button"
                               onClick={() => {
-                                setFormModel(m.value);
+                                setFormModel(m);
                                 setShowModelDropdown(false);
                               }}
                               className={`w-full px-4 py-2.5 text-left text-sm hover:bg-primary-50
                                 dark:hover:bg-slate-600 transition-colors flex justify-between items-center
-                                ${formModel === m.value
+                                ${formModel === m
                                   ? 'text-primary-600 dark:text-primary-400 font-medium bg-primary-50 dark:bg-slate-600'
                                   : 'text-slate-700 dark:text-slate-200'}`}
                             >
-                              <span className="font-mono">{m.value}</span>
-                              <span className="text-xs text-slate-400 dark:text-slate-500 ml-2 whitespace-nowrap">{m.label}</span>
+                              <span className="font-mono">{m}</span>
                             </button>
                           ))}
                         </div>
@@ -1060,19 +1026,19 @@ export default function SettingsPage() {
                           setFormEmbeddingModel(e.target.value);
                           setShowEmbeddingDropdown(false);
                         }}
-                        onFocus={() => formSupportsEmbedding && currentPreset?.embeddingModels && setShowEmbeddingDropdown(true)}
+                        onFocus={() => formSupportsEmbedding && currentPreset?.embeddingModel && setShowEmbeddingDropdown(true)}
                         onBlur={() => setTimeout(() => setShowEmbeddingDropdown(false), 150)}
                         disabled={!formSupportsEmbedding}
                         placeholder={formSupportsEmbedding
-                          ? (currentPreset?.embeddingModels ? '从下拉列表选择或输入自定义向量模型名' : '例如: text-embedding-v3, embedding-3')
-                          : 'DeepSeek / Kimi 等 Provider 通常不支持 Embedding'}
+                          ? (currentPreset?.embeddingModel ? '从下拉列表选择或输入自定义向量模型名' : '输入服务商提供的向量模型 ID')
+                          : '启用 Embedding 后填写'}
                         className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600
                           bg-white dark:bg-slate-700 text-sm text-slate-900 dark:text-white
                           placeholder:text-slate-400 focus:outline-none focus:ring-2
                           focus:ring-primary-500/50 focus:border-primary-400 transition-shadow
                           disabled:cursor-not-allowed disabled:opacity-60"
                       />
-                      {formSupportsEmbedding && currentPreset?.embeddingModels && (
+                      {formSupportsEmbedding && currentPreset?.embeddingModel && (
                         <button
                           type="button"
                           onClick={() => setShowEmbeddingDropdown(!showEmbeddingDropdown)}
@@ -1082,28 +1048,20 @@ export default function SettingsPage() {
                           <ChevronDown className="w-4 h-4" />
                         </button>
                       )}
-                      {formSupportsEmbedding && showEmbeddingDropdown && currentPreset?.embeddingModels && (
+                      {formSupportsEmbedding && showEmbeddingDropdown && currentPreset?.embeddingModel && (
                         <div className="absolute z-10 mt-1 w-full bg-white dark:bg-slate-700
                           border border-slate-200 dark:border-slate-600 rounded-xl shadow-lg
                           max-h-60 overflow-auto">
-                          {currentPreset.embeddingModels.map((m) => (
-                            <button
-                              key={m.value}
-                              type="button"
-                              onClick={() => {
-                                setFormEmbeddingModel(m.value);
-                                setShowEmbeddingDropdown(false);
-                              }}
-                              className={`w-full px-4 py-2.5 text-left text-sm hover:bg-primary-50
-                                dark:hover:bg-slate-600 transition-colors flex justify-between items-center
-                                ${formEmbeddingModel === m.value
-                                  ? 'text-primary-600 dark:text-primary-400 font-medium bg-primary-50 dark:bg-slate-600'
-                                  : 'text-slate-700 dark:text-slate-200'}`}
-                            >
-                              <span className="font-mono">{m.value}</span>
-                              <span className="text-xs text-slate-400 dark:text-slate-500 ml-2 whitespace-nowrap">{m.label}</span>
-                            </button>
-                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFormEmbeddingModel(currentPreset.embeddingModel ?? '');
+                              setShowEmbeddingDropdown(false);
+                            }}
+                            className="w-full px-4 py-2.5 text-left font-mono text-sm hover:bg-primary-50 dark:hover:bg-slate-600"
+                          >
+                            {currentPreset.embeddingModel}
+                          </button>
                         </div>
                       )}
                     </div>
@@ -1396,7 +1354,7 @@ export default function SettingsPage() {
       <ConfirmDialog
         open={pendingDefaultEmbeddingProviderId !== null}
         title="设为默认向量服务"
-        message={`确定要将 "${pendingDefaultEmbeddingProviderId ?? ''}" 的向量模型 "${pendingEmbeddingProvider?.embeddingModel ?? ''}"（${pendingEmbeddingProvider?.embeddingDimensions ?? 1024}维）设为知识库默认向量服务吗？后续上传和重新向量化会使用这个向量模型，不会使用聊天模型。`}
+        message={`确定要将 "${pendingDefaultEmbeddingProviderId ?? ''}" 的向量模型 "${pendingEmbeddingProvider?.embeddingModel ?? ''}"（${pendingEmbeddingProvider?.embeddingDimensions ?? 1024}维）设为知识库默认向量服务吗？后台将为已有分块生成新向量，全部就绪后自动切换。再次选择原服务可恢复旧索引。`}
         confirmText="确认设置"
         cancelText="取消"
         loading={settingEmbeddingDefault}

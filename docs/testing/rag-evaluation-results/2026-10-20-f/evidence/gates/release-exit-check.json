@@ -1,0 +1,9 @@
+{
+  "command": "./gradlew :app:ragQualityGate --args=release ... --no-daemon",
+  "exitCode": 1,
+  "reportSavedBeforeFailure": true,
+  "expected": "nonzero because human labels and independence remain incomplete",
+  "reports": [
+    "rag-gate-903e7995-d8e0-4831-aceb-6a928d12818c.json"
+  ]
+}

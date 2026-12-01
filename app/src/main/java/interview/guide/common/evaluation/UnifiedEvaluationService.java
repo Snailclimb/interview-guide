@@ -351,7 +351,7 @@ public class UnifiedEvaluationService {
     /**
      * 按模型返回的 questionIndex 显式映射回原始题目：
      * - 索引全部合法：按索引写回对应位置
-     * - 返回数量与输入一致且索引完全不可用（无任何合法索引，或整批呈现一致的 1-based 偏移）：
+     * - 整批从 1 开始编号时先消除偏移；返回数量一致但无任何合法索引时
      *   对整批按位置对齐
      * - 其余情况：合法索引按索引写回，非法或缺失的索引只降级该位置为 0 分，
      *   不做半索引半位置的混用（避免同一份评估被重复消费或错位）
@@ -366,28 +366,23 @@ public class UnifiedEvaluationService {
                     : List.of();
 
             Map<Integer, QuestionEvalDTO> byIndex = new HashMap<>();
-            Set<Integer> returnedIndexes = new LinkedHashSet<>();
             for (QuestionEvalDTO dto : current) {
                 if (dto == null) {
                     continue;
                 }
-                returnedIndexes.add(dto.questionIndex());
-                if (expectedIndexes.contains(dto.questionIndex())) {
-                    byIndex.putIfAbsent(dto.questionIndex(), dto);
-                }
+                byIndex.putIfAbsent(dto.questionIndex(), dto);
             }
             boolean countsMatch = current.size() == expectedIndexes.size();
-            boolean allMapped = byIndex.size() == expectedIndexes.size();
-            boolean oneBasedShift = !allMapped && countsMatch
-                && isConsistentOneBasedShift(returnedIndexes, expectedIndexes);
-            boolean noUsableIndex = byIndex.isEmpty() && countsMatch;
-            boolean positionalFallback = oneBasedShift || noUsableIndex;
+            boolean oneBasedShift = countsMatch
+                && isConsistentOneBasedShift(byIndex.keySet(), expectedIndexes);
+            boolean positionalFallback = countsMatch && !oneBasedShift
+                && expectedIndexes.stream().noneMatch(byIndex::containsKey);
 
             for (int i = 0; i < expectedIndexes.size(); i++) {
                 int originalIndex = expectedIndexes.get(i);
                 QuestionEvalDTO dto = positionalFallback
                     ? current.get(i)
-                    : byIndex.get(originalIndex);
+                    : byIndex.get(oneBasedShift ? originalIndex + 1 : originalIndex);
                 if (dto != null && dto.questionIndex() != originalIndex) {
                     dto = new QuestionEvalDTO(originalIndex, dto.score(), dto.feedback(),
                         dto.referenceAnswer(), dto.keyPoints());

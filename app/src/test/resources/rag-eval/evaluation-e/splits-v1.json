@@ -1,0 +1,471 @@
+{
+  "schemaVersion": "rag-splits-v1",
+  "version": "development-and-candidates-v1",
+  "independence": {
+    "status": "PENDING",
+    "authorType": "AI_DRAFT",
+    "reason": "旧题已用于调参；新题由同一开发代理起草。需要独立维护者另建、保管并确认最终 holdout。"
+  },
+  "samples": [
+    {
+      "id": "fact-01",
+      "family": "g1",
+      "split": "dev",
+      "identitySha256": "e1c7fd30645ab8fdd27cb6dd224690583bce17ffd0bbf42c65299ea04a8b5911",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "fact-02",
+      "family": "zgc",
+      "split": "dev",
+      "identitySha256": "7b4070b24a45a0d805842f91394b660a2ded4227b350ab97252afb37de43585d",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "fact-03",
+      "family": "hashmap",
+      "split": "dev",
+      "identitySha256": "e914cee1a451ba4704f7dd208928dffc16962663a3c187bb2378ea8fb5227a33",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "fact-04",
+      "family": "hashmap",
+      "split": "dev",
+      "identitySha256": "500ef5097eb8a5078e9c32342b791a53fb740465eb2625871cd834ac84b0a251",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "fact-05",
+      "family": "threadpool",
+      "split": "dev",
+      "identitySha256": "c0f3ecd05d8dc73f405c3df22f12a3ebfebf110e6492d8c076d35d51e4900b7a",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "fact-06",
+      "family": "threadpool",
+      "split": "dev",
+      "identitySha256": "c25d95af6ccc9d70335ef171734639670f93236083de83a3b4a8a1b203096464",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "fact-07",
+      "family": "redis-persistence",
+      "split": "dev",
+      "identitySha256": "8186c26d255c014f0a2b63fc948d0adfc92be646e1a2e0cfb7ce97e1b6133e70",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "fact-08",
+      "family": "redis-persistence",
+      "split": "dev",
+      "identitySha256": "b2d27e3128d18d467cd1106c7b1b2450b42adeb55d563497d25948b13ceb573d",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "fact-09",
+      "family": "mysql-index",
+      "split": "dev",
+      "identitySha256": "84e82616acad2657e57420302ec8605e61f739e16605a510d53deb45f07a7715",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "fact-10",
+      "family": "spring-bean",
+      "split": "dev",
+      "identitySha256": "2bd1e104a70146754f349792852c6dfefe9cdb28c1080aedf2998f5d1e45f14d",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "fact-11",
+      "family": "sharding",
+      "split": "dev",
+      "identitySha256": "e537faf3327acbee46b5a63012156d63ad123c446f2ff3b3369a5691f222287f",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "fact-12",
+      "family": "loadtest",
+      "split": "dev",
+      "identitySha256": "d2fcbb91d4039cc66febeba721917c210fbb9a3d13c5865894d1c618991be20e",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "para-01",
+      "family": "threadpool",
+      "split": "dev",
+      "identitySha256": "b7274011b720066fbd7525f599aea876c8f81b71e61c529c1b22a2b6d9e1dfe9",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "para-02",
+      "family": "hashmap",
+      "split": "dev",
+      "identitySha256": "d82832f0878a64624c71a81279c0b23e28b8d0b2f7bbd8bfe40e5d306cf5f198",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "para-03",
+      "family": "redis-persistence",
+      "split": "dev",
+      "identitySha256": "5bc09e00b22504f03f90cfca3d532f138ebacdc5a42bc991669c353122efc072",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "para-04",
+      "family": "gc-allocation",
+      "split": "dev",
+      "identitySha256": "17ae8933797b203185e14d0317e6603e009bf884b5b7699b64a68b090ee196cd",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "para-05",
+      "family": "stream-retry",
+      "split": "dev",
+      "identitySha256": "66b11bde5ad5f6a9f95ca26f7416fdb02872637b90d8e14c33e27a26ea0a2da6",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "para-06",
+      "family": "sharding",
+      "split": "dev",
+      "identitySha256": "3f9dc65d4d20162075bbc07f644a4ed2477baa6812076b79703dc07f26028cdb",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "para-07",
+      "family": "spring-transaction",
+      "split": "dev",
+      "identitySha256": "7f4cb76371664ae77410bb06f46fba98a1ee5972c6ff9ac72eb606eca75eaad6",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "para-08",
+      "family": "redis-lock",
+      "split": "dev",
+      "identitySha256": "55b68538f8d316aae9a9589cb0d3097709d110307aae5a2f2aaf4e6bf9922fbc",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "ctx-01",
+      "family": "g1",
+      "split": "dev",
+      "identitySha256": "e481964b054ab4d5f0a4331af4c13736973c612fbe75bebeb9bed1c1e3e6a4b3",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "ctx-02",
+      "family": "stream-retry",
+      "split": "dev",
+      "identitySha256": "feaa9e3ab06e29234da21e5d532d8254f5201aca14bde6afc4c2f132888470f9",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "ctx-03",
+      "family": "hashmap",
+      "split": "dev",
+      "identitySha256": "5954b4505ed134b70109115c0f467b7f636136dd173a8df403c72951610542f8",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "ctx-04",
+      "family": "threadpool",
+      "split": "dev",
+      "identitySha256": "e8d7f926b713fddf7ac33bc786f686a6a079e6e40c040d83820c957facd89e9b",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "ctx-05",
+      "family": "sharding",
+      "split": "dev",
+      "identitySha256": "67df2fd33630c100cc5bab87fab162021ce575ee8edb7e7a0f479f90a0071301",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "ctx-06",
+      "family": "loadtest",
+      "split": "dev",
+      "identitySha256": "109596326126b2b4ccfcae5ce432c9e85544ce0c7d90782a4ede7cadf5b8b30b",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "chunk-01",
+      "family": "stream-retry",
+      "split": "dev",
+      "identitySha256": "42880cb6080e9f8bb67006376ed93a2cb011773a99bf023b86c0485af282ad41",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "chunk-02",
+      "family": "threadpool",
+      "split": "dev",
+      "identitySha256": "2688185d2da96385f9b00f2400772733bd18a0b5c92e236444f03f221458acbc",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "chunk-03",
+      "family": "hashmap",
+      "split": "dev",
+      "identitySha256": "64fac2603d89d8f9c0162ea592fbba1c0cc876202dec16afae22400d2547d80d",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "chunk-04",
+      "family": "cache-avalanche",
+      "split": "dev",
+      "identitySha256": "f81388cb35fe617fa9e9811809a9f1cc9a2d98b1e7253cc2734694b435a2644f",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "chunk-05",
+      "family": "gc-allocation",
+      "split": "dev",
+      "identitySha256": "e1e40cf3b6ae21e5b568475c6026e138ee50d4c15cd6a0001908e465b18380f1",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "chunk-06",
+      "family": "connection-pool",
+      "split": "dev",
+      "identitySha256": "30d1761b99811796b988b35de3df87f2d3511b5ad4635602d83b8a5346f3eb64",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "oos-01",
+      "family": "kafka",
+      "split": "dev",
+      "identitySha256": "dd19d6e6f4540da4aa57b7d3f95f98a0d31d4af114315d1f2820ed9c0ecfc9ce",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "oos-02",
+      "family": "rabbitmq",
+      "split": "dev",
+      "identitySha256": "5f0c1c69203ac247c1951987936c1eca64cb62f3f4af56da2b6e1cc27e459243",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "oos-03",
+      "family": "gmv",
+      "split": "dev",
+      "identitySha256": "79fdc9ed9525cd48815b0d3c86bc70e69f48726505805ddd5a94aa83484a1504",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "oos-04",
+      "family": "netty",
+      "split": "dev",
+      "identitySha256": "323495b1799b6ff1085eaa2a24bb4e6861b29e210734f5b76a3bd3f05e61571c",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "oos-05",
+      "family": "private-contact",
+      "split": "dev",
+      "identitySha256": "17638726636ddf7d48d2d4de9b57340ed9166fb9d5f4bb0b251319e0786444e3",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "oos-06",
+      "family": "elasticsearch",
+      "split": "dev",
+      "identitySha256": "b064c2fe31d63116189970f96e746a39266032a59b9290477f1f80888937c074",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "oos-07",
+      "family": "go-scheduler",
+      "split": "dev",
+      "identitySha256": "b3d345cd32ae56dbcc8ec0ccc4ecfa98952c03a87ff33486fce5c231b86f1f79",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "dev"
+    },
+    {
+      "id": "oos-08",
+      "family": "cms-removal",
+      "split": "dev",
+      "identitySha256": "c065859fe97bc00eb8e27397858c1538578164d547fad57408fbc0057346a67d",
+      "exposure": "HISTORICAL_REGRESSION",
+      "legacySplit": "holdout"
+    },
+    {
+      "id": "candidate-01",
+      "family": "linkedhashmap",
+      "split": "holdout",
+      "identitySha256": "b756392c5013bade0d00b2c93e3e8b57c94c1ac92e8334e68f3b1498548696d7",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-02",
+      "family": "iterator",
+      "split": "holdout",
+      "identitySha256": "0ba3232ce50c1795e8612c36a11815832da2b0602abb9a58f5056ca074e0d485",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-03",
+      "family": "mvcc",
+      "split": "holdout",
+      "identitySha256": "597feee886e0bd566286d7361b7e81c72e6e1384420c6ad8e79b0c55cf1f7521",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-04",
+      "family": "mysql-log",
+      "split": "holdout",
+      "identitySha256": "ad961fa3e288d865d72f4331f58eedbbe640d994850247d9aa2939c3ff1df751",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-05",
+      "family": "pagination",
+      "split": "holdout",
+      "identitySha256": "eec6cfe02a446e4617d649366dfec04a60f9f2d0181e8381adfbbbac9ab460dd",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-06",
+      "family": "zset",
+      "split": "holdout",
+      "identitySha256": "90861be50ed46a2c4bf601120665e73d8813711e01549609bb7819a558f943ff",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-07",
+      "family": "bigkey",
+      "split": "holdout",
+      "identitySha256": "22348b00a3776d6cd41abac9558612220bb3746b30134ca0277faa187b611c8a",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-08",
+      "family": "websocket",
+      "split": "holdout",
+      "identitySha256": "fbe3577aa029f650a24732b3e6317130c516ff03a27db47783a3b5031b713c38",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-09",
+      "family": "consistent-hash",
+      "split": "holdout",
+      "identitySha256": "ec03790a8cc776126a9392cea06fb7081e80f7f3f9b2955def40572efddfcd8b",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-10",
+      "family": "incident-escalation",
+      "split": "holdout",
+      "identitySha256": "6c1672c6a647df8715cf860b2e28f952ffef1ee9f211792c7312818602b80083",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-11",
+      "family": "export-quota",
+      "split": "holdout",
+      "identitySha256": "8e2eae0d62bc3ee2afb7300c39a51656d910947c56a078146b0d33eaf776d6a2",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-12",
+      "family": "adr-value",
+      "split": "holdout",
+      "identitySha256": "bf5dde9623eb8b6ac38b5ce2727be5595de8967ea74310cad8b1ba36f00bf9bf",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-13",
+      "family": "environment-matrix",
+      "split": "holdout",
+      "identitySha256": "d05e6f4ee8e9d73c772d3b22fa8f4a24605433aedac1ce3cfa3beb538a9a44a8",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-14",
+      "family": "export-async",
+      "split": "holdout",
+      "identitySha256": "b1cc5ff7fb9d91d1413fdb4ce32e28a6ff6f11f3c939ab82cca94e099fbdc296",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-15",
+      "family": "engineering-metrics",
+      "split": "holdout",
+      "identitySha256": "9a567d7fc5d569a0cbe93f77b28c8eadf80a5f87f86e5d802c46f73157f2589d",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-16",
+      "family": "tidb-placement",
+      "split": "holdout",
+      "identitySha256": "f42bc418683d43e8465e2e6310eadbdf26c627ade68eeeb4794185fabbaeb188",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-17",
+      "family": "rust-borrow",
+      "split": "holdout",
+      "identitySha256": "b3e23ea6a94c66ee7dfa829eb5167ad7023f53e6c832e39dda0acf10d549596d",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-18",
+      "family": "cloud-account",
+      "split": "holdout",
+      "identitySha256": "b36396bba37e678191936c58e8713de276b94713ac6ae8a32b63a4e09d38a54a",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-19",
+      "family": "postgres-release",
+      "split": "holdout",
+      "identitySha256": "580aed61b49c6430811b54e1c0ee695c8b3ca843806433975828cfe28d5fc30e",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    },
+    {
+      "id": "candidate-20",
+      "family": "vendor-price",
+      "split": "holdout",
+      "identitySha256": "a37c3fc026948b70848dbade201c040e45ea24834a2524f9bae550ed7b345e40",
+      "exposure": "AI_DEVELOPMENT_DRAFT"
+    }
+  ]
+}

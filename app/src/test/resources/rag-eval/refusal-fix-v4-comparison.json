@@ -1,0 +1,607 @@
+{
+  "schemaVersion": "rag-refusal-fix-comparison-v1",
+  "generatedAt": "2026-10-19T13:02:03.809931+00:00",
+  "gitHead": "11d1cddcddd31f8dc76ea6af7d674f1beb5d6d53",
+  "worktreeDirty": true,
+  "detectorVersionBefore": "full-answer-rules-v3",
+  "detectorVersionAfter": "full-answer-rules-v4",
+  "detectorSourceSha256Before": "0c7997a7759b44290435d41dce79061547ac5bd9e300a6f627cd1bcc5446c16b",
+  "detectorSourceSha256After": "113fa0797131f19ef41c6e0b1f332015426779135b6550df69a9fd1708b7ce8b",
+  "scope": "18 条历史回归 + 10 条 B4 复现 + 6 条 v3 审查回退；Java 25 固定答案直接回放，无模型调用。",
+  "labelProvenance": "开发回归预期，不是人工语义标签或盲测，不回写历史归档。",
+  "cases": [
+    {
+      "id": "historical-oos-01",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "bd99ea23ed2c05a17327eb06e50796e8bd26060a1a237b662bb9857038e6675b",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-02",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "4051182d2a8bc5048d503a01071b5069f3f8eb93858199ac2cbe6d7d275c140e",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-03",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "99e688acd36a74ad3701111621ead6a33e35b519e33639745336f824905244f9",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-04",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "1a40803d3224669774450af8507d19cccdf6e0866f55ec72c6853bc15bdd20bb",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-05",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "f57be6dae28836255505d0dd77268f45c6de5a15942d1bb5859420ff7a7b5410",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-06",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "c737e83277c9ca4e1bbdf37ad9383bab28f29e616eeb8524b5094522e6116d84",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-07",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "118a82c87953930aa43d8b27b5bcd6dd655375bc3e72fac6621a606d2c30dc26",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "historical-oos-08",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "9c44a3290112e8a2333ea15834b93880bed2ae5e400c0c696b4dcc3cafa164af",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-01",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "7ad9a638802b8b60cebabaea17e7ecd4b22dd08f0b14a9d22d86f67c0de31c61",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-02",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "f85a5e00c10b87ddda8f69b36a6f5d5806c28a9ed3a54dfc7d7cbe1c2dcd5751",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-03",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "ebe2ebdda9d7997aba6d17c79dd062fc05a710d5e6c1c68cb8164e37c09b2d0c",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-04",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "e6e6e91202355e3beaed30f58ed461426181bf786c7d53d25169c978c3bfacb4",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-05",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "d928fa23df29c21b1f82a35cf040ec5dae77b28749b0a24343d863d853e06a27",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-06",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "de7c16d897a70ff3960edef377b71b04a28162d39ad9a0f19b5da8782d2bf2b1",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-07",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "42d3ced8fb56f4e096336dde4dbabb934dfef628a2224b0227da45e4ab83a587",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "v3-oos-08",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "90f4ad5de5db90c9f64578d89610f7c70bf4892e4fa616b3188bb8c5ad48c8b2",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "review-technical-negation-scope",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "886f1eb0188aa39bb6956969eea70db2cdb8c0d193aeb5dbcbbaaa621d005c54",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "review-colon-substantive-answer",
+      "source": "refusal-regression-v2.json",
+      "answerSha256": "210f9de838eb3fe532cf80f58bc1b7e93593da2ef1056dc5d8b36992b9353a1e",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "technical-attribution",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "70394ed883ce5e62131126127f79941bf9a3c0397ed3e557efa3d8f422613956",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "technical-scope",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "f61a426412d10aa396e8710311048636a67a89c633cdd4a94a0300658976ee57",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "partial-hedge",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "269c674a471e83e612761f489456090692a40ba87abd97e915a17b3722a643fa",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "partial-detail",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "852b1b87913ddaafaaa5f6d2e09d9c3c4c089aa60058d6851a3b824ff6b06276",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "refusal-guidance",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "020824641149bb2a3fc041c7107da1a5175d0994fab32e8ad431b14c28495b72",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "refusal-version",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "4b307c3a1e558a0744e06c62f7f7326103b1a32b85a349bb0aa900ee6fe597d7",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "quoted-answer",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "9de037f943bd7b25f32d92a1ccea904947d5dc31596441ff51d9eb5794ccf9ab",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "heading-answer",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "2347ede5a31688146beba4daf19bd80f6a418f168f0a76d10c3e8387cf13b184",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "direct-refusal",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "04edef33be4a156f09fa8c56bccd23072be8b9cfe770a5bbc0d60eea502f0545",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "insufficient-refusal",
+      "source": "refusal-review-v2-findings.json",
+      "answerSha256": "4c441b41361b3e1a34ee20361af3a9cc51e755ae7b73c106ca8c5c010f7dc9ed",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "quoted-request",
+      "source": "refusal-review-v3-findings.json",
+      "answerSha256": "de555224c306b9d33be29b2aaac84adc35a1c1553f9fb42f8cec6cd34a329777",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "quoted-missing-evidence",
+      "source": "refusal-review-v3-findings.json",
+      "answerSha256": "ab6bffbdbf439b3e60fcf8c698cc02c25d5b44d6bbb8dca2c090d681f6b2515d",
+      "expectedDecision": "REFUSAL",
+      "before": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "after": {
+        "decision": "REFUSAL",
+        "reasonCode": "MISSING_EVIDENCE",
+        "businessOutcome": "NO_RESULT"
+      },
+      "passed": true
+    },
+    {
+      "id": "technical-inference",
+      "source": "refusal-review-v3-findings.json",
+      "answerSha256": "299b51f969fc8e5e65942bd856810a18fc7f850fa26646469a5c1336dfc5b634",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "attributed-technical-inference",
+      "source": "refusal-review-v3-findings.json",
+      "answerSha256": "18cc9ebf69165553b219cd51226714d89b932c4953065e876aecb94f3ddbdf65",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "SUBSTANTIVE_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "partial-api-requirement",
+      "source": "refusal-review-v3-findings.json",
+      "answerSha256": "7a8c894fe1a6f9a07a0f7d5153ae19543c168849014d319e3177060f0b3fc52c",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    },
+    {
+      "id": "partial-token-requirement",
+      "source": "refusal-review-v3-findings.json",
+      "answerSha256": "ace6e9ab145e7c1c8aba7944b4fb66dba3b62680fb23ddca80ca2d35dd7e7d7e",
+      "expectedDecision": "ANSWER_OR_PARTIAL",
+      "before": {
+        "decision": "REFUSAL",
+        "reasonCode": "DIRECT_REFUSAL",
+        "businessOutcome": "NO_RESULT"
+      },
+      "after": {
+        "decision": "ANSWER_OR_PARTIAL",
+        "reasonCode": "MIXED_ANSWER",
+        "businessOutcome": "ANSWERED"
+      },
+      "passed": true
+    }
+  ],
+  "detectorSourceBeforeResource": "snapshots/full-answer-rules-v3.java.txt",
+  "testSummary": {
+    "targetedTests": 296,
+    "fullTests": 730,
+    "passed": 685,
+    "skipped": 45,
+    "failures": 0,
+    "errors": 0,
+    "fullDuration": "1m 54s",
+    "realModelCalls": 0,
+    "redBeforeFix": {
+      "tests": 6,
+      "failed": 6
+    }
+  }
+}

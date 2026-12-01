@@ -29,11 +29,11 @@ spring:
 
   ai:
     openai:
-      base-url: https://dashscope.aliyuncs.com/compatible-mode
+      base-url: http://127.0.0.1:1/v1
       api-key: test-api-key
       chat:
         options:
-      model: qwen3.5-flash
+          model: test-chat
           temperature: 0.2
       embedding:
         options:
@@ -56,9 +56,9 @@ app:
       api-key-encryption-key: test-provider-api-key-encryption-key
     providers:
       dashscope:
-        base-url: https://dashscope.aliyuncs.com/compatible-mode
+        base-url: http://127.0.0.1:1/v1
         api-key: test-api-key
-      model: qwen3.5-flash
+        model: test-chat
       lmstudio:
         base-url: http://localhost:1234
         api-key: lm-studio

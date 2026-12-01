@@ -1,0 +1,10 @@
+{
+  "codeCommit": "c10bb8a24e288d5fcf4ced3269bd29b112e725d7",
+  "differences": [
+    {
+      "path": "app/src/main/resources/application-dev.yml",
+      "mainSha256": "9e089781c58fbf9e29df48c4f8ca013160eab19d062abe75f485c4fa4332ad9c",
+      "repeatSha256": null
+    }
+  ]
+}

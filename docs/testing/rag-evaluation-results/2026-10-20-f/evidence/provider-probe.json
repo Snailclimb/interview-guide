@@ -1,0 +1,23 @@
+{
+  "request": {
+    "model": "qwen3.5-flash",
+    "messages": [
+      {
+        "role": "user",
+        "content": "只回答两个字：你好。"
+      }
+    ],
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_tokens": 1024,
+    "seed": 42,
+    "stream": false
+  },
+  "documentation": "https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions",
+  "seedGuarantee": "NOT_PROVEN",
+  "startedAt": 1792452399.757938,
+  "status": "REJECTED",
+  "httpStatus": 401,
+  "error": "invalid_api_key",
+  "elapsedSeconds": 0.13406801223754883
+}
