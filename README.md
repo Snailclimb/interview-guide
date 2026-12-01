@@ -47,7 +47,7 @@ InterviewGuide 是一个集成了简历分析、模拟面试（文字 + 语音�
 | MapStruct             | 1.6.3 | 对象映射                      |
 | SpringDoc OpenAPI     | 3.0.2 | API 接口文档                  |
 | DashScope SDK         | 2.22.7 | 语音识别/合成（Qwen3 ASR/TTS）|
-| AWS S3 SDK            | 2.29.51 | S3 兼容对象存储（MinIO/RustFS）|
+| AWS S3 SDK            | 2.29.51 | RustFS / S3 兼容对象存储 |
 | WebSocket             | -     | 语音面试实时双向通信          |
 | Gradle                | 9.6.1 | 构建工具                      |
 
@@ -273,7 +273,7 @@ interview-guide/
 │   ├── package.json
 │   └── vite.config.ts
 │
-├── docker-compose.yml                # 完整部署：前端 + 后端 + PostgreSQL + Redis + MinIO
+├── docker-compose.yml                # 完整部署：前端 + 后端 + PostgreSQL + Redis + RustFS
 ├── docker-compose.dev.yml            # 本地开发依赖：PostgreSQL + Redis + RustFS
 ├── docs/                             # 架构设计与改造记录
 ├── .env.example                      # 环境变量示例
@@ -302,13 +302,15 @@ cd interview-guide
 
 ### 2. 配置环境变量
 
-推荐复制 `.env.example` 为 `.env`，后端 `bootRun` 会自动读取根目录 `.env`。默认百炼配置需要填写 `AI_BAILIAN_API_KEY`；Provider 密钥的数据库加密还需要 `APP_AI_CONFIG_ENCRYPTION_KEY`：
+推荐复制 `.env.example` 为 `.env`，后端 `bootRun` 会自动读取根目录 `.env`。默认百炼配置使用 `AI_BAILIAN_API_KEY`，Provider 密钥加密需要 `APP_AI_CONFIG_ENCRYPTION_KEY`。使用项目自带的 RustFS 时，另用 `openssl rand -hex 32` 生成 `RUSTFS_RPC_SECRET`。
 
 ```bash
 cp .env.example .env
 
 # 编辑 .env
 # AI_BAILIAN_API_KEY=your_dashscope_api_key
+# APP_AI_CONFIG_ENCRYPTION_KEY=your_random_long_secret
+# RUSTFS_RPC_SECRET=your_random_rpc_secret
 # AI_MODEL=qwen3.8-flash
 ```
 
@@ -396,7 +398,7 @@ pnpm dev
 
 本项目提供了完整的 Docker 支持，可以一键启动所有服务（前后端、数据库、中间件）。
 
-Docker Compose 编排了 6 个服务：PostgreSQL（pgvector）、Redis、MinIO（S3 兼容存储）、MinIO Bucket 初始化、Spring Boot 后端、React 前端（Nginx）。数据通过 Docker 命名卷持久化，`docker-compose down` 不会丢失数据。
+Docker Compose 编排了 5 个服务：PostgreSQL（pgvector）、Redis、RustFS（S3 兼容存储）、Spring Boot 后端、React 前端（Nginx）。数据通过 Docker 命名卷持久化，`docker compose down` 不会丢失数据。
 
 ### 1. 前置准备
 
@@ -405,9 +407,9 @@ Docker Compose 编排了 6 个服务：PostgreSQL（pgvector）、Redis、MinIO�
 
 ### 2. 快速启动
 
-在项目根目录下执行：
+首次部署在项目根目录执行以下步骤。已部署 MinIO 的实例请先按下方「从 MinIO 升级」迁移历史文件。
 
-`.env.example` 中的 PostgreSQL、Redis、MinIO 已与 `docker-compose.yml` 对齐（数据库用户 `postgres` / 密码 `password`，MinIO `minioadmin` / `minioadmin`）。复制为 `.env` 后主要填写 `AI_BAILIAN_API_KEY`；若你曾在旧版本中使用过不同的库密码或对象存储密钥，请同步修改 `.env`，必要时重建 Postgres 卷以免旧数据与密码不一致。
+`.env.example` 中的 PostgreSQL、Redis、RustFS 已与 `docker-compose.yml` 对齐（数据库用户 `postgres` / 密码 `password`，RustFS 默认账号和密钥均为 `rustfsadmin`）。复制为 `.env` 后填写 AI Key、Provider 加密密钥和 RustFS RPC 密钥；已有 `.env` 的用户需要补充 `RUSTFS_RPC_SECRET`。修改 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` 时，完整部署中的 RustFS 和后端会使用同一组值；本地 `bootRun` 则需同步修改 `APP_STORAGE_ACCESS_KEY` / `APP_STORAGE_SECRET_KEY`。已有数据库的密码应与 `.env` 保持一致。
 
 ```bash
 # 1. 复制环境变量配置文件
@@ -417,6 +419,7 @@ cp .env.example .env
 # vim .env
 # 必填：AI_BAILIAN_API_KEY=your_key_here
 # 必填：APP_AI_CONFIG_ENCRYPTION_KEY=your_random_long_secret
+# 必填：RUSTFS_RPC_SECRET=your_random_rpc_secret
 # 可选：AI_MODEL=qwen3.8-flash   # 默认值为 qwen3.8-flash
 # 也可以在设置页维护 DashScope、Kimi、DeepSeek、GLM、LM Studio 等 Provider
 #
@@ -425,10 +428,55 @@ cp .env.example .env
 # APP_INTERVIEW_EVALUATION_BATCH_SIZE=8   # 回答评估分批大小（默认 8）
 
 # 3. 构建并启动所有服务
-docker-compose up -d --build
+docker compose -f docker-compose.yml up -d --build
 ```
 
-> **仅启动依赖服务**：如果只想本地开发调试（用 `./gradlew :app:bootRun` 启动后端），可以只启动基础设施：`docker compose up -d postgres redis minio createbuckets`。将 `.env.example` 复制为 `.env` 并填写 `AI_BAILIAN_API_KEY` 即可，默认账号与 `docker-compose.yml` 一致；Bucket 会由初始化任务或应用启动检查自动创建。
+> **仅启动依赖服务**：如果只想本地开发调试（用 `./gradlew :app:bootRun` 启动后端），可以只启动基础设施：`docker compose -f docker-compose.yml up -d postgres redis rustfs`。先按上面的要求配置 `.env`，存储桶会在后端启动时自动检查并创建。
+
+#### 从 MinIO 升级
+
+旧版文件位于 `minio_data` 卷，新版使用 `rustfs_data`。数据库继续使用原来的对象键。以下步骤适用于项目默认的单桶部署，示例桶名为 `interview-guide`。沿用原 Compose 项目名和工作目录，以便使用原有数据库和数据卷。
+
+1. 更新代码前，备份数据库和旧卷，保存旧编排文件，并记下一条能下载的知识库记录及其文件校验值。在维护窗口暂停外部写入和其他上传客户端，停止前后端，保持旧 MinIO 运行。
+
+   ```bash
+   cp docker-compose.yml docker-compose.minio.yml
+   docker compose -f docker-compose.minio.yml stop frontend app
+   ```
+
+2. 更新代码，保留原 `.env`、数据库密码和 Provider 加密密钥，补齐 RustFS 凭证及随机生成的 `RUSTFS_RPC_SECRET`。确认 `APP_STORAGE_BUCKET` 与旧桶一致。用临时容器挂载正式的 RustFS 数据卷，通过本机备用端口启动，旧 MinIO 继续占用 9000/9001。
+
+   ```bash
+   docker compose -f docker-compose.yml run -d --rm --no-deps \
+     --name interview-rustfs-migrate -p 127.0.0.1:19000:9000 rustfs
+   curl --fail --retry 15 --retry-connrefused http://127.0.0.1:19000/health/ready
+   ```
+
+3. 在部署主机运行 `rclone config`，创建两个 S3 remote。`oldminio` 使用 MinIO 凭证和端点 `http://127.0.0.1:9000`（provider 选 `Minio`），`newrustfs` 使用新凭证和端点 `http://127.0.0.1:19000`（provider 选 `Other`）。目标使用专用空桶，区域按部署配置填写，默认是 `us-east-1`。复制后下载两端的对象逐一核对，全部成功再切换。
+
+   ```bash
+   bucket=interview-guide
+   rclone mkdir "newrustfs:$bucket" &&
+     rclone copy "oldminio:$bucket" "newrustfs:$bucket" &&
+     rclone check --download "oldminio:$bucket" "newrustfs:$bucket"
+   ```
+
+4. 停止临时容器和旧 MinIO，释放端口，再启动正式服务。保留旧容器和 `minio_data` 卷。用原知识库记录下载文件（`GET /api/knowledgebase/{id}/download`），与升级前的校验值比对，通过后再开放写入。
+
+   ```bash
+   docker stop interview-rustfs-migrate &&
+     docker compose -f docker-compose.minio.yml stop minio &&
+     docker compose -f docker-compose.yml up -d --build
+   ```
+
+**回退到旧存储。** 如果复制或校验失败，旧 MinIO 仍在运行，可停止临时容器，用旧编排恢复前后端。如果已切换且仍处于暂停写入的维护窗口，依次执行以下命令。若已恢复写入，先暂停写入并核对切换后新增、更新和删除的对象，确保旧桶与数据库一致，再回退。
+
+```bash
+docker compose -f docker-compose.yml stop frontend app rustfs &&
+  docker compose -f docker-compose.minio.yml start minio &&
+  curl --fail --retry 15 --retry-connrefused http://127.0.0.1:9000/minio/health/ready &&
+  docker compose -f docker-compose.minio.yml up -d --no-deps --no-build app frontend
+```
 
 ### 3. 服务访问
 
@@ -439,8 +487,8 @@ docker-compose up -d --build
 | **前端应用**     | [http://localhost](http://localhost)           | -            | -            | 用户访问入口           |
 | **后端 API**     | [http://localhost:8080](http://localhost:8080) | -            | -            | RESTful API            |
 | **接口文档**     | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | - | - | SpringDoc/Swagger UI |
-| **MinIO 控制台** | [http://localhost:9001](http://localhost:9001) | `minioadmin` | `minioadmin` | 对象存储管理           |
-| **MinIO API**    | `localhost:9000`                               | -            | -            | S3 兼容接口            |
+| **RustFS 控制台** | [http://localhost:9001](http://localhost:9001) | `rustfsadmin` | `rustfsadmin` | 对象存储管理，可通过 `.env` 修改凭证 |
+| **RustFS API**    | `localhost:9000`                               | -            | -            | S3 兼容接口            |
 | **PostgreSQL**   | `localhost:5432`                               | `postgres`   | `password`   | 数据库 (包含 pgvector) |
 | **Redis**        | `localhost:6379`                               | -            | -            | 缓存与消息队列         |
 
