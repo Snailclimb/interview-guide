@@ -3,7 +3,9 @@ package interview.guide.modules.interview.repository;
 import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.model.InterviewSessionEntity.SessionStatus;
 import interview.guide.modules.resume.model.ResumeEntity;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -21,6 +23,10 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
      * 根据会话ID查找
      */
     Optional<InterviewSessionEntity> findBySessionId(String sessionId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM InterviewSessionEntity s WHERE s.sessionId = :sessionId")
+    Optional<InterviewSessionEntity> findBySessionIdForUpdate(@Param("sessionId") String sessionId);
 
     Optional<InterviewSessionEntity> findByRequestId(String requestId);
 
