@@ -8,6 +8,8 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue?logo=typescript)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-336791?logo=postgresql)](https://www.postgresql.org/)
 
+[![在 Socialistic 上试用 InterviewGuide 智能面试平台](https://socialistic.ai/api/embed/interview-guide-e97e98?lang=zh)](https://socialistic.ai/zh/skill/interview-guide-e97e98?utm_source=github&utm_medium=readme&utm_campaign=20261204-niche-ai-sim-tools&utm_content=badge) · [在线拆解源码架构与本地配置步骤](https://socialistic.ai/zh/skill/interview-guide-e97e98?utm_source=github&utm_medium=readme&utm_campaign=20261204-niche-ai-sim-tools&utm_content=hyperlink)
+
 
 </div>
 
