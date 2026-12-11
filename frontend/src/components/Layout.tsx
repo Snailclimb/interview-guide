@@ -1,11 +1,13 @@
 import {Link, Outlet, useLocation, useNavigate} from 'react-router-dom';
 import {motion} from 'framer-motion';
-import {BookOpen, Calendar, ChevronRight, Database, FileStack, MessageSquare, Moon, Settings, Sparkles, Sun, Users,} from 'lucide-react';
+import {BookOpen, Calendar, ChevronRight, Database, FileStack, LogOut, MessageSquare, Moon, Settings, Sparkles, Sun, Users,} from 'lucide-react';
 import {useTheme} from '../hooks/useTheme';
 import {useState} from 'react';
 import UnifiedInterviewModal, {UnifiedInterviewConfig} from './UnifiedInterviewModal';
 import {ROUTES} from '../constants/routes';
 import { createUuid } from '../utils/uuid';
+import { getErrorMessage } from '../api/request';
+import type { UserSession } from '../types/auth';
 
 interface NavItem {
   id: string;
@@ -21,11 +23,19 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export default function Layout() {
+interface LayoutProps {
+  authEnabled?: boolean;
+  session?: UserSession | null;
+  onLogout?: () => Promise<void>;
+}
+
+export default function Layout({ authEnabled = false, session = null, onLogout }: LayoutProps) {
   const location = useLocation();
   const currentPath = location.pathname;
   const {theme, toggleTheme} = useTheme();
   const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [interviewModalPreset, setInterviewModalPreset] = useState<{
     defaultMode: 'text' | 'voice';
     defaultResumeId?: number;
@@ -33,6 +43,21 @@ export default function Layout() {
     subtitle: string;
     startButtonText: string;
   } | null>(null);
+
+  const isOrdinaryUser = authEnabled && session !== null && !session.admin;
+
+  const handleLogout = async () => {
+    if (!onLogout || loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError('');
+    try {
+      await onLogout();
+    } catch (error) {
+      setLogoutError(getErrorMessage(error));
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   const openInterviewModalWithResume = (resumeId: number) => {
     setInterviewModalPreset({
@@ -82,34 +107,50 @@ export default function Layout() {
   };
 
   // 按业务模块组织的导航项
-  const navGroups: NavGroup[] = [
-    {
-      id: 'interview',
-      title: '面试准备',
-      items: [
-        { id: 'resumes', path: '/history', label: '简历管理', icon: FileStack, description: '管理简历，AI 分析' },
-        { id: 'interview-hub', path: '/interview-hub', label: '模拟面试', icon: Sparkles, description: '文字/语音面试练习' },
-        { id: 'interviews', path: '/interviews', label: '面试记录', icon: Users, description: '查看面试历史' },
-        { id: 'interview-schedule', path: '/interview-schedule', label: '面试日程', icon: Calendar, description: '管理面试安排' },
-      ],
-    },
-    {
-      id: 'knowledge',
-      title: '知识库',
-      items: [
-        { id: 'kb-manage', path: '/knowledgebase', label: '知识库管理', icon: Database, description: '管理知识文档' },
-        { id: 'kb-interview', path: '/knowledgebase-interview', label: '知识库面试', icon: BookOpen, description: '题库维护与面试' },
-        { id: 'chat', path: '/knowledgebase/chat', label: '问答助手', icon: MessageSquare, description: '基于知识库问答' },
-      ],
-    },
-    {
-      id: 'system',
-      title: '系统',
-      items: [
-        { id: 'settings', path: '/settings', label: '设置', icon: Settings, description: '管理模型和语音服务' },
-      ],
-    },
-  ];
+  const navGroups: NavGroup[] = isOrdinaryUser
+    ? [
+        {
+          id: 'system',
+          title: '系统',
+          items: [
+            { id: 'settings', path: ROUTES.settings, label: '账号设置', icon: Settings, description: '修改个人登录密码' },
+          ],
+        },
+      ]
+    : [
+        {
+          id: 'interview',
+          title: '面试准备',
+          items: [
+            { id: 'resumes', path: '/history', label: '简历管理', icon: FileStack, description: '管理简历，AI 分析' },
+            { id: 'interview-hub', path: '/interview-hub', label: '模拟面试', icon: Sparkles, description: '文字/语音面试练习' },
+            { id: 'interviews', path: '/interviews', label: '面试记录', icon: Users, description: '查看面试历史' },
+            { id: 'interview-schedule', path: '/interview-schedule', label: '面试日程', icon: Calendar, description: '管理面试安排' },
+          ],
+        },
+        {
+          id: 'knowledge',
+          title: '知识库',
+          items: [
+            { id: 'kb-manage', path: '/knowledgebase', label: '知识库管理', icon: Database, description: '管理知识文档' },
+            { id: 'kb-interview', path: '/knowledgebase-interview', label: '知识库面试', icon: BookOpen, description: '题库维护与面试' },
+            { id: 'chat', path: '/knowledgebase/chat', label: '问答助手', icon: MessageSquare, description: '基于知识库问答' },
+          ],
+        },
+        {
+          id: 'system',
+          title: '系统',
+          items: [
+            {
+              id: 'settings',
+              path: ROUTES.settings,
+              label: '设置',
+              icon: Settings,
+              description: authEnabled ? '管理模型、语音与账号' : '管理模型和语音服务',
+            },
+          ],
+        },
+      ];
 
   // 判断当前页面是否匹配导航项
   const isActive = (path: string) => {
@@ -138,7 +179,7 @@ export default function Layout() {
       <aside className="w-64 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-700 fixed h-screen left-0 top-0 z-50 flex flex-col">
         {/* Logo */}
         <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-          <Link to="/history" className="flex items-center gap-3">
+          <Link to={isOrdinaryUser ? ROUTES.settings : '/history'} className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary-500/30">
               <Sparkles className="w-5 h-5" />
             </div>
@@ -223,10 +264,38 @@ export default function Layout() {
 
         {/* 底部信息 */}
         <div className="p-4 border-t border-slate-100 dark:border-slate-700">
-          <div className="px-3 py-2 bg-gradient-to-r from-primary-50 to-indigo-50 dark:from-primary-900/30 dark:to-slate-800 rounded-xl">
-            <p className="text-xs text-primary-600 dark:text-primary-400 font-medium">AI 面试助手 v1.0</p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Powered by AI</p>
-          </div>
+          {authEnabled && session ? (
+            <div className="rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/80">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-100" title={session.username}>
+                    {session.username}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {session.admin ? '管理员' : '普通用户'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  aria-label="退出登录"
+                  title="退出登录"
+                  className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-800 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
+                >
+                  <LogOut aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </div>
+              {logoutError && (
+                <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">{logoutError}</p>
+              )}
+            </div>
+          ) : (
+            <div className="px-3 py-2 bg-gradient-to-r from-primary-50 to-indigo-50 dark:from-primary-900/30 dark:to-slate-800 rounded-xl">
+              <p className="text-xs text-primary-600 dark:text-primary-400 font-medium">AI 面试助手 v1.0</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Powered by AI</p>
+            </div>
+          )}
         </div>
       </aside>
 
