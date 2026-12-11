@@ -1,0 +1,370 @@
+package interview.guide.modules.auth;
+
+import interview.guide.common.config.CorsConfig;
+import interview.guide.common.config.CorsProperties;
+import interview.guide.common.config.SecurityConfig;
+import interview.guide.common.exception.GlobalExceptionHandler;
+import interview.guide.common.result.Result;
+import interview.guide.modules.auth.model.AccountPrincipal;
+import interview.guide.modules.auth.model.ChangePasswordRequest;
+import interview.guide.modules.auth.model.CreateAccountRequest;
+import interview.guide.modules.auth.model.LoginRequest;
+import interview.guide.modules.auth.model.RegisterRequest;
+import interview.guide.modules.auth.model.ResetPasswordRequest;
+import interview.guide.modules.auth.model.UpdateUserStatusRequest;
+import interview.guide.modules.auth.model.UserAccountEntity;
+import interview.guide.modules.auth.repository.UserAccountRepository;
+import interview.guide.modules.auth.service.AccountService;
+import interview.guide.modules.auth.service.AuthService;
+import jakarta.persistence.EntityManagerFactory;
+import java.util.Map;
+import java.util.UUID;
+import javax.sql.DataSource;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringJUnitWebConfig(AuthIntegrationTest.WebConfig.class)
+class AuthIntegrationTest {
+  private static final String TEST_PASSWORD = UUID.randomUUID().toString();
+  private static final String CONFIG_PATH = "/api/auth/config";
+  private static final String LOGIN_PATH = "/api/auth/login";
+  private static final String REGISTER_PATH = "/api/auth/register";
+  private static final String SESSION_PATH = "/api/auth/session";
+  private static final String PASSWORD_PATH = "/api/auth/password";
+  private static final String USERS_PATH = "/api/auth/users";
+  private static final String ADMIN_RESOURCE_PATH = "/api/test-admin-resource";
+
+  @Autowired
+  private WebApplicationContext context;
+
+  @Autowired
+  private ObjectMapper mapper;
+
+  @Autowired
+  private UserAccountRepository accounts;
+
+  private MockMvc mvc;
+
+  @DynamicPropertySource
+  static void authProperties(DynamicPropertyRegistry registry) {
+    registry.add("app.auth.enabled", () -> "true");
+    registry.add("app.auth.username", () -> "admin");
+    registry.add("app.auth.password", () -> TEST_PASSWORD);
+  }
+
+  @BeforeEach
+  void setUp() {
+    mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+  }
+
+  @Test
+  @DisplayName("多账号模式下匿名请求访问会话与业务接口返回 401")
+  void deniesAnonymousRequests() throws Exception {
+    mvc.perform(get(CONFIG_PATH))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.authEnabled").value(true))
+        .andExpect(jsonPath("$.data.registrationEnabled").value(true));
+
+    mvc.perform(get(SESSION_PATH)).andExpect(status().isUnauthorized());
+    mvc.perform(get(USERS_PATH)).andExpect(status().isUnauthorized());
+    mvc.perform(get(ADMIN_RESOURCE_PATH))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value(401));
+    mvc.perform(post(ADMIN_RESOURCE_PATH)).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("登录校验 CSRF 与密码，退出登录使会话失效")
+  void validatesLoginAndLogout() throws Exception {
+    mvc.perform(post(LOGIN_PATH)
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new LoginRequest("admin", TEST_PASSWORD))))
+        .andExpect(status().isForbidden());
+
+    var anonymous = csrf(null);
+    mvc.perform(post(LOGIN_PATH).session(anonymous.session())
+            .header(anonymous.headerName(), anonymous.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new LoginRequest("admin", "wrong-password"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(401))
+        .andExpect(jsonPath("$.message").value("账号或密码错误"));
+
+    var loginResult = mvc.perform(post(LOGIN_PATH).session(anonymous.session())
+            .header(anonymous.headerName(), anonymous.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new LoginRequest("admin", TEST_PASSWORD))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.username").value("admin"))
+        .andExpect(jsonPath("$.data.admin").value(true))
+        .andReturn();
+
+    var adminSession = (MockHttpSession) loginResult.getRequest().getSession(false);
+    assertThat(adminSession).isNotNull();
+    mvc.perform(get(ADMIN_RESOURCE_PATH).session(adminSession))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data").value("1:admin"));
+
+    var authedCsrf = csrf(adminSession);
+    mvc.perform(post("/api/auth/logout").session(adminSession)
+            .header(authedCsrf.headerName(), authedCsrf.token()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200));
+
+    mvc.perform(get(SESSION_PATH).session(adminSession))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("普通用户可自助注册与改密，但无权访问用户管理和未隔离业务接口")
+  void allowsRegisterAndPasswordChangeWhileBlockingAdminEndpoints() throws Exception {
+    String username = "user_" + UUID.randomUUID().toString().substring(0, 8);
+    var userSession = register(username, "Pass1234");
+
+    mvc.perform(get(SESSION_PATH).session(userSession))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.username").value(username))
+        .andExpect(jsonPath("$.data.admin").value(false));
+
+    mvc.perform(get(USERS_PATH).session(userSession))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(403));
+    mvc.perform(get(ADMIN_RESOURCE_PATH).session(userSession))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value(403));
+
+    var userCsrf = csrf(userSession);
+    mvc.perform(put(PASSWORD_PATH).session(userSession)
+            .header(userCsrf.headerName(), userCsrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new ChangePasswordRequest("Pass1234", "NewPass12"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200));
+
+    var reloginSession = login(username, "NewPass12");
+    mvc.perform(get(SESSION_PATH).session(reloginSession))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.username").value(username));
+  }
+
+  @Test
+  @DisplayName("管理员可创建用户、重置密码与启用禁用，禁用后用户当前会话立即失效")
+  void managesUsersAndInvalidatesDisabledSessions() throws Exception {
+    var adminSession = login("admin", TEST_PASSWORD);
+    var adminCsrf = csrf(adminSession);
+
+    String username = "managed_" + UUID.randomUUID().toString().substring(0, 8);
+    var createResult = mvc.perform(post(USERS_PATH).session(adminSession)
+            .header(adminCsrf.headerName(), adminCsrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new CreateAccountRequest(username, "InitPass1"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.username").value(username))
+        .andExpect(jsonPath("$.data.enabled").value(true))
+        .andReturn();
+    long createdId = mapper.readTree(createResult.getResponse().getContentAsByteArray())
+        .path("data").path("id").asLong();
+
+    mvc.perform(get(USERS_PATH).session(adminSession))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data[?(@.id == " + createdId + ")].username").value(username));
+
+    var userSession = login(username, "InitPass1");
+    mvc.perform(get(SESSION_PATH).session(userSession))
+        .andExpect(status().isOk());
+
+    // 禁用该用户后，其已持有的会话必须立即返回 401，且不能再登录。
+    mvc.perform(patch(USERS_PATH + "/" + createdId + "/status").session(adminSession)
+            .header(adminCsrf.headerName(), adminCsrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new UpdateUserStatusRequest(false))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.enabled").value(false));
+
+    mvc.perform(get(SESSION_PATH).session(userSession))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value(401));
+
+    var loginCsrf = csrf(null);
+    mvc.perform(post(LOGIN_PATH).session(loginCsrf.session())
+            .header(loginCsrf.headerName(), loginCsrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new LoginRequest(username, "InitPass1"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(403))
+        .andExpect(jsonPath("$.message").value("账号已被禁用，请联系管理员"));
+
+    // 管理员重置密码并重新启用账号后，可使用新密码登录。
+    mvc.perform(put(USERS_PATH + "/" + createdId + "/password").session(adminSession)
+            .header(adminCsrf.headerName(), adminCsrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new ResetPasswordRequest("ResetPass9"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200));
+
+    mvc.perform(patch(USERS_PATH + "/" + createdId + "/status").session(adminSession)
+            .header(adminCsrf.headerName(), adminCsrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new UpdateUserStatusRequest(true))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.enabled").value(true));
+
+    var newSession = login(username, "ResetPass9");
+    mvc.perform(get(SESSION_PATH).session(newSession))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.username").value(username));
+
+    // 禁止管理员对自身账号进行禁用或密码重置。
+    mvc.perform(patch(USERS_PATH + "/1/status").session(adminSession)
+            .header(adminCsrf.headerName(), adminCsrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new UpdateUserStatusRequest(false))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(403));
+
+    assertThat(accounts.findByUsername(username)).isPresent();
+  }
+
+  private CsrfState csrf(MockHttpSession session) throws Exception {
+    var request = get("/api/auth/csrf");
+    if (session != null) {
+      request.session(session);
+    }
+    var result = mvc.perform(request).andExpect(status().isOk()).andReturn();
+    var data = mapper.readTree(result.getResponse().getContentAsByteArray()).path("data");
+    return new CsrfState(
+        (MockHttpSession) result.getRequest().getSession(false),
+        data.path("headerName").asString(),
+        data.path("token").asString());
+  }
+
+  private MockHttpSession login(String username, String password) throws Exception {
+    var csrf = csrf(null);
+    var result = mvc.perform(post(LOGIN_PATH).session(csrf.session())
+            .header(csrf.headerName(), csrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new LoginRequest(username, password))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andReturn();
+    return (MockHttpSession) result.getRequest().getSession(false);
+  }
+
+  private MockHttpSession register(String username, String password) throws Exception {
+    var csrf = csrf(null);
+    var result = mvc.perform(post(REGISTER_PATH).session(csrf.session())
+            .header(csrf.headerName(), csrf.token())
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new RegisterRequest(username, password))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andReturn();
+    return (MockHttpSession) result.getRequest().getSession(false);
+  }
+
+  private record CsrfState(MockHttpSession session, String headerName, String token) {}
+
+  @TestConfiguration(proxyBeanMethods = false)
+  @EnableWebMvc
+  @EnableTransactionManagement(proxyTargetClass = true)
+  @EnableConfigurationProperties(CorsProperties.class)
+  @EnableJpaRepositories(basePackageClasses = UserAccountRepository.class)
+  @Import({
+      SecurityConfig.class,
+      CorsConfig.class,
+      GlobalExceptionHandler.class,
+      AuthController.class,
+      AuthService.class,
+      AccountService.class
+  })
+  static class WebConfig {
+    @Bean
+    SingleConnectionDataSource dataSource() {
+      var dataSource = new SingleConnectionDataSource(
+          "jdbc:h2:mem:auth-" + UUID.randomUUID() + ";MODE=PostgreSQL", "sa", "", true);
+      new ResourceDatabasePopulator(
+          new ClassPathResource("db/migration/V20261201__create_app_users.sql"))
+          .execute(dataSource);
+      return dataSource;
+    }
+
+    @Bean
+    LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
+      var factory = new LocalContainerEntityManagerFactoryBean();
+      factory.setDataSource(dataSource);
+      factory.setPackagesToScan(UserAccountEntity.class.getPackageName());
+      factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+      factory.setJpaPropertyMap(Map.of(
+          "hibernate.hbm2ddl.auto", "validate",
+          "hibernate.physical_naming_strategy",
+          "org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl"));
+      return factory;
+    }
+
+    @Bean
+    JpaTransactionManager transactionManager(EntityManagerFactory factory) {
+      return new JpaTransactionManager(factory);
+    }
+
+    @Bean
+    ObjectMapper mapper() {
+      return JsonMapper.builder().build();
+    }
+
+    @RestController
+    static class TestAdminResourceController {
+      @GetMapping("/api/test-admin-resource")
+      public Result<String> get(@AuthenticationPrincipal AccountPrincipal principal) {
+        return Result.success(principal.getUserId() + ":" + principal.getUsername());
+      }
+
+      @PostMapping("/api/test-admin-resource")
+      public Result<String> post(@AuthenticationPrincipal AccountPrincipal principal) {
+        return Result.success("posted:" + principal.getUserId());
+      }
+    }
+  }
+}
