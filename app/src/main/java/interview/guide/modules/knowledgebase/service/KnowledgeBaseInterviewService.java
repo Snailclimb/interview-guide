@@ -231,6 +231,8 @@ public class KnowledgeBaseInterviewService {
             readStringList(question.getKeyPointsJson()),
             readUsableFollowUps(question.getFollowUpsJson())
         ))
+        .filter(source -> QuestionReadiness.hasMaterials(source.question().getQuestion(),
+            source.question().getReferenceAnswer(), source.keyPoints(), source.question().getScoringRubric()))
         .toList();
   }
 
@@ -287,8 +289,8 @@ public class KnowledgeBaseInterviewService {
       }
       return followUps.stream()
           .filter(followUp -> followUp != null
-              && followUp.question() != null
-              && !followUp.question().isBlank())
+              && QuestionReadiness.hasMaterials(followUp.question(), followUp.referenceAnswer(),
+                  followUp.keyPoints(), followUp.scoringRubric()))
           .map(followUp -> new KnowledgeBaseQuestionFollowUpDTO(
               followUp.question().trim(),
               followUp.referenceAnswer(),

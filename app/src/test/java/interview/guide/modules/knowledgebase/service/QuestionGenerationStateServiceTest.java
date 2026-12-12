@@ -3,6 +3,7 @@ package interview.guide.modules.knowledgebase.service;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionEntity;
+import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionStatus;
 import interview.guide.modules.knowledgebase.model.QuestionGenStatus;
 import interview.guide.modules.knowledgebase.model.QuestionGenerationConfig;
 import interview.guide.modules.knowledgebase.repository.KnowledgeBaseQuestionRepository;
@@ -16,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -84,10 +87,10 @@ class QuestionGenerationStateServiceTest {
     KnowledgeBaseEntity kb = buildKb(QuestionGenStatus.QUEUED, "task-1");
     when(knowledgeBaseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(kb));
 
-    assertThat(service.tryMarkProcessing(1L, "task-1")).isTrue();
+    assertThat(service.tryMarkProcessing(1L, "task-1", "claim")).isTrue();
     assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.PROCESSING);
-    assertThat(service.tryMarkProcessing(1L, "task-1")).isFalse();
-    assertThat(service.tryMarkProcessing(1L, "old-task")).isFalse();
+    assertThat(service.tryMarkProcessing(1L, "task-1", "claim")).isFalse();
+    assertThat(service.tryMarkProcessing(1L, "old-task", "claim")).isFalse();
   }
 
   @Test
@@ -97,10 +100,10 @@ class QuestionGenerationStateServiceTest {
     when(knowledgeBaseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(kb));
 
     boolean completed = service.replaceQuestionsAndComplete(
-        1L, "task-1", List.of(new KnowledgeBaseQuestionEntity()), 0);
+        1L, "task-1", "claim", List.of(new KnowledgeBaseQuestionEntity()), 0);
 
     assertThat(completed).isFalse();
-    verify(questionRepository, never()).deleteByKnowledgeBaseId(any());
+    verify(questionRepository, never()).deleteByKnowledgeBaseAndStatus(any(), any());
     verify(questionRepository, never()).saveAll(anyList());
   }
 
@@ -113,15 +116,36 @@ class QuestionGenerationStateServiceTest {
 
     KnowledgeBaseQuestionEntity question = new KnowledgeBaseQuestionEntity();
     boolean completed = service.replaceQuestionsAndComplete(
-        1L, "task-1", List.of(question), 2);
+        1L, "task-1", "claim", List.of(question), 2);
 
     assertThat(completed).isTrue();
     assertThat(question.getKnowledgeBase()).isSameAs(kb);
     assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.COMPLETED);
     assertThat(kb.getQuestionGenSavedCount()).isEqualTo(1);
     assertThat(kb.getQuestionGenSkippedCount()).isEqualTo(2);
-    verify(questionRepository).deleteByKnowledgeBaseId(1L);
+    verify(questionRepository).deleteByKnowledgeBaseAndStatus(1L, KnowledgeBaseQuestionStatus.DRAFT);
     verify(questionRepository).saveAll(List.of(question));
+  }
+
+  @Test
+  @DisplayName("同一任务超时重领后，迟到的执行不能提交题目、重排或标记失败")
+  void recoveredClaimRejectsEveryLateWrite() {
+    KnowledgeBaseEntity kb = buildKb(QuestionGenStatus.QUEUED, "task-1");
+    when(knowledgeBaseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(kb));
+    assertThat(service.tryMarkProcessing(1L, "task-1", "A")).isTrue();
+    kb.setQuestionGenUpdatedAt(LocalDateTime.now().minusMinutes(21));
+    assertThat(service.resetStaleProcessing(1L, "task-1",
+        LocalDateTime.now().minusMinutes(20))).isTrue();
+    assertThat(service.tryMarkProcessing(1L, "task-1", "B")).isTrue();
+
+    assertThat(service.replaceQuestionsAndComplete(1L, "task-1", "A", List.of(), 0)).isFalse();
+    assertThat(service.resetForRetry(1L, "task-1", "A")).isFalse();
+    assertThat(service.markFailed(1L, "task-1", "A")).isFalse();
+    verifyNoInteractions(questionRepository);
+    assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.PROCESSING);
+    assertThat(service.replaceQuestionsAndComplete(1L, "task-1", "B",
+        List.of(new KnowledgeBaseQuestionEntity()), 0)).isTrue();
+    assertThat(kb.getQuestionGenAttemptId()).isNull();
   }
 
   private KnowledgeBaseEntity buildKb(QuestionGenStatus status, String taskId) {
@@ -132,6 +156,9 @@ class QuestionGenerationStateServiceTest {
     kb.setVectorStatus(VectorStatus.COMPLETED);
     kb.setQuestionGenStatus(status);
     kb.setQuestionGenTaskId(taskId);
+    if (status == QuestionGenStatus.PROCESSING) {
+      kb.setQuestionGenAttemptId("claim");
+    }
     return kb;
   }
 }

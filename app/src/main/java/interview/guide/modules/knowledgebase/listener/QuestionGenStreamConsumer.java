@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.stream.StreamMessageId;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
 import java.util.Map;
 
 /**
@@ -24,7 +25,10 @@ public class QuestionGenStreamConsumer
   private final QuestionGenerationStateService stateService;
   private final QuestionGenStreamProducer producer;
 
-  public record QuestionGenPayload(Long kbId, String taskId) {
+  public record QuestionGenPayload(Long kbId, String taskId, String attemptId) {
+    public QuestionGenPayload(Long kbId, String taskId) {
+      this(kbId, taskId, UUID.randomUUID().toString());
+    }
   }
 
   public QuestionGenStreamConsumer(
@@ -90,13 +94,13 @@ public class QuestionGenStreamConsumer
 
   @Override
   protected boolean tryMarkProcessing(QuestionGenPayload payload) {
-    return stateService.tryMarkProcessing(payload.kbId(), payload.taskId());
+    return stateService.tryMarkProcessing(payload.kbId(), payload.taskId(), payload.attemptId());
   }
 
   @Override
   protected void processBusiness(QuestionGenPayload payload) {
     QuestionGenerationConfig config = stateService.getConfig(payload.kbId(), payload.taskId());
-    generationService.executeGeneration(payload.kbId(), payload.taskId(), config);
+    generationService.executeGeneration(payload.kbId(), payload.taskId(), payload.attemptId(), config);
   }
 
   @Override
@@ -106,12 +110,12 @@ public class QuestionGenStreamConsumer
 
   @Override
   protected void markFailed(QuestionGenPayload payload, String error) {
-    stateService.markFailed(payload.kbId(), payload.taskId());
+    stateService.markFailed(payload.kbId(), payload.taskId(), payload.attemptId());
   }
 
   @Override
   protected void retryMessage(QuestionGenPayload payload, int retryCount) {
-    if (!stateService.resetForRetry(payload.kbId(), payload.taskId())) {
+    if (!stateService.resetForRetry(payload.kbId(), payload.taskId(), payload.attemptId())) {
       log.info("题目生成任务已失效，不再重试: kbId={}, taskId={}",
           payload.kbId(), payload.taskId());
       return;

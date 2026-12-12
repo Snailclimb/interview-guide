@@ -1,6 +1,7 @@
 package interview.guide.modules.knowledgebase.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 
@@ -8,6 +9,7 @@ import java.time.LocalDateTime;
  * 知识库实体
  */
 @Entity
+@DynamicUpdate
 @Table(name = "knowledge_bases", indexes = {
     @Index(name = "idx_kb_hash", columnList = "fileHash", unique = true),
     @Index(name = "idx_kb_category", columnList = "category")
@@ -115,6 +117,9 @@ public class KnowledgeBaseEntity {
     // 问题生成任务ID（用于幂等判断，防止旧任务覆盖新任务）
     @Column(length = 36)
     private String questionGenTaskId;
+
+    @Column(name = "question_gen_attempt_id", length = 36)
+    private String questionGenAttemptId;
 
     // 问题生成参数快照（不包含 Prompt、上下文或密钥）
     @Column(columnDefinition = "TEXT")
@@ -330,6 +335,14 @@ public class KnowledgeBaseEntity {
 
     public void setQuestionGenError(String questionGenError) {
         this.questionGenError = questionGenError;
+    }
+
+    public String getQuestionGenAttemptId() {
+        return questionGenAttemptId;
+    }
+
+    public void setQuestionGenAttemptId(String attemptId) {
+        this.questionGenAttemptId = attemptId;
     }
 
     public String getQuestionGenTaskId() {

@@ -4,6 +4,7 @@ import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionEntity;
+import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionStatus;
 import interview.guide.modules.knowledgebase.model.QuestionGenStatus;
 import interview.guide.modules.knowledgebase.model.QuestionGenStatusResponse;
 import interview.guide.modules.knowledgebase.model.QuestionGenerationConfig;
@@ -19,6 +20,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.Objects;
 
 /**
  * 知识库题目生成状态的事务边界。
@@ -48,6 +50,7 @@ public class QuestionGenerationStateService {
 
     LocalDateTime now = LocalDateTime.now();
     kb.setQuestionGenTaskId(UUID.randomUUID().toString());
+    kb.setQuestionGenAttemptId(null);
     kb.setQuestionGenStatus(QuestionGenStatus.QUEUED);
     kb.setQuestionGenConfig(writeConfig(config));
     kb.setQuestionGenError(null);
@@ -81,11 +84,12 @@ public class QuestionGenerationStateService {
   }
 
   @Transactional(rollbackFor = Exception.class)
-  public boolean tryMarkProcessing(Long knowledgeBaseId, String taskId) {
+  public boolean tryMarkProcessing(Long knowledgeBaseId, String taskId, String attemptId) {
     KnowledgeBaseEntity kb = lockKnowledgeBaseOrNull(knowledgeBaseId);
     if (!matches(kb, taskId, QuestionGenStatus.QUEUED)) {
       return false;
     }
+    kb.setQuestionGenAttemptId(Objects.requireNonNull(attemptId));
     kb.setQuestionGenStatus(QuestionGenStatus.PROCESSING);
     kb.setQuestionGenError(null);
     kb.setQuestionGenUpdatedAt(LocalDateTime.now());
@@ -93,25 +97,24 @@ public class QuestionGenerationStateService {
   }
 
   @Transactional(rollbackFor = Exception.class)
-  public boolean resetForRetry(Long knowledgeBaseId, String taskId) {
+  public boolean resetForRetry(Long knowledgeBaseId, String taskId, String attemptId) {
     KnowledgeBaseEntity kb = lockKnowledgeBaseOrNull(knowledgeBaseId);
-    if (!matches(kb, taskId, QuestionGenStatus.PROCESSING)) {
+    if (!ownsClaim(kb, taskId, attemptId)) {
       return false;
     }
+    kb.setQuestionGenAttemptId(null);
     kb.setQuestionGenStatus(QuestionGenStatus.QUEUED);
     kb.setQuestionGenUpdatedAt(LocalDateTime.now());
     return true;
   }
 
   @Transactional(rollbackFor = Exception.class)
-  public boolean markFailed(Long knowledgeBaseId, String taskId) {
+  public boolean markFailed(Long knowledgeBaseId, String taskId, String attemptId) {
     KnowledgeBaseEntity kb = lockKnowledgeBaseOrNull(knowledgeBaseId);
-    if (kb == null || !taskId.equals(kb.getQuestionGenTaskId())) {
+    if (!ownsClaim(kb, taskId, attemptId)) {
       return false;
     }
-    if (kb.getQuestionGenStatus() == QuestionGenStatus.COMPLETED) {
-      return false;
-    }
+    kb.setQuestionGenAttemptId(null);
     kb.setQuestionGenStatus(QuestionGenStatus.FAILED);
     kb.setQuestionGenError(SAFE_FAILURE_MESSAGE);
     kb.setQuestionGenUpdatedAt(LocalDateTime.now());
@@ -122,22 +125,24 @@ public class QuestionGenerationStateService {
   public boolean replaceQuestionsAndComplete(
       Long knowledgeBaseId,
       String taskId,
+      String attemptId,
       List<KnowledgeBaseQuestionEntity> questions,
       int skippedCount
   ) {
     KnowledgeBaseEntity kb = lockKnowledgeBaseOrNull(knowledgeBaseId);
-    if (!matches(kb, taskId, QuestionGenStatus.PROCESSING)) {
+    if (!ownsClaim(kb, taskId, attemptId)) {
       return false;
     }
 
     questions.forEach(question -> question.setKnowledgeBase(kb));
-    questionRepository.deleteByKnowledgeBaseId(knowledgeBaseId);
+    questionRepository.deleteByKnowledgeBaseAndStatus(knowledgeBaseId, KnowledgeBaseQuestionStatus.DRAFT);
     questionRepository.saveAll(questions);
 
     int savedCount = questions.size();
     String message = skippedCount > 0
         ? String.format("已生成 %d 道题，跳过 %d 道重复题", savedCount, skippedCount)
         : String.format("已生成 %d 道题", savedCount);
+    kb.setQuestionGenAttemptId(null);
     kb.setQuestionGenStatus(QuestionGenStatus.COMPLETED);
     kb.setQuestionGenError(null);
     kb.setQuestionGenMessage(message);
@@ -173,6 +178,7 @@ public class QuestionGenerationStateService {
         || !isStale(kb.getQuestionGenUpdatedAt(), threshold)) {
       return false;
     }
+    kb.setQuestionGenAttemptId(null);
     kb.setQuestionGenStatus(QuestionGenStatus.QUEUED);
     kb.setQuestionGenUpdatedAt(LocalDateTime.now());
     return true;
@@ -195,6 +201,11 @@ public class QuestionGenerationStateService {
     return kb != null
         && taskId.equals(kb.getQuestionGenTaskId())
         && kb.getQuestionGenStatus() == expectedStatus;
+  }
+
+  private boolean ownsClaim(KnowledgeBaseEntity kb, String taskId, String attemptId) {
+    return matches(kb, taskId, QuestionGenStatus.PROCESSING)
+        && attemptId != null && attemptId.equals(kb.getQuestionGenAttemptId());
   }
 
   private boolean isActive(QuestionGenStatus status) {

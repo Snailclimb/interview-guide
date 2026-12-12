@@ -193,13 +193,14 @@ class KnowledgeBaseInterviewServiceTest {
     KnowledgeBaseInterviewService service = newService();
     KnowledgeBaseQuestionEntity noFollowUp = questionWithFollowUps("Redis", List.of());
     KnowledgeBaseQuestionEntity oneFollowUp = questionWithFollowUps("Redis", List.of(
-        new KnowledgeBaseQuestionFollowUpDTO("追问1"),
-        new KnowledgeBaseQuestionFollowUpDTO("   ")
+        new KnowledgeBaseQuestionFollowUpDTO("追问1", "答", List.of("要点"), "规则"),
+        new KnowledgeBaseQuestionFollowUpDTO("   "),
+        new KnowledgeBaseQuestionFollowUpDTO("缺少答案的历史追问")
     ));
     KnowledgeBaseQuestionEntity threeFollowUps = questionWithFollowUps("MySQL", List.of(
-        new KnowledgeBaseQuestionFollowUpDTO("追问1"),
-        new KnowledgeBaseQuestionFollowUpDTO("追问2"),
-        new KnowledgeBaseQuestionFollowUpDTO("追问3")
+        new KnowledgeBaseQuestionFollowUpDTO("追问1", "答", List.of("要点"), "规则"),
+        new KnowledgeBaseQuestionFollowUpDTO("追问2", "答", List.of("要点"), "规则"),
+        new KnowledgeBaseQuestionFollowUpDTO("追问3", "答", List.of("要点"), "规则")
     ));
     when(knowledgeBaseRepository.findById(1L)).thenReturn(Optional.of(new KnowledgeBaseEntity()));
     when(questionRepository.findByKnowledgeBase_IdAndDifficultyAndStatusOrderByUpdatedAtDesc(
@@ -237,11 +238,11 @@ class KnowledgeBaseInterviewServiceTest {
   void shouldFilterCapacityByCategoryAndKeepCategoryOptions() throws Exception {
     KnowledgeBaseInterviewService service = newService();
     KnowledgeBaseQuestionEntity redis = questionWithFollowUps("Redis", List.of(
-        new KnowledgeBaseQuestionFollowUpDTO("追问1"),
-        new KnowledgeBaseQuestionFollowUpDTO("追问2")
+        new KnowledgeBaseQuestionFollowUpDTO("追问1", "答", List.of("要点"), "规则"),
+        new KnowledgeBaseQuestionFollowUpDTO("追问2", "答", List.of("要点"), "规则")
     ));
     KnowledgeBaseQuestionEntity mysql = questionWithFollowUps("MySQL", List.of(
-        new KnowledgeBaseQuestionFollowUpDTO("追问1")
+        new KnowledgeBaseQuestionFollowUpDTO("追问1", "答", List.of("要点"), "规则")
     ));
     when(knowledgeBaseRepository.findById(1L)).thenReturn(Optional.of(new KnowledgeBaseEntity()));
     when(questionRepository.findByKnowledgeBase_IdAndDifficultyAndStatusOrderByUpdatedAtDesc(
@@ -288,9 +289,9 @@ class KnowledgeBaseInterviewServiceTest {
 
   private KnowledgeBaseQuestionEntity questionWithThreeFollowUps() throws Exception {
     return questionWithFollowUps("Redis", List.of(
-        new KnowledgeBaseQuestionFollowUpDTO("追问1", "答1", List.of(), "规则1"),
-        new KnowledgeBaseQuestionFollowUpDTO("追问2", "答2", List.of(), "规则2"),
-        new KnowledgeBaseQuestionFollowUpDTO("追问3", "答3", List.of(), "规则3")
+        new KnowledgeBaseQuestionFollowUpDTO("追问1", "答1", List.of("要点"), "规则1"),
+        new KnowledgeBaseQuestionFollowUpDTO("追问2", "答2", List.of("要点"), "规则2"),
+        new KnowledgeBaseQuestionFollowUpDTO("追问3", "答3", List.of("要点"), "规则3")
     ));
   }
 

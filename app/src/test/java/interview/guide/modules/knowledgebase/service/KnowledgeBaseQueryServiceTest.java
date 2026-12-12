@@ -33,6 +33,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -604,6 +605,9 @@ class KnowledgeBaseQueryServiceTest {
       assertThat(meterRegistry.get(RagMetrics.STAGE_DURATION).timers())
           .extracting(timer -> timer.getId().getTag("stage"))
           .contains("rewrite", "retrieve", "total");
+      assertThat(meterRegistry.get(RagMetrics.STAGE_DURATION)
+          .tags("stage", "retrieve", "result", "error").timer().totalTime(TimeUnit.NANOSECONDS))
+          .isPositive();
     }
 
     @Test

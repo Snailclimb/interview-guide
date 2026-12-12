@@ -169,7 +169,7 @@ class KnowledgeBaseUploadServiceTest {
     existing.setFileSize(3L);
     existing.setVectorStatus(interview.guide.modules.knowledgebase.model.VectorStatus.COMPLETED);
     when(knowledgeBaseRepository.findByFileHash("hash-dup")).thenReturn(Optional.of(existing));
-    when(persistenceService.handleDuplicateKnowledgeBase(existing, "hash-dup")).thenReturn(Map.of(
+    when(persistenceService.handleDuplicateKnowledgeBase(existing.getId())).thenReturn(Map.of(
         "knowledgeBase", Map.of(
             "id", existing.getId(),
             "name", existing.getName(),

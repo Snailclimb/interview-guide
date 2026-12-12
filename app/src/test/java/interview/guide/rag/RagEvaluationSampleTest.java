@@ -85,6 +85,26 @@ class RagEvaluationSampleTest {
   }
 
   @Test
+  @DisplayName("没有期望证据时逐题覆盖率为空，并排除在检索汇总之外")
+  void evidenceRecallIsUndefinedWithoutAnchors() {
+    var service = mock(KnowledgeBaseQueryService.class);
+    when(service.retrieveOnly(List.of(1L), "库外问题", List.of())).thenReturn(
+        new RagQueryExecution("库外问题", "库外问题", List.of("库外问题"), 8, 0.28,
+            List.of(), 0, 10, 0, "", "NO_RESULT"));
+    var evaluator = new RagEvaluationTest();
+    ReflectionTestUtils.setField(evaluator, "queryService", service);
+    ReflectionTestUtils.setField(evaluator, "fixtureKbIds", Map.of("test.md", 1L));
+    var sample = new RagEvalSample("oos", "库外问题", List.of(), "test.md",
+        List.of(), true, List.of(), "dev", false);
+    Map<String, Object> result = ReflectionTestUtils.invokeMethod(
+        evaluator, "evaluateSample", sample, new ArrayList<>(), new ArrayList<>());
+
+    assertThat(result).containsEntry("outcome", "NO_RESULT").containsEntry("evidenceRecall", null);
+    assertThat(RagEvalMetrics.metricsOf(List.of(result)))
+        .containsEntry("inScope", 0).containsEntry("EvidenceRecall@K", null);
+  }
+
+  @Test
   @DisplayName("自然语言拒答仍记录原业务状态，语义复核保持 PENDING 并保留完整上下文")
   void naturalRefusalIsNotAutomaticallyScoredFromBusinessStatus() {
     String answer = "根据知识库内容，无法回答 RabbitMQ 镜像队列的配置方法。";

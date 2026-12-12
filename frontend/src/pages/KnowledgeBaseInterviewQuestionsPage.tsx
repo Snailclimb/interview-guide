@@ -372,19 +372,15 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
     setBatchRunning(true);
     setActionError('');
     const ids = Array.from(selectedIds);
-    let failed = 0;
-    await Promise.all(
-      ids.map(id =>
-        knowledgeBaseApi.updateQuestionStatus(id, status).catch(() => {
-          failed += 1;
-        })
-      )
-    );
+    const results = await Promise.allSettled(ids.map(id => knowledgeBaseApi.updateQuestionStatus(id, status)));
+    const failures = results.flatMap((result, index) => result.status === 'rejected'
+      ? [{ id: ids[index], reason: result.reason instanceof Error ? result.reason.message : '更新失败' }]
+      : []);
     setBatchRunning(false);
-    if (failed > 0) {
-      setActionError(`${failed} 道题目更新失败，请重试`);
+    if (failures.length) {
+      setActionError(`${failures.length} 道题目更新失败。题目 #${failures[0].id}：${failures[0].reason}`);
     }
-    setSelectedIds(new Set());
+    setSelectedIds(new Set(failures.map(item => item.id)));
     await loadQuestions();
   };
 

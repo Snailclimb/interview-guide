@@ -9,6 +9,7 @@ import interview.guide.modules.knowledgebase.listener.QuestionGenStreamProducer;
 import interview.guide.modules.knowledgebase.model.GenerateKnowledgeBaseQuestionsRequest;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionEntity;
+import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionStatus;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionFollowUpDTO;
 import interview.guide.modules.knowledgebase.model.QuestionGenStatus;
 import interview.guide.modules.knowledgebase.model.QuestionGenStatusResponse;
@@ -142,6 +143,9 @@ class QuestionGenerationAsyncTest {
     kb.setVectorStatus(VectorStatus.COMPLETED);
     kb.setQuestionGenStatus(status);
     kb.setQuestionGenTaskId(taskId);
+    if (status == QuestionGenStatus.PROCESSING) {
+      kb.setQuestionGenAttemptId("claim");
+    }
     return kb;
   }
 
@@ -295,7 +299,7 @@ class QuestionGenerationAsyncTest {
           interview.guide.common.exception.ErrorCode.INTERVIEW_QUESTION_GENERATION_FAILED,
           "模拟失败"))
           .when(failingService)
-          .executeGeneration(eq(1L), eq("task-1"), any(QuestionGenerationConfig.class));
+          .executeGeneration(eq(1L), eq("task-1"), anyString(), any(QuestionGenerationConfig.class));
 
       QuestionGenStreamConsumer consumer = new QuestionGenStreamConsumer(
           redisService, failingService, stateService, questionGenStreamProducer);
@@ -319,7 +323,7 @@ class QuestionGenerationAsyncTest {
   class GenerationPersistence {
 
     @Test
-    @DisplayName("生成成功后批量保存问题并替换旧问题")
+    @DisplayName("生成成功后批量保存问题并替换旧草稿")
     @SuppressWarnings("unchecked")
     void shouldReplaceOldQuestionsOnSuccess() throws Exception {
       KnowledgeBaseEntity kb = buildKb(1L, QuestionGenStatus.PROCESSING, "task-1");
@@ -328,7 +332,7 @@ class QuestionGenerationAsyncTest {
       when(questionRepository.findCategoryCounts(1L)).thenReturn(List.of());
       when(questionRepository.findTop20ByKnowledgeBase_IdAndDifficultyOrderByUpdatedAtDesc(1L, "mid"))
           .thenReturn(List.of());
-      when(questionRepository.deleteByKnowledgeBaseId(1L)).thenReturn(3);
+      when(questionRepository.deleteByKnowledgeBaseAndStatus(1L, KnowledgeBaseQuestionStatus.DRAFT)).thenReturn(3);
       when(questionRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
       stubInvokerForGeneration(new KnowledgeBaseQuestionGenerationService.QuestionListDTO(List.of(
           new KnowledgeBaseQuestionGenerationService.QuestionDTO(
@@ -340,10 +344,10 @@ class QuestionGenerationAsyncTest {
       )));
 
       generationService.executeGeneration(
-          1L, "task-1", new QuestionGenerationConfig("mid", 5, 2, 3, null));
+          1L, "task-1", "claim", new QuestionGenerationConfig("mid", 5, 2, 3, null));
 
-      // 验证删除旧问题
-      verify(questionRepository).deleteByKnowledgeBaseId(1L);
+      // 只替换旧草稿
+      verify(questionRepository).deleteByKnowledgeBaseAndStatus(1L, KnowledgeBaseQuestionStatus.DRAFT);
       // 验证批量保存
       ArgumentCaptor<List<KnowledgeBaseQuestionEntity>> captor =
           ArgumentCaptor.forClass(List.class);
@@ -378,7 +382,7 @@ class QuestionGenerationAsyncTest {
       )));
 
       generationService.executeGeneration(
-          1L, "task-1", new QuestionGenerationConfig("mid", 2, 2, 3, null));
+          1L, "task-1", "claim", new QuestionGenerationConfig("mid", 2, 2, 3, null));
 
       ArgumentCaptor<List<KnowledgeBaseQuestionEntity>> captor =
           ArgumentCaptor.forClass(List.class);
@@ -412,7 +416,7 @@ class QuestionGenerationAsyncTest {
 
       assertThatThrownBy(() ->
           generationService.executeGeneration(
-              1L, "task-1", new QuestionGenerationConfig("mid", 5, 2, 3, null)))
+              1L, "task-1", "claim", new QuestionGenerationConfig("mid", 5, 2, 3, null)))
           .isInstanceOf(BusinessException.class)
           .hasMessageContaining("LLM调用超时");
 
@@ -428,9 +432,9 @@ class QuestionGenerationAsyncTest {
 
       // 不应抛异常，只是静默放弃
       generationService.executeGeneration(
-          1L, "old-task", new QuestionGenerationConfig("mid", 5, 2, 3, null));
+          1L, "old-task", "claim", new QuestionGenerationConfig("mid", 5, 2, 3, null));
 
-      verify(questionRepository, never()).deleteByKnowledgeBaseId(any());
+      verify(questionRepository, never()).deleteByKnowledgeBaseAndStatus(any(), any());
       verify(questionRepository, never()).saveAll(anyList());
     }
 
@@ -457,9 +461,9 @@ class QuestionGenerationAsyncTest {
           });
 
       generationService.executeGeneration(
-          1L, "task-1", new QuestionGenerationConfig("mid", 5, 2, 3, null));
+          1L, "task-1", "claim", new QuestionGenerationConfig("mid", 5, 2, 3, null));
 
-      verify(questionRepository, never()).deleteByKnowledgeBaseId(any());
+      verify(questionRepository, never()).deleteByKnowledgeBaseAndStatus(any(), any());
       verify(questionRepository, never()).saveAll(anyList());
     }
 
@@ -484,7 +488,7 @@ class QuestionGenerationAsyncTest {
       )));
 
       generationService.executeGeneration(
-          1L, "task-1", new QuestionGenerationConfig("mid", 2, 0, 3, null));
+          1L, "task-1", "claim", new QuestionGenerationConfig("mid", 2, 0, 3, null));
 
       ArgumentCaptor<List<KnowledgeBaseQuestionEntity>> captor =
           ArgumentCaptor.forClass(List.class);
@@ -517,7 +521,7 @@ class QuestionGenerationAsyncTest {
       )));
 
       generationService.executeGeneration(
-          1L, "task-1", new QuestionGenerationConfig("mid", 1, 0, 2, null));
+          1L, "task-1", "claim", new QuestionGenerationConfig("mid", 1, 0, 2, null));
 
       ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
       verify(structuredOutputInvoker).invoke(

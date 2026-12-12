@@ -25,6 +25,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Objects;
 import java.util.List;
 import java.util.Locale;
 
@@ -85,7 +86,7 @@ public class KnowledgeBaseQuestionService {
     applyCreateRequest(question, request);
     question.setKbContentHash(kb.getFileHash());
     question.setStatus(request.status() != null ? request.status() : KnowledgeBaseQuestionStatus.DRAFT);
-    return toDTO(questionRepository.save(question));
+    return saveReviewedQuestion(question);
   }
 
   @Transactional(rollbackFor = Exception.class)
@@ -130,14 +131,14 @@ public class KnowledgeBaseQuestionService {
     if (request.status() != null) {
       question.setStatus(request.status());
     }
-    return toDTO(questionRepository.save(question));
+    return saveReviewedQuestion(question);
   }
 
   @Transactional(rollbackFor = Exception.class)
   public KnowledgeBaseQuestionDTO updateStatus(Long questionId, KnowledgeBaseQuestionStatus status) {
     KnowledgeBaseQuestionEntity question = getQuestion(questionId);
     question.setStatus(status);
-    return toDTO(questionRepository.save(question));
+    return saveReviewedQuestion(question);
   }
 
   @Transactional(rollbackFor = Exception.class)
@@ -179,6 +180,33 @@ public class KnowledgeBaseQuestionService {
   @Transactional(readOnly = true)
   public QuestionGenStatusResponse getGenerationStatus(Long knowledgeBaseId) {
     return questionGenerationStateService.getStatus(knowledgeBaseId);
+  }
+
+  private KnowledgeBaseQuestionDTO saveReviewedQuestion(KnowledgeBaseQuestionEntity question) {
+    if (question.getStatus() == KnowledgeBaseQuestionStatus.ACTIVE) {
+      QuestionReadiness.requirePublishable("主问题", question.getQuestion(),
+          question.getReferenceAnswer(), readStringList(question.getKeyPointsJson()), question.getScoringRubric());
+      List<KnowledgeBaseQuestionFollowUpDTO> followUps;
+      try {
+        followUps = question.getFollowUpsJson() == null ? List.of()
+            : objectMapper.readValue(question.getFollowUpsJson(), FOLLOW_UP_LIST_TYPE);
+      } catch (JacksonException e) {
+        throw new BusinessException(ErrorCode.BAD_REQUEST, "请修正追问列表后再启用", e);
+      }
+      if (followUps == null) {
+        throw new BusinessException(ErrorCode.BAD_REQUEST, "请修正追问列表后再启用");
+      }
+      for (int i = 0; i < followUps.size(); i++) {
+        var item = followUps.get(i);
+        String label = "第 " + (i + 1) + " 个追问";
+        if (item == null) {
+          throw new BusinessException(ErrorCode.BAD_REQUEST, label + "缺少题干");
+        }
+        QuestionReadiness.requirePublishable(label, item.question(), item.referenceAnswer(),
+            item.keyPoints(), item.scoringRubric());
+      }
+    }
+    return toDTO(questionRepository.save(question));
   }
 
   private void applyCreateRequest(KnowledgeBaseQuestionEntity question,
@@ -285,9 +313,9 @@ public class KnowledgeBaseQuestionService {
   private String writeFollowUps(List<KnowledgeBaseQuestionFollowUpDTO> values) {
     try {
       List<KnowledgeBaseQuestionFollowUpDTO> sanitized = values == null ? List.of() : values.stream()
-          .filter(value -> value != null && value.question() != null && !value.question().isBlank())
+          .filter(Objects::nonNull)
           .map(value -> new KnowledgeBaseQuestionFollowUpDTO(
-              value.question().trim(),
+              trimToNull(value.question()),
               trimToNull(value.referenceAnswer()),
               value.keyPoints() == null ? List.of() : value.keyPoints().stream()
                   .filter(item -> item != null && !item.isBlank())

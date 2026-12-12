@@ -351,6 +351,18 @@ class UnifiedEvaluationServiceTest {
   @Nested
   @DisplayName("结果归并")
   class Merging {
+    @Test
+    @DisplayName("报告拒绝越界分数，合法的百分制低分保持原值")
+    void validatesIndividualScoreRange() {
+      stubInvoker(idx -> List.of(-1, 101, 8, 100).get(idx));
+      var report = service.evaluate(chatClient, "scale", List.of(question(0, "Java"),
+          question(1, "Java"), question(2, "Java"), question(3, "Java")), null);
+      assertThat(report.questionDetails()).extracting(item -> item.score())
+          .containsExactly(0, 0, 8, 100);
+      assertThat(feedbackOf(report, 1)).contains("超出");
+      assertThat(report.overallScore()).isEqualTo(27);
+    }
+
 
     @Test
     @DisplayName("模型返回条数少于输入条数时缺失项按原索引降级为 0 分")
