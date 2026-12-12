@@ -1,9 +1,12 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Layout from './components/Layout';
-import { useEffect, useState, Suspense, lazy } from 'react';
+import { useCallback, useEffect, useState, Suspense, lazy } from 'react';
 import { historyApi, type InterviewDetail } from './api/history';
+import { authApi } from './api/auth';
+import { SESSION_EXPIRED_EVENT, setCsrfEnabled } from './api/request';
 import type { Difficulty } from './components/UnifiedInterviewModal';
 import type { CategoryDTO } from './api/skill';
+import type { AuthConfig, UserSession } from './types/auth';
 import { Loader2 } from 'lucide-react';
 import { ROUTE_PATTERNS, ROUTES } from './constants/routes';
 import { createUuid } from './utils/uuid';
@@ -25,6 +28,7 @@ const VoiceInterviewEvaluationPage = lazy(() => import('./pages/VoiceInterviewEv
 const InterviewSchedulePage = lazy(() => import('./pages/InterviewSchedulePage'));
 const InterviewHubPage = lazy(() => import('./pages/InterviewHubPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
 const InterviewDetailPanel = lazy(() => import('./components/InterviewDetailPanel'));
 
 // Loading component
@@ -42,18 +46,18 @@ function UploadPageWrapper() {
 }
 
 // 历史记录列表包装器
-function HistoryListWrapper() {
+function HistoryListWrapper({ canInterview = true }: { canInterview?: boolean }) {
   const navigate = useNavigate();
 
   const handleSelectResume = (id: number) => {
     navigate(`/history/${id}`);
   };
 
-  return <HistoryList onSelectResume={handleSelectResume} />;
+  return <HistoryList onSelectResume={handleSelectResume} canInterview={canInterview} />;
 }
 
 // 简历详情包装器
-function ResumeDetailWrapper() {
+function ResumeDetailWrapper({ canInterview = true }: { canInterview?: boolean }) {
   const { resumeId } = useParams<{ resumeId: string }>();
   const navigate = useNavigate();
   const { openInterviewModalWithResume } = useOutletContext<{ openInterviewModalWithResume: (resumeId: number) => void }>();
@@ -74,7 +78,7 @@ function ResumeDetailWrapper() {
     <ResumeDetailPage
       resumeId={parseInt(resumeId, 10)}
       onBack={handleBack}
-      onStartInterview={handleStartInterview}
+      onStartInterview={canInterview ? handleStartInterview : undefined}
     />
   );
 }
@@ -182,11 +186,112 @@ function InterviewWrapper() {
 }
 
 function App() {
+  const [authConfig, setAuthConfig] = useState<AuthConfig | undefined>(undefined);
+  const [session, setSession] = useState<UserSession | null | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    authApi.config()
+      .then(async config => {
+        if (!active) return;
+        setCsrfEnabled(config.authEnabled);
+        setAuthConfig(config);
+        if (!config.authEnabled) {
+          setSession(null);
+          return;
+        }
+        try {
+          const currentSession = await authApi.session();
+          if (active) setSession(currentSession);
+        } catch {
+          if (active) setSession(null);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setCsrfEnabled(false);
+        setAuthConfig({ authEnabled: false, registrationEnabled: false });
+        setSession(null);
+      });
+
+    const handleSessionExpired = () => {
+      setSession(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => {
+      active = false;
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    };
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    await authApi.logout();
+    setSession(null);
+  }, []);
+
+  if (authConfig === undefined || (authConfig.authEnabled && session === undefined)) {
+    return <Loading />;
+  }
+
+  if (authConfig.authEnabled && !session) {
+    return (
+      <BrowserRouter>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route
+              path={ROUTES.login}
+              element={
+                <LoginPage
+                  registrationEnabled={authConfig.registrationEnabled}
+                  onLogin={nextSession => setSession(nextSession)}
+                />
+              }
+            />
+            <Route path="*" element={<Navigate to={ROUTES.login} replace />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    );
+  }
+
+  if (authConfig.authEnabled && session && !session.admin) {
+    return (
+      <BrowserRouter>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/" element={<Layout authEnabled session={session} onLogout={handleLogout} />}>
+              <Route index element={<Navigate to="/history" replace />} />
+              <Route path="upload" element={<UploadPageWrapper />} />
+              <Route path="history" element={<HistoryListWrapper canInterview={false} />} />
+              <Route path="history/:resumeId" element={<ResumeDetailWrapper canInterview={false} />} />
+              <Route
+                path="settings"
+                element={<SettingsPage authEnabled session={session} />}
+              />
+              <Route path="*" element={<Navigate to="/history" replace />} />
+            </Route>
+            <Route path={ROUTES.login} element={<Navigate to="/history" replace />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    );
+  }
+
   return (
     <BrowserRouter>
       <Suspense fallback={<Loading />}>
         <Routes>
-          <Route path="/" element={<Layout />}>
+          <Route path={ROUTES.login} element={<Navigate to="/history" replace />} />
+          <Route
+            path="/"
+            element={
+              <Layout
+                authEnabled={authConfig.authEnabled}
+                session={session ?? null}
+                onLogout={handleLogout}
+              />
+            }
+          >
             {/* 默认重定向到简历管理页面 */}
             <Route index element={<Navigate to="/history" replace />} />
 
@@ -243,7 +348,10 @@ function App() {
             <Route path="interview-schedule" element={<InterviewSchedulePage />} />
 
             {/* 设置 */}
-            <Route path="settings" element={<SettingsPage />} />
+            <Route
+              path="settings"
+              element={<SettingsPage authEnabled={authConfig.authEnabled} session={session ?? null} />}
+            />
 
             {/* 问答助手（知识库聊天） */}
             <Route path="knowledgebase/chat" element={<KnowledgeBaseQueryPageWrapper />} />

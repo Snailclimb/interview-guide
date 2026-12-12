@@ -10,6 +10,12 @@ server:
   port: 8080
   # 明确指定HTTP响应编码
   servlet:
+    session:
+      cookie:
+        name: INTERVIEW_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${APP_AUTH_COOKIE_SECURE:false}
     encoding:
       charset: UTF-8
       enabled: true
@@ -95,6 +101,11 @@ spring:
 
 # Application custom configuration
 app:
+  auth:
+    enabled: ${APP_AUTH_ENABLED:false}
+    username: ${APP_AUTH_USERNAME:admin}
+    password: ${APP_AUTH_PASSWORD:}
+    registration-enabled: ${APP_AUTH_REGISTRATION_ENABLED:true}
   ai:
     default-provider: ${APP_AI_DEFAULT_PROVIDER:dashscope}
     default-embedding-provider: dashscope

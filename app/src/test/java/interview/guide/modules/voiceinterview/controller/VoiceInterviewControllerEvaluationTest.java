@@ -2,6 +2,7 @@ package interview.guide.modules.voiceinterview.controller;
 
 import interview.guide.common.model.AsyncTaskStatus;
 import interview.guide.common.result.Result;
+import interview.guide.modules.resume.service.ResumePersistenceService;
 import interview.guide.modules.voiceinterview.dto.VoiceEvaluationStatusDTO;
 import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProducer;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
@@ -33,6 +34,9 @@ class VoiceInterviewControllerEvaluationTest {
 
     @Mock
     private VoiceEvaluateStreamProducer voiceEvaluateStreamProducer;
+
+    @Mock
+    private ResumePersistenceService resumes;
 
     @InjectMocks
     private VoiceInterviewController controller;

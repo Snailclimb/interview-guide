@@ -1,0 +1,100 @@
+package interview.guide.modules.auth;
+
+import interview.guide.modules.auth.model.LoginRequest;
+import interview.guide.modules.auth.model.RegisterRequest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.ObjectMapper;
+
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringJUnitWebConfig(AuthIntegrationTest.WebConfig.class)
+class AuthSingleUserModeIntegrationTest {
+  @Autowired
+  private WebApplicationContext context;
+
+  @Autowired
+  private ObjectMapper mapper;
+
+  private MockMvc mvc;
+
+  @DynamicPropertySource
+  static void authProperties(DynamicPropertyRegistry registry) {
+    registry.add("app.auth.enabled", () -> "false");
+  }
+
+  @BeforeEach
+  void setUp() {
+    mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+  }
+
+  @Test
+  @DisplayName("默认单人模式下免登录且免 CSRF 直接使用默认管理员身份访问业务接口")
+  void allowsDirectAccessWithoutLoginOrCsrfInSingleUserMode() throws Exception {
+    mvc.perform(get("/api/auth/config"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.authEnabled").value(false))
+        .andExpect(jsonPath("$.data.registrationEnabled").value(false));
+
+    mvc.perform(get("/api/auth/csrf"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200));
+
+    mvc.perform(get("/api/auth/session"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.id").value(1))
+        .andExpect(jsonPath("$.data.username").value("admin"))
+        .andExpect(jsonPath("$.data.admin").value(true));
+
+    mvc.perform(get("/api/test-admin-resource"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data").value("1:admin"));
+
+    mvc.perform(post("/api/test-admin-resource"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data").value("posted:1"));
+
+    // 单人模式下免登录直接上传、查看迁移简历和个人简历。
+    mvc.perform(get("/api/resumes"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data[0].filename").value("旧简历.txt"));
+
+    var file = new MockMultipartFile("file", "single.txt", "text/plain", new byte[]{9, 8, 7});
+    mvc.perform(multipart("/api/resumes/upload").file(file))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.duplicate").value(false));
+
+    mvc.perform(get("/api/resumes"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(2));
+
+    mvc.perform(post("/api/auth/login")
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new LoginRequest("admin", "Admin123"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(400));
+
+    mvc.perform(post("/api/auth/register")
+            .contentType("application/json")
+            .content(mapper.writeValueAsString(new RegisterRequest("alice", "Pass1234"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(400));
+  }
+}
