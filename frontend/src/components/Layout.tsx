@@ -110,6 +110,13 @@ export default function Layout({ authEnabled = false, session = null, onLogout }
   const navGroups: NavGroup[] = isOrdinaryUser
     ? [
         {
+          id: 'interview',
+          title: '面试准备',
+          items: [
+            { id: 'resumes', path: '/history', label: '简历管理', icon: FileStack, description: '管理简历，AI 分析' },
+          ],
+        },
+        {
           id: 'system',
           title: '系统',
           items: [
@@ -179,7 +186,7 @@ export default function Layout({ authEnabled = false, session = null, onLogout }
       <aside className="w-64 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-700 fixed h-screen left-0 top-0 z-50 flex flex-col">
         {/* Logo */}
         <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-          <Link to={isOrdinaryUser ? ROUTES.settings : '/history'} className="flex items-center gap-3">
+          <Link to="/history" className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary-500/30">
               <Sparkles className="w-5 h-5" />
             </div>

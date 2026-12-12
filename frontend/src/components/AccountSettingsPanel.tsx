@@ -203,7 +203,7 @@ export default function AccountSettingsPanel({ session, onNotify }: AccountSetti
           <div>
             <p className="font-medium">业务模块正在分阶段开放</p>
             <p className="mt-1 text-xs text-indigo-700/90 dark:text-indigo-300/90">
-              当前账号为普通用户（{session.username}）。简历、面试、知识库等模块将在完成账号数据隔离后陆续对普通账号开放。
+              当前账号为普通用户（{session.username}），已开放「简历管理」与个人账号设置；模拟面试、日程、知识库等模块将在完成账号数据隔离后陆续向普通账号开放。
             </p>
           </div>
         </div>

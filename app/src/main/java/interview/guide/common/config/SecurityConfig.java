@@ -114,6 +114,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.PUT, "/api/auth/password").authenticated()
             .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
             .requestMatchers("/api/auth/users", "/api/auth/users/**").hasRole("ADMIN")
+            .requestMatchers("/api/resumes", "/api/resumes/**").authenticated()
             // 尚未完成数据隔离的业务接口暂仅管理员可访问，随后续 PR 逐模块开放。
             .anyRequest().hasRole("ADMIN"))
         .exceptionHandling(errors -> errors

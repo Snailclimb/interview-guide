@@ -46,18 +46,18 @@ function UploadPageWrapper() {
 }
 
 // 历史记录列表包装器
-function HistoryListWrapper() {
+function HistoryListWrapper({ canInterview = true }: { canInterview?: boolean }) {
   const navigate = useNavigate();
 
   const handleSelectResume = (id: number) => {
     navigate(`/history/${id}`);
   };
 
-  return <HistoryList onSelectResume={handleSelectResume} />;
+  return <HistoryList onSelectResume={handleSelectResume} canInterview={canInterview} />;
 }
 
 // 简历详情包装器
-function ResumeDetailWrapper() {
+function ResumeDetailWrapper({ canInterview = true }: { canInterview?: boolean }) {
   const { resumeId } = useParams<{ resumeId: string }>();
   const navigate = useNavigate();
   const { openInterviewModalWithResume } = useOutletContext<{ openInterviewModalWithResume: (resumeId: number) => void }>();
@@ -78,7 +78,7 @@ function ResumeDetailWrapper() {
     <ResumeDetailPage
       resumeId={parseInt(resumeId, 10)}
       onBack={handleBack}
-      onStartInterview={handleStartInterview}
+      onStartInterview={canInterview ? handleStartInterview : undefined}
     />
   );
 }
@@ -260,14 +260,17 @@ function App() {
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<Layout authEnabled session={session} onLogout={handleLogout} />}>
-              <Route index element={<Navigate to={ROUTES.settings} replace />} />
+              <Route index element={<Navigate to="/history" replace />} />
+              <Route path="upload" element={<UploadPageWrapper />} />
+              <Route path="history" element={<HistoryListWrapper canInterview={false} />} />
+              <Route path="history/:resumeId" element={<ResumeDetailWrapper canInterview={false} />} />
               <Route
                 path="settings"
                 element={<SettingsPage authEnabled session={session} />}
               />
-              <Route path="*" element={<Navigate to={ROUTES.settings} replace />} />
+              <Route path="*" element={<Navigate to="/history" replace />} />
             </Route>
-            <Route path={ROUTES.login} element={<Navigate to={ROUTES.settings} replace />} />
+            <Route path={ROUTES.login} element={<Navigate to="/history" replace />} />
           </Routes>
         </Suspense>
       </BrowserRouter>
