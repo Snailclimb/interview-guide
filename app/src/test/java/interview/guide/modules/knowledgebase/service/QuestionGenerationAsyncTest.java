@@ -3,9 +3,13 @@ package interview.guide.modules.knowledgebase.service;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.ai.PromptSanitizer;
 import interview.guide.common.ai.StructuredOutputInvoker;
+import interview.guide.common.async.AbstractStreamConsumer;
+import interview.guide.common.constant.AsyncTaskStreamConstants;
 import interview.guide.common.exception.BusinessException;
+import interview.guide.common.exception.ErrorCode;
 import interview.guide.modules.knowledgebase.listener.QuestionGenStreamConsumer;
 import interview.guide.modules.knowledgebase.listener.QuestionGenStreamProducer;
+import interview.guide.modules.knowledgebase.listener.QuestionGenerationRecoveryScheduler;
 import interview.guide.modules.knowledgebase.model.GenerateKnowledgeBaseQuestionsRequest;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionEntity;
@@ -37,6 +41,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.core.type.TypeReference;
 
 import java.lang.reflect.Method;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +61,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -233,8 +239,7 @@ class QuestionGenerationAsyncTest {
           redisService, generationService, stateService, questionGenStreamProducer);
 
       boolean claimed = invokeTryMarkProcessing(consumer,
-          new QuestionGenStreamConsumer.QuestionGenPayload(
-              1L, "task-1"));
+          new QuestionGenStreamConsumer.QuestionGenPayload(1L, "task-1", 0));
       assertThat(claimed).isTrue();
       assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.PROCESSING);
     }
@@ -248,8 +253,7 @@ class QuestionGenerationAsyncTest {
           redisService, generationService, stateService, questionGenStreamProducer);
 
       boolean claimed = invokeTryMarkProcessing(consumer,
-          new QuestionGenStreamConsumer.QuestionGenPayload(
-              99L, "task-1"));
+          new QuestionGenStreamConsumer.QuestionGenPayload(99L, "task-1", 0));
       assertThat(claimed).isFalse();
     }
 
@@ -263,8 +267,7 @@ class QuestionGenerationAsyncTest {
           redisService, generationService, stateService, questionGenStreamProducer);
 
       boolean claimed = invokeTryMarkProcessing(consumer,
-          new QuestionGenStreamConsumer.QuestionGenPayload(
-              1L, "old-task"));
+          new QuestionGenStreamConsumer.QuestionGenPayload(1L, "old-task", 0));
       assertThat(claimed).isFalse();
     }
 
@@ -278,8 +281,7 @@ class QuestionGenerationAsyncTest {
           redisService, generationService, stateService, questionGenStreamProducer);
 
       boolean claimed = invokeTryMarkProcessing(consumer,
-          new QuestionGenStreamConsumer.QuestionGenPayload(
-              1L, "task-1"));
+          new QuestionGenStreamConsumer.QuestionGenPayload(1L, "task-1", 0));
       assertThat(claimed).isFalse();
     }
 
@@ -296,25 +298,61 @@ class QuestionGenerationAsyncTest {
       KnowledgeBaseQuestionGenerationService failingService =
           mock(KnowledgeBaseQuestionGenerationService.class);
       doThrow(new BusinessException(
-          interview.guide.common.exception.ErrorCode.INTERVIEW_QUESTION_GENERATION_FAILED,
+          ErrorCode.INTERVIEW_QUESTION_GENERATION_FAILED,
           "模拟失败"))
           .when(failingService)
           .executeGeneration(eq(1L), eq("task-1"), anyString(), any(QuestionGenerationConfig.class));
 
       QuestionGenStreamConsumer consumer = new QuestionGenStreamConsumer(
           redisService, failingService, stateService, questionGenStreamProducer);
-      invokeProcessMessage(consumer, Map.of(
-          interview.guide.common.constant.AsyncTaskStreamConstants.FIELD_KB_ID, "1",
-          interview.guide.common.constant.AsyncTaskStreamConstants.FIELD_TASK_ID, "task-1",
-          interview.guide.common.constant.AsyncTaskStreamConstants.FIELD_DIFFICULTY, "mid",
-          interview.guide.common.constant.AsyncTaskStreamConstants.FIELD_QUESTION_COUNT, "5",
-          interview.guide.common.constant.AsyncTaskStreamConstants.FIELD_FOLLOW_UP_COUNT, "2",
-          interview.guide.common.constant.AsyncTaskStreamConstants.FIELD_CATEGORY_LIMIT, "3",
-          interview.guide.common.constant.AsyncTaskStreamConstants.FIELD_RETRY_COUNT, "0"
-      ));
+      invokeProcessMessage(consumer, message(0));
 
       assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.QUEUED);
       verify(questionGenStreamProducer).sendGenerateTask(1L, "task-1", 1);
+    }
+
+    @Test
+    @DisplayName("最后一次重试投递失败后按原次数补投，旧消息不能抢占或重置次数")
+    void recoveryPreservesRetryCountAndRejectsOlderMessages() throws Exception {
+      var kb = buildKb(1L, QuestionGenStatus.QUEUED, "task-1");
+      kb.setQuestionGenConfig(objectMapper.writeValueAsString(
+          new QuestionGenerationConfig("mid", 5, 2, 3, null)));
+      when(knowledgeBaseRepository.findById(1L)).thenReturn(Optional.of(kb));
+      when(knowledgeBaseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(kb));
+      when(knowledgeBaseRepository.findStaleQuestionGenerationTasks(eq(QuestionGenStatus.QUEUED), any()))
+          .thenReturn(List.of(kb));
+      var failingService = mock(KnowledgeBaseQuestionGenerationService.class);
+      doThrow(new BusinessException(ErrorCode.INTERVIEW_QUESTION_GENERATION_FAILED, "模拟失败"))
+          .when(failingService).executeGeneration(eq(1L), eq("task-1"), anyString(), any());
+      var consumer = new QuestionGenStreamConsumer(
+          redisService, failingService, stateService, questionGenStreamProducer);
+      var scheduler = new QuestionGenerationRecoveryScheduler(
+          knowledgeBaseRepository, stateService, questionGenStreamProducer);
+      int limit = AsyncTaskStreamConstants.MAX_RETRY_COUNT;
+      when(questionGenStreamProducer.sendGenerateTask(eq(1L), eq("task-1"), anyInt())).thenReturn(true);
+      when(questionGenStreamProducer.sendGenerateTask(1L, "task-1", limit))
+          .thenReturn(false, true);
+      for (int retry = 0; retry < limit; retry++) {
+        invokeProcessMessage(consumer, message(retry));
+        assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.QUEUED);
+      }
+
+      kb.setQuestionGenUpdatedAt(LocalDateTime.now().minusMinutes(3));
+      scheduler.recoverStaleTasks();
+      verify(questionGenStreamProducer, times(2)).sendGenerateTask(1L, "task-1", limit);
+      invokeProcessMessage(consumer, message(0));
+      assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.QUEUED);
+      invokeProcessMessage(consumer, message(limit));
+      assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.FAILED);
+      assertThat(kb.getQuestionGenAttemptId()).isNull();
+      verify(failingService, times(limit + 1))
+          .executeGeneration(eq(1L), eq("task-1"), anyString(), any());
+    }
+
+    private Map<String, String> message(int retry) {
+      return Map.of(AsyncTaskStreamConstants.FIELD_KB_ID, "1",
+          AsyncTaskStreamConstants.FIELD_TASK_ID, "task-1",
+          AsyncTaskStreamConstants.FIELD_RETRY_COUNT, String.valueOf(retry));
     }
   }
 
@@ -395,7 +433,7 @@ class QuestionGenerationAsyncTest {
       assertThat(saved)
           .allSatisfy(question ->
               assertThat(question.getStatus()).isEqualTo(
-                  interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionStatus.DRAFT));
+                  KnowledgeBaseQuestionStatus.DRAFT));
     }
 
     @Test
@@ -411,7 +449,7 @@ class QuestionGenerationAsyncTest {
           eq(chatClient), anyString(), anyString(), any(),
           any(), anyString(), anyString(), any()))
           .thenThrow(new BusinessException(
-              interview.guide.common.exception.ErrorCode.INTERVIEW_QUESTION_GENERATION_FAILED,
+              ErrorCode.INTERVIEW_QUESTION_GENERATION_FAILED,
               "LLM调用超时"));
 
       assertThatThrownBy(() ->
@@ -545,7 +583,7 @@ class QuestionGenerationAsyncTest {
       consumerMethod.setAccessible(true);
       return (boolean) consumerMethod.invoke(consumer, payload);
     } catch (Exception e) {
-      throw new RuntimeException(e);
+      throw new AssertionError("无法调用消息领取方法", e);
     }
   }
 
@@ -560,7 +598,7 @@ class QuestionGenerationAsyncTest {
       QuestionGenStreamConsumer consumer,
       Map<String, String> data
   ) throws Exception {
-    Method method = interview.guide.common.async.AbstractStreamConsumer.class
+    Method method = AbstractStreamConsumer.class
         .getDeclaredMethod("processMessage", StreamMessageId.class, Map.class);
     method.setAccessible(true);
     method.invoke(consumer, new StreamMessageId(1, 0), new HashMap<>(data));

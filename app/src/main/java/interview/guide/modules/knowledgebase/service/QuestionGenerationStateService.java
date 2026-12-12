@@ -1,5 +1,6 @@
 package interview.guide.modules.knowledgebase.service;
 
+import interview.guide.common.constant.AsyncTaskStreamConstants;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
@@ -19,8 +20,9 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.UUID;
 
 /**
  * 知识库题目生成状态的事务边界。
@@ -51,6 +53,7 @@ public class QuestionGenerationStateService {
     LocalDateTime now = LocalDateTime.now();
     kb.setQuestionGenTaskId(UUID.randomUUID().toString());
     kb.setQuestionGenAttemptId(null);
+    kb.setQuestionGenRetryCount(0);
     kb.setQuestionGenStatus(QuestionGenStatus.QUEUED);
     kb.setQuestionGenConfig(writeConfig(config));
     kb.setQuestionGenError(null);
@@ -84,11 +87,17 @@ public class QuestionGenerationStateService {
   }
 
   @Transactional(rollbackFor = Exception.class)
-  public boolean tryMarkProcessing(Long knowledgeBaseId, String taskId, String attemptId) {
+  public boolean tryMarkProcessing(
+      Long knowledgeBaseId, String taskId, String attemptId, int retryCount
+  ) {
     KnowledgeBaseEntity kb = lockKnowledgeBaseOrNull(knowledgeBaseId);
-    if (!matches(kb, taskId, QuestionGenStatus.QUEUED)) {
+    if (!matches(kb, taskId, QuestionGenStatus.QUEUED)
+        || retryCount < kb.getQuestionGenRetryCount()
+        || retryCount > AsyncTaskStreamConstants.MAX_RETRY_COUNT) {
       return false;
     }
+    // 兼容迁移前已经入队的重试消息。迟到的旧消息不能回退已持久化的次数。
+    kb.setQuestionGenRetryCount(retryCount);
     kb.setQuestionGenAttemptId(Objects.requireNonNull(attemptId));
     kb.setQuestionGenStatus(QuestionGenStatus.PROCESSING);
     kb.setQuestionGenError(null);
@@ -99,9 +108,15 @@ public class QuestionGenerationStateService {
   @Transactional(rollbackFor = Exception.class)
   public boolean resetForRetry(Long knowledgeBaseId, String taskId, String attemptId) {
     KnowledgeBaseEntity kb = lockKnowledgeBaseOrNull(knowledgeBaseId);
-    if (!ownsClaim(kb, taskId, attemptId)) {
+    return ownsClaim(kb, taskId, attemptId) && requeueOrFail(kb);
+  }
+
+  private boolean requeueOrFail(KnowledgeBaseEntity kb) {
+    if (kb.getQuestionGenRetryCount() >= AsyncTaskStreamConstants.MAX_RETRY_COUNT) {
+      fail(kb);
       return false;
     }
+    kb.setQuestionGenRetryCount(kb.getQuestionGenRetryCount() + 1);
     kb.setQuestionGenAttemptId(null);
     kb.setQuestionGenStatus(QuestionGenStatus.QUEUED);
     kb.setQuestionGenUpdatedAt(LocalDateTime.now());
@@ -114,11 +129,15 @@ public class QuestionGenerationStateService {
     if (!ownsClaim(kb, taskId, attemptId)) {
       return false;
     }
+    fail(kb);
+    return true;
+  }
+
+  private void fail(KnowledgeBaseEntity kb) {
     kb.setQuestionGenAttemptId(null);
     kb.setQuestionGenStatus(QuestionGenStatus.FAILED);
     kb.setQuestionGenError(SAFE_FAILURE_MESSAGE);
     kb.setQuestionGenUpdatedAt(LocalDateTime.now());
-    return true;
   }
 
   @Transactional(rollbackFor = Exception.class)
@@ -153,35 +172,24 @@ public class QuestionGenerationStateService {
   }
 
   @Transactional(rollbackFor = Exception.class)
-  public boolean touchQueuedForRecovery(
+  public OptionalInt recoverIfStale(
       Long knowledgeBaseId,
       String taskId,
+      QuestionGenStatus expectedStatus,
       LocalDateTime threshold
   ) {
     KnowledgeBaseEntity kb = lockKnowledgeBaseOrNull(knowledgeBaseId);
-    if (!matches(kb, taskId, QuestionGenStatus.QUEUED)
+    if (!isActive(expectedStatus) || !matches(kb, taskId, expectedStatus)
         || !isStale(kb.getQuestionGenUpdatedAt(), threshold)) {
-      return false;
+      return OptionalInt.empty();
     }
-    kb.setQuestionGenUpdatedAt(LocalDateTime.now());
-    return true;
-  }
-
-  @Transactional(rollbackFor = Exception.class)
-  public boolean resetStaleProcessing(
-      Long knowledgeBaseId,
-      String taskId,
-      LocalDateTime threshold
-  ) {
-    KnowledgeBaseEntity kb = lockKnowledgeBaseOrNull(knowledgeBaseId);
-    if (!matches(kb, taskId, QuestionGenStatus.PROCESSING)
-        || !isStale(kb.getQuestionGenUpdatedAt(), threshold)) {
-      return false;
+    // 只有领取执行后超时才消耗重试次数，单纯补投尚未领取的消息不计次。
+    if (expectedStatus == QuestionGenStatus.QUEUED) {
+      kb.setQuestionGenUpdatedAt(LocalDateTime.now());
+    } else if (!requeueOrFail(kb)) {
+      return OptionalInt.empty();
     }
-    kb.setQuestionGenAttemptId(null);
-    kb.setQuestionGenStatus(QuestionGenStatus.QUEUED);
-    kb.setQuestionGenUpdatedAt(LocalDateTime.now());
-    return true;
+    return OptionalInt.of(kb.getQuestionGenRetryCount());
   }
 
   private KnowledgeBaseEntity lockKnowledgeBase(Long knowledgeBaseId) {

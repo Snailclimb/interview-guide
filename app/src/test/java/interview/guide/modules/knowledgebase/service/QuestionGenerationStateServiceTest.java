@@ -87,10 +87,10 @@ class QuestionGenerationStateServiceTest {
     KnowledgeBaseEntity kb = buildKb(QuestionGenStatus.QUEUED, "task-1");
     when(knowledgeBaseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(kb));
 
-    assertThat(service.tryMarkProcessing(1L, "task-1", "claim")).isTrue();
+    assertThat(service.tryMarkProcessing(1L, "task-1", "claim", 0)).isTrue();
     assertThat(kb.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.PROCESSING);
-    assertThat(service.tryMarkProcessing(1L, "task-1", "claim")).isFalse();
-    assertThat(service.tryMarkProcessing(1L, "old-task", "claim")).isFalse();
+    assertThat(service.tryMarkProcessing(1L, "task-1", "claim", 0)).isFalse();
+    assertThat(service.tryMarkProcessing(1L, "old-task", "claim", 0)).isFalse();
   }
 
   @Test
@@ -132,11 +132,11 @@ class QuestionGenerationStateServiceTest {
   void recoveredClaimRejectsEveryLateWrite() {
     KnowledgeBaseEntity kb = buildKb(QuestionGenStatus.QUEUED, "task-1");
     when(knowledgeBaseRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(kb));
-    assertThat(service.tryMarkProcessing(1L, "task-1", "A")).isTrue();
+    assertThat(service.tryMarkProcessing(1L, "task-1", "A", 0)).isTrue();
     kb.setQuestionGenUpdatedAt(LocalDateTime.now().minusMinutes(21));
-    assertThat(service.resetStaleProcessing(1L, "task-1",
-        LocalDateTime.now().minusMinutes(20))).isTrue();
-    assertThat(service.tryMarkProcessing(1L, "task-1", "B")).isTrue();
+    assertThat(service.recoverIfStale(1L, "task-1", QuestionGenStatus.PROCESSING,
+        LocalDateTime.now().minusMinutes(20))).hasValue(1);
+    assertThat(service.tryMarkProcessing(1L, "task-1", "B", 1)).isTrue();
 
     assertThat(service.replaceQuestionsAndComplete(1L, "task-1", "A", List.of(), 0)).isFalse();
     assertThat(service.resetForRetry(1L, "task-1", "A")).isFalse();

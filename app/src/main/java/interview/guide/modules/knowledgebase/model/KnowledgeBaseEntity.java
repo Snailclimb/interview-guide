@@ -121,6 +121,9 @@ public class KnowledgeBaseEntity {
     @Column(name = "question_gen_attempt_id", length = 36)
     private String questionGenAttemptId;
 
+    @Column(name = "question_gen_retry_count", nullable = false)
+    private int questionGenRetryCount;
+
     // 问题生成参数快照（不包含 Prompt、上下文或密钥）
     @Column(columnDefinition = "TEXT")
     private String questionGenConfig;
@@ -343,6 +346,14 @@ public class KnowledgeBaseEntity {
 
     public void setQuestionGenAttemptId(String attemptId) {
         this.questionGenAttemptId = attemptId;
+    }
+
+    public int getQuestionGenRetryCount() {
+        return questionGenRetryCount;
+    }
+
+    public void setQuestionGenRetryCount(int retryCount) {
+        this.questionGenRetryCount = retryCount;
     }
 
     public String getQuestionGenTaskId() {

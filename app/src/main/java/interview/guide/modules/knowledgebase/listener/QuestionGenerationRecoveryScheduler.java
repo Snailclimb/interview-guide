@@ -30,32 +30,22 @@ public class QuestionGenerationRecoveryScheduler {
   @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
   public void recoverStaleTasks() {
     LocalDateTime now = LocalDateTime.now();
-    recoverQueued(now.minusMinutes(QUEUED_STALE_MINUTES));
-    recoverProcessing(now.minusMinutes(PROCESSING_STALE_MINUTES));
+    recover(QuestionGenStatus.QUEUED, now.minusMinutes(QUEUED_STALE_MINUTES));
+    recover(QuestionGenStatus.PROCESSING, now.minusMinutes(PROCESSING_STALE_MINUTES));
   }
 
-  private void recoverQueued(LocalDateTime threshold) {
+  private void recover(QuestionGenStatus status, LocalDateTime threshold) {
     List<KnowledgeBaseEntity> tasks = knowledgeBaseRepository
-        .findStaleQuestionGenerationTasks(QuestionGenStatus.QUEUED, threshold);
+        .findStaleQuestionGenerationTasks(status, threshold);
     for (KnowledgeBaseEntity task : tasks) {
       String taskId = task.getQuestionGenTaskId();
-      if (taskId != null
-          && stateService.touchQueuedForRecovery(task.getId(), taskId, threshold)) {
-        producer.sendGenerateTask(task.getId(), taskId);
-        log.info("重新投递等待中的题目生成任务: kbId={}, taskId={}", task.getId(), taskId);
+      if (taskId == null) {
+        continue;
       }
-    }
-  }
-
-  private void recoverProcessing(LocalDateTime threshold) {
-    List<KnowledgeBaseEntity> tasks = knowledgeBaseRepository
-        .findStaleQuestionGenerationTasks(QuestionGenStatus.PROCESSING, threshold);
-    for (KnowledgeBaseEntity task : tasks) {
-      String taskId = task.getQuestionGenTaskId();
-      if (taskId != null
-          && stateService.resetStaleProcessing(task.getId(), taskId, threshold)) {
-        producer.sendGenerateTask(task.getId(), taskId);
-        log.warn("恢复卡住的题目生成任务: kbId={}, taskId={}", task.getId(), taskId);
+      var retry = stateService.recoverIfStale(task.getId(), taskId, status, threshold);
+      if (retry.isPresent() && producer.sendGenerateTask(task.getId(), taskId, retry.getAsInt())) {
+        log.info("补投题目生成任务: kbId={}, taskId={}, status={}, retryCount={}",
+            task.getId(), taskId, status, retry.getAsInt());
       }
     }
   }

@@ -1,5 +1,6 @@
 package interview.guide.modules.knowledgebase.service;
 
+import interview.guide.common.constant.AsyncTaskStreamConstants;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionEntity;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionStatus;
@@ -55,6 +56,44 @@ class QuestionGenerationTransactionTest {
   @Autowired private KnowledgeBaseQuestionRepository questions;
 
   @Test
+  @DisplayName("多次补投不扣重试次数，执行超时和生成失败共用上限，重新提交从零开始")
+  void retryLimitSurvivesRecoveryAndResetsForNewTask() {
+    var kb = new KnowledgeBaseEntity();
+    kb.setName("超时演练");
+    kb.setFileHash("retry-test-hash");
+    kb.setOriginalFilename("retry.txt");
+    kb.setVectorStatus(VectorStatus.COMPLETED);
+    Long id = libraries.save(kb).getId();
+    var config = new QuestionGenerationConfig("mid", 1, 0, 1, null);
+    String task = state.createTask(id, config).questionGenTaskId();
+    LocalDateTime later = LocalDateTime.now().plusMinutes(1);
+    assertThat(state.tryMarkProcessing(id, task, "first", 0)).isTrue();
+    assertThat(state.resetForRetry(id, task, "first")).isTrue();
+    assertThat(state.recoverIfStale(id, task, QuestionGenStatus.QUEUED, later)).hasValue(1);
+    assertThat(state.recoverIfStale(id, task, QuestionGenStatus.QUEUED, later)).hasValue(1);
+    assertThat(state.tryMarkProcessing(id, task, "late", 0)).isFalse();
+
+    int limit = AsyncTaskStreamConstants.MAX_RETRY_COUNT;
+    for (int retry = 1; retry <= limit; retry++) {
+      assertThat(state.tryMarkProcessing(id, task, "retry-" + retry, retry)).isTrue();
+      var next = state.recoverIfStale(id, task, QuestionGenStatus.PROCESSING, later);
+      if (retry < limit) {
+        assertThat(next).hasValue(retry + 1);
+      } else {
+        assertThat(next).isEmpty();
+      }
+    }
+    var failed = libraries.findById(id).orElseThrow();
+    assertThat(failed.getQuestionGenStatus()).isEqualTo(QuestionGenStatus.FAILED);
+    assertThat(failed.getQuestionGenAttemptId()).isNull();
+    assertThat(failed.getQuestionGenError()).isEqualTo(QuestionGenerationStateService.SAFE_FAILURE_MESSAGE);
+    assertThat(state.tryMarkProcessing(id, task, "extra", limit)).isFalse();
+
+    String newTask = state.createTask(id, config).questionGenTaskId();
+    assertThat(state.tryMarkProcessing(id, newTask, "new", 0)).isTrue();
+  }
+
+  @Test
   @DisplayName("重领后旧执行先提交无效，新执行写入失败回滚旧草稿，成功后仅替换草稿")
   void onlyReclaimedOwnerMayReplaceDrafts() {
     var kb = new KnowledgeBaseEntity();
@@ -69,7 +108,7 @@ class QuestionGenerationTransactionTest {
         question(kb, "已归档", KnowledgeBaseQuestionStatus.ARCHIVED)));
     String task = state.createTask(id, new QuestionGenerationConfig("junior", 1, 0, 1, null))
         .questionGenTaskId();
-    assertThat(state.tryMarkProcessing(id, task, "A")).isTrue();
+    assertThat(state.tryMarkProcessing(id, task, "A", 0)).isTrue();
     var overdue = libraries.findById(id).orElseThrow();
     overdue.setQuestionGenUpdatedAt(LocalDateTime.now().minusMinutes(21));
     libraries.save(overdue);
@@ -79,8 +118,9 @@ class QuestionGenerationTransactionTest {
       var takeover = new TransactionTemplate(transactions);
       takeover.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
       takeover.executeWithoutResult(inner -> {
-        assertThat(state.resetStaleProcessing(id, task, LocalDateTime.now().minusMinutes(20))).isTrue();
-        assertThat(state.tryMarkProcessing(id, task, "B")).isTrue();
+        assertThat(state.recoverIfStale(id, task, QuestionGenStatus.PROCESSING,
+            LocalDateTime.now().minusMinutes(20))).hasValue(1);
+        assertThat(state.tryMarkProcessing(id, task, "B", 1)).isTrue();
       });
       metadata.setCategory("归档演练");
     });
