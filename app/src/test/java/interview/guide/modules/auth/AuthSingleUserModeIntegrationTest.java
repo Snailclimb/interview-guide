@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
@@ -16,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -67,6 +69,21 @@ class AuthSingleUserModeIntegrationTest {
     mvc.perform(post("/api/test-admin-resource"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data").value("posted:1"));
+
+    // 单人模式下免登录直接上传、查看迁移简历和个人简历。
+    mvc.perform(get("/api/resumes"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data[0].filename").value("旧简历.txt"));
+
+    var file = new MockMultipartFile("file", "single.txt", "text/plain", new byte[]{9, 8, 7});
+    mvc.perform(multipart("/api/resumes/upload").file(file))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.duplicate").value(false));
+
+    mvc.perform(get("/api/resumes"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(2));
 
     mvc.perform(post("/api/auth/login")
             .contentType("application/json")
