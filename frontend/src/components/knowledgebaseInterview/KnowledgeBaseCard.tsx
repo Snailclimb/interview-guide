@@ -12,23 +12,27 @@ import {
   type KnowledgeBaseQuestion,
 } from '../../api/knowledgebase';
 import { isQuestionGenerationActive } from '../../pages/questionGenerationStatus';
+import { hasScoringMaterials } from './interviewCapacity';
 
 interface KbStats {
   total: number;
   draft: number;
   active: number;
+  usable: number;
   archived: number;
 }
 
-const EMPTY_STATS: KbStats = { total: 0, draft: 0, active: 0, archived: 0 };
+const EMPTY_STATS: KbStats = { total: 0, draft: 0, active: 0, usable: 0, archived: 0 };
 
 function reduceStats(questions: KnowledgeBaseQuestion[]): KbStats {
   return questions.reduce<KbStats>(
     (acc, q) => {
       acc.total += 1;
       if (q.status === 'DRAFT') acc.draft += 1;
-      else if (q.status === 'ACTIVE') acc.active += 1;
-      else if (q.status === 'ARCHIVED') acc.archived += 1;
+      else if (q.status === 'ACTIVE') {
+        acc.active += 1;
+        if (hasScoringMaterials(q)) acc.usable += 1;
+      } else if (q.status === 'ARCHIVED') acc.archived += 1;
       return acc;
     },
     { ...EMPTY_STATS }
@@ -94,7 +98,7 @@ export default function KnowledgeBaseCard({
       cancelled = true;
       observer.disconnect();
     };
-  }, [kb.id]);
+  }, [kb.id, kb.questionGenStatus === 'COMPLETED']);
 
   const statsCell = loading || !stats
     ? {
@@ -105,6 +109,7 @@ export default function KnowledgeBaseCard({
       }
     : stats;
   const generating = isQuestionGenerationActive(kb.questionGenStatus);
+  const canStart = !loading && !!stats?.usable;
 
   return (
     <div
@@ -122,13 +127,13 @@ export default function KnowledgeBaseCard({
         <div className={`shrink-0 px-2 py-0.5 rounded text-xs font-medium ${
           generating
             ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
-            : stats && stats.active > 0
+            : canStart
             ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400'
             : 'bg-slate-100 dark:bg-slate-700 text-slate-400'
         }`}>
           {generating
             ? kb.questionGenStatus === 'QUEUED' ? '等待生成' : '生成中'
-            : loading ? '加载中' : stats && stats.active > 0 ? '可面试' : '未启用'}
+            : loading || !stats ? '加载中' : canStart ? '可面试' : stats.active > 0 ? '待补全' : '未启用'}
         </div>
       </div>
 
@@ -148,7 +153,7 @@ export default function KnowledgeBaseCard({
       <div className="mt-auto flex flex-col gap-2">
         <button
           onClick={() => onStart(kb)}
-          disabled={!stats || stats.active === 0}
+          disabled={!canStart}
           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-500 text-white text-sm font-semibold hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
         >
           <Layers className="w-4 h-4" />

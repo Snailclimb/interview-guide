@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
   Archive,
@@ -7,6 +7,7 @@ import {
   Check,
   Loader2,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -37,6 +38,7 @@ import GenerateKnowledgeBaseQuestionsModal, {
   type GenerateQuestionsConfig,
 } from '../components/knowledgebaseInterview/GenerateKnowledgeBaseQuestionsModal';
 import QuestionCard from '../components/knowledgebaseInterview/QuestionCard';
+import { filterQuestions, retainSelectedIds } from './questionFilters';
 import {
   getQuestionGenerationNotice,
   isQuestionGenerationActive,
@@ -71,25 +73,32 @@ interface LocationState {
 
 export default function KnowledgeBaseInterviewQuestionsPage() {
   const { knowledgeBaseId } = useParams<{ knowledgeBaseId: string }>();
+  return <QuestionManager key={knowledgeBaseId} knowledgeBaseIdNum={Number(knowledgeBaseId)} />;
+}
+
+function QuestionManager({ knowledgeBaseIdNum }: { knowledgeBaseIdNum: number }) {
   const navigate = useNavigate();
   const location = useLocation();
   const routeState = location.state as LocationState | undefined;
   const initialHighlight = routeState?.highlightStatus;
 
-  const knowledgeBaseIdNum = knowledgeBaseId ? parseInt(knowledgeBaseId, 10) : NaN;
-
   const [knowledgeBase, setKnowledgeBase] = useState<KnowledgeBaseItem | null>(null);
   const [loadingKb, setLoadingKb] = useState(true);
 
   const [allQuestions, setAllQuestions] = useState<KnowledgeBaseQuestion[]>([]);
-  const [questions, setQuestions] = useState<KnowledgeBaseQuestion[]>([]);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
-  const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const listRequest = useRef<AbortController | null>(null);
 
   const [filters, setFilters] = useState<QuestionFilters>({
     ...EMPTY_FILTERS,
     status: initialHighlight ?? '',
   });
+  const questions = useMemo(() => filterQuestions(allQuestions, filters), [allQuestions, filters]);
+  const categoryOptions = useMemo(() => {
+    const categories = new Set(allQuestions.map(q => q.category).filter(Boolean));
+    return Array.from(categories).sort((a, b) => a.localeCompare(b));
+  }, [allQuestions]);
 
   const [generateOpen, setGenerateOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -133,57 +142,48 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
   }, [knowledgeBaseIdNum]);
 
   const loadQuestions = useCallback(async () => {
-    if (Number.isNaN(knowledgeBaseIdNum)) {
-      setAllQuestions([]);
-      setQuestions([]);
-      setCategoryOptions([]);
-      return;
-    }
+    if (Number.isNaN(knowledgeBaseIdNum)) return;
+    listRequest.current?.abort();
+    const controller = new AbortController();
+    listRequest.current = controller;
+    setLoadError('');
     setLoadingQuestions(true);
     try {
-      const [all, filtered] = await Promise.all([
-        knowledgeBaseApi.listQuestions(knowledgeBaseIdNum),
-        knowledgeBaseApi.listQuestions(knowledgeBaseIdNum, filters),
-      ]);
-      setAllQuestions(all);
-      setQuestions(filtered);
-      // 基于全量题目本地聚合并排序方向，避免每次筛选都额外请求 distinct 接口
-      const categories = new Set<string>();
-      all.forEach(q => {
-        if (q.category) categories.add(q.category);
-      });
-      setCategoryOptions(Array.from(categories).sort((a, b) => a.localeCompare(b)));
+      const all = await knowledgeBaseApi.listQuestions(knowledgeBaseIdNum, undefined, controller.signal);
+      if (!controller.signal.aborted) setAllQuestions(all);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setLoadError(error instanceof Error ? error.message : '题目加载失败');
+      }
     } finally {
-      setLoadingQuestions(false);
+      if (!controller.signal.aborted) setLoadingQuestions(false);
     }
-  }, [filters, knowledgeBaseIdNum]);
+  }, [knowledgeBaseIdNum]);
 
   useEffect(() => {
     loadKnowledgeBase();
   }, [loadKnowledgeBase]);
 
   useEffect(() => {
-    loadQuestions();
+    void loadQuestions();
+    return () => listRequest.current?.abort();
   }, [loadQuestions]);
 
   useEffect(() => {
     if (Number.isNaN(knowledgeBaseIdNum)) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let previousStatus: QuestionGenStatus | null = null;
+    // 刚提交的任务可能在首次轮询前已完成。
+    let previousStatus: QuestionGenStatus | null = trackedTaskId ? 'QUEUED' : null;
+    let pollingTaskId = trackedTaskId;
 
     const poll = async () => {
       try {
         const current = await knowledgeBaseApi.getQuestionGenerationStatus(knowledgeBaseIdNum);
         if (cancelled) return;
 
-        const sameTask = trackedTaskId === null
-          || current.questionGenTaskId === trackedTaskId;
+        const sameTask = current.questionGenTaskId === pollingTaskId;
         setGenerationStatus(current);
-        if (current.questionGenTaskId && trackedTaskId === null
-            && isQuestionGenerationActive(current.questionGenStatus)) {
-          setTrackedTaskId(current.questionGenTaskId);
-        }
 
         if (shouldRefreshGeneratedQuestions(
           previousStatus,
@@ -196,15 +196,16 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
             difficulty: current.questionGenConfig?.difficulty || '',
             keyword: '',
           });
-          void loadKnowledgeBase();
+          void loadQuestions();
         }
         previousStatus = current.questionGenStatus;
 
         if (isQuestionGenerationActive(current.questionGenStatus)) {
+          pollingTaskId = current.questionGenTaskId;
           timer = setTimeout(poll, 3000);
         }
       } catch {
-        if (!cancelled && trackedTaskId !== null) {
+        if (!cancelled && pollingTaskId !== null) {
           timer = setTimeout(poll, 3000);
         }
       }
@@ -215,13 +216,19 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [knowledgeBaseIdNum, trackedTaskId]);
+  }, [knowledgeBaseIdNum, trackedTaskId, loadQuestions]);
 
   // 切换筛选/Tab 时清空已选并回到第一页
   useEffect(() => {
     setSelectedIds(new Set());
     setPage(0);
+    setActionError('');
   }, [filters]);
+
+  // 刷新后保留其他分页的勾选，移除已删除或不再符合筛选条件的题目。
+  useEffect(() => {
+    setSelectedIds(current => retainSelectedIds(current, questions));
+  }, [questions]);
 
   const statusCounts = useMemo(() => {
     return allQuestions.reduce<Record<KnowledgeBaseQuestionStatus, number>>(
@@ -327,6 +334,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
       return;
     }
     setSaving(true);
+    setActionError('');
     try {
       if (editingQuestion) {
         await knowledgeBaseApi.updateQuestion(editingQuestion.id, payload);
@@ -380,7 +388,7 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
     if (failures.length) {
       setActionError(`${failures.length} 道题目更新失败。题目 #${failures[0].id}：${failures[0].reason}`);
     }
-    setSelectedIds(new Set(failures.map(item => item.id)));
+    setSelectedIds(current => retainSelectedIds(current, failures));
     await loadQuestions();
   };
 
@@ -538,11 +546,21 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
               <X className="w-4 h-4" />
               清空
             </button>
+            <button
+              type="button"
+              title="刷新题库"
+              aria-label="刷新题库"
+              onClick={loadQuestions}
+              disabled={loadingQuestions || batchRunning}
+              className="px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-primary-500 disabled:opacity-40"
+            >
+              <RefreshCw className={`w-4 h-4 ${loadingQuestions ? 'animate-spin' : ''}`} />
+            </button>
           </div>
         </div>
       </div>
 
-      {questions.length > 0 && (
+      {!loadingQuestions && !loadError && questions.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 mb-4 px-1">
           <label className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
             <input
@@ -632,17 +650,28 @@ export default function KnowledgeBaseInterviewQuestionsPage() {
           <div className="flex justify-center py-16">
             <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex justify-center items-center gap-3 py-16 text-sm text-red-500">
+            <span>{loadError}</span>
+            <button type="button" onClick={loadQuestions} className="font-medium underline">重新加载</button>
+          </div>
         ) : questions.length === 0 ? (
           <div className="flex min-h-[220px] items-center justify-center rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-slate-400 flex-col gap-3">
             <p>当前条件下暂无题目</p>
-            <button
-              onClick={() => setGenerateOpen(true)}
-              disabled={generationActive}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Sparkles className="w-4 h-4" />
-              生成第一批题目
-            </button>
+            {allQuestions.length > 0 ? (
+              <button onClick={() => setFilters(EMPTY_FILTERS)} className="text-sm text-primary-500 hover:underline">
+                清空筛选
+              </button>
+            ) : (
+              <button
+                onClick={() => setGenerateOpen(true)}
+                disabled={generationActive}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Sparkles className="w-4 h-4" />
+                生成第一批题目
+              </button>
+            )}
           </div>
         ) : (
           <>

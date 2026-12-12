@@ -14,7 +14,7 @@ import {
   getDifficultyLabel,
   getStatusLabel,
 } from '../../constants/knowledgebaseInterview';
-import { getFollowUpQualityWarning } from './interviewCapacity';
+import { getFollowUpQualityWarning, hasScoringMaterials } from './interviewCapacity';
 
 interface QuestionCardProps {
   question: KnowledgeBaseQuestion;
@@ -36,9 +36,7 @@ export default function QuestionCard({
   onDelete,
 }: QuestionCardProps) {
   const [expanded, setExpanded] = useState(false);
-  const usableFollowUpCount = question.followUps
-    .filter(followUp => followUp.question?.trim())
-    .length;
+  const usableFollowUpCount = question.followUps.filter(hasScoringMaterials).length;
   const followUpQualityWarning =
     getFollowUpQualityWarning(usableFollowUpCount, targetFollowUpCount);
   const hasDetail = Boolean(
@@ -70,7 +68,10 @@ export default function QuestionCard({
             <Badge>{getStatusLabel(question.status)}</Badge>
             {question.category && <Badge>{question.category}</Badge>}
             <Badge>{getDifficultyLabel(question.difficulty)}</Badge>
-            <Badge>{`${usableFollowUpCount} 个追问`}</Badge>
+            <Badge>{`${usableFollowUpCount} 个可用追问`}</Badge>
+            {question.status === 'ACTIVE' && !hasScoringMaterials(question) && (
+              <Badge tone="warning">评分材料不全，暂不参与抽题</Badge>
+            )}
             {followUpQualityWarning && (
               <Badge tone="warning">{followUpQualityWarning}</Badge>
             )}

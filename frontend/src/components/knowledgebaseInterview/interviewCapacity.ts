@@ -1,4 +1,10 @@
-import type { InterviewFollowUpCapacity } from '../../api/knowledgebase';
+import type { InterviewFollowUpCapacity, KnowledgeBaseQuestionFollowUp } from '../../api/knowledgebase';
+
+// 对齐后端 QuestionReadiness.hasMaterials，历史题目的评分规则可以是文字说明。
+export function hasScoringMaterials(item: KnowledgeBaseQuestionFollowUp): boolean {
+  return Boolean(item?.question?.trim() && item.referenceAnswer?.trim()
+    && item.keyPoints?.some(point => point?.trim()) && item.scoringRubric?.trim());
+}
 
 export function getSelectedCapacity(
   options: InterviewFollowUpCapacity[],
