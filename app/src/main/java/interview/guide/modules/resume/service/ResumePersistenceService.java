@@ -160,6 +160,7 @@ public class ResumePersistenceService {
     /**
      * 获取简历的最新评测结果（返回DTO）
      */
+    @Transactional(readOnly = true)
     public Optional<ResumeAnalysisResponse> getLatestAnalysisAsDTO(Long resumeId) {
         return getLatestAnalysis(resumeId).map(this::entityToDTO);
     }
