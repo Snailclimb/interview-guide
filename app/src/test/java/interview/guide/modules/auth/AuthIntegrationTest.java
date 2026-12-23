@@ -686,8 +686,8 @@ class AuthIntegrationTest {
           VALUES ('legacy-hash', '旧简历.txt', CURRENT_TIMESTAMP)
           """);
       new ResourceDatabasePopulator(
-          new ClassPathResource("db/migration/V20261213__create_app_users.sql"),
-          new ClassPathResource("db/migration/V20261214__isolate_resumes.sql"))
+          new ClassPathResource("db/migration/V20261223__create_app_users.sql"),
+          new ClassPathResource("db/migration/V20261224__isolate_resumes.sql"))
           .execute(dataSource);
       return dataSource;
     }

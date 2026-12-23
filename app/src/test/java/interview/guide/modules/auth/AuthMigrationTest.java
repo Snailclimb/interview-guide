@@ -40,8 +40,8 @@ class AuthMigrationTest {
           .baselineOnMigrate(true).baselineVersion("20261130.2");
       assertThat(config.load().migrate().targetSchemaVersion).isEqualTo("20261212");
 
-      copyMigration(migrations, "V20261213__create_app_users.sql");
-      copyMigration(migrations, "V20261214__isolate_resumes.sql");
+      copyMigration(migrations, "V20261223__create_app_users.sql");
+      copyMigration(migrations, "V20261224__isolate_resumes.sql");
       assertThat(config.load().migrate().migrationsExecuted).isEqualTo(2);
       assertThat(jdbc.queryForObject("SELECT user_id FROM resumes WHERE id = 1", Long.class))
           .isEqualTo(1L);
