@@ -311,7 +311,8 @@ export const knowledgeBaseApi = {
 
   async listQuestions(
     id: number,
-    params?: ListKnowledgeBaseQuestionsParams
+    params?: ListKnowledgeBaseQuestionsParams,
+    signal?: AbortSignal
   ): Promise<KnowledgeBaseQuestion[]> {
     const searchParams = new URLSearchParams();
     if (params) {
@@ -322,7 +323,7 @@ export const knowledgeBaseApi = {
       });
     }
     const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
-    return request.get<KnowledgeBaseQuestion[]>(`/api/knowledgebase/${id}/questions${query}`);
+    return request.get<KnowledgeBaseQuestion[]>(`/api/knowledgebase/${id}/questions${query}`, { signal });
   },
 
   async listCategories(id: number): Promise<CategoryCount[]> {

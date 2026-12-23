@@ -236,7 +236,7 @@ public final class RagRetrievalDiagnostics {
     Map<String, Object> result = new LinkedHashMap<>(original);
     result.put("hit", !hits.isEmpty());
     result.put("firstHitRank", firstRank == 0 ? null : firstRank);
-    result.put("evidenceRecall", evidence.isEmpty() ? 0.0 : (double) hits.size() / evidence.size());
+    result.put("evidenceRecall", evidence.isEmpty() ? null : (double) hits.size() / evidence.size());
     // 对齐当前计分算法，只修复派生指标，不修改原报告及人工标注。
     return result;
   }

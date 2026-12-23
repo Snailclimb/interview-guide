@@ -123,6 +123,7 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
   const [categories, setCategories] = useState<string[]>([]);
   const [deleteItem, setDeleteItem] = useState<KnowledgeBaseItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   // 分类编辑状态
   const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
@@ -211,13 +212,14 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
   // 删除知识库
   const handleDelete = async () => {
     if (!deleteItem) return;
+    setDeleteError('');
     try {
       setDeleting(true);
       await knowledgeBaseApi.deleteKnowledgeBase(deleteItem.id);
       setDeleteItem(null);
       await loadData();
     } catch (error) {
-      console.error('删除失败:', error);
+      setDeleteError(error instanceof Error ? error.message : '删除失败，请稍后重试');
     } finally {
       setDeleting(false);
     }
@@ -621,9 +623,19 @@ export default function KnowledgeBaseManagePage({ onUpload, onChat }: KnowledgeB
         open={deleteItem !== null}
         item={deleteItem}
         itemType="知识库"
+        customMessage={deleteItem && (
+          <div className="space-y-2">
+            <p className="break-words">确定删除知识库“{deleteItem.name}”吗？</p>
+            <p>原文件和本库全部面试题将一并删除，无法恢复。已有对话会保留。</p>
+            {deleteError && <p role="alert" className="text-sm text-red-500">{deleteError}</p>}
+          </div>
+        )}
         loading={deleting}
         onConfirm={handleDelete}
-        onCancel={() => setDeleteItem(null)}
+        onCancel={() => {
+          setDeleteItem(null);
+          setDeleteError('');
+        }}
       />
     </div>
   );

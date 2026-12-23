@@ -17,10 +17,12 @@ import interview.guide.modules.auth.service.AccountService;
 import interview.guide.modules.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -81,8 +83,11 @@ public class AuthController {
   @PutMapping("/password")
   public Result<Void> changePassword(
       @AuthenticationPrincipal AccountPrincipal account,
-      @Valid @RequestBody ChangePasswordRequest request) {
-    accountService.changeOwnPassword(account.getUserId(), request);
+      @Valid @RequestBody ChangePasswordRequest request,
+      HttpSession session) {
+    accountService.changeOwnPassword(account, request);
+    session.invalidate();
+    SecurityContextHolder.clearContext();
     return Result.success();
   }
 

@@ -2,6 +2,9 @@ package interview.guide.modules.auth;
 
 import interview.guide.modules.auth.model.LoginRequest;
 import interview.guide.modules.auth.model.RegisterRequest;
+import interview.guide.modules.auth.model.UserAccountEntity;
+import interview.guide.modules.auth.model.AccountRole;
+import interview.guide.modules.auth.repository.UserAccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,10 +18,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -30,6 +36,9 @@ class AuthSingleUserModeIntegrationTest {
   @Autowired
   private ObjectMapper mapper;
 
+  @Autowired
+  private UserAccountRepository accounts;
+
   private MockMvc mvc;
 
   @DynamicPropertySource
@@ -40,6 +49,32 @@ class AuthSingleUserModeIntegrationTest {
   @BeforeEach
   void setUp() {
     mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+  }
+
+  @Test
+  @DisplayName("切回单人模式后拒绝账号管理请求，保留多账号模式下的用户和密码")
+  void deniesAccountManagementWithoutChangingUsers() throws Exception {
+    var user = new UserAccountEntity();
+    user.setUsername("existing");
+    user.setPasswordHash("existing-hash");
+    user.setRole(AccountRole.USER);
+    accounts.saveAndFlush(user);
+    var before = accounts.findAllByOrderByIdAsc();
+    String path = "/api/auth/users/" + user.getId();
+    mvc.perform(get("/api/auth/users")).andExpect(status().isForbidden());
+    mvc.perform(post("/api/auth/users").contentType("application/json")
+            .content("{\"username\":\"another\",\"password\":\"Pass1234\"}"))
+        .andExpect(status().isForbidden());
+    mvc.perform(patch(path + "/status").contentType("application/json")
+            .content("{\"enabled\":false}"))
+        .andExpect(status().isForbidden());
+    mvc.perform(put(path + "/password").contentType("application/json")
+            .content("{\"newPassword\":\"Reset1234\"}"))
+        .andExpect(status().isForbidden());
+    mvc.perform(put("/api/auth/password").contentType("application/json")
+            .content("{\"currentPassword\":\"Pass1234\",\"newPassword\":\"Reset1234\"}"))
+        .andExpect(status().isForbidden());
+    assertThat(accounts.findAllByOrderByIdAsc()).usingRecursiveComparison().isEqualTo(before);
   }
 
   @Test

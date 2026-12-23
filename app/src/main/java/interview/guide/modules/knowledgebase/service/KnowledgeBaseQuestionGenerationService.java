@@ -98,15 +98,15 @@ public class KnowledgeBaseQuestionGenerationService {
   public void executeGeneration(
       Long kbId,
       String taskId,
+      String attemptId,
       QuestionGenerationConfig config
   ) {
     KnowledgeBaseEntity kb = knowledgeBaseRepository.findById(kbId)
         .orElseThrow(() -> new BusinessException(ErrorCode.KNOWLEDGE_BASE_NOT_FOUND));
 
-    // 再次确认任务ID匹配
-    if (!taskId.equals(kb.getQuestionGenTaskId())) {
-      log.info("任务ID不匹配，放弃生成: kbId={}, msgTaskId={}, currentTaskId={}",
-          kbId, taskId, kb.getQuestionGenTaskId());
+    // 执行权已发生变化时，省去检索和模型调用。
+    if (!taskId.equals(kb.getQuestionGenTaskId()) || !attemptId.equals(kb.getQuestionGenAttemptId())) {
+      log.info("执行权已失效，放弃生成: kbId={}, taskId={}, attemptId={}", kbId, taskId, attemptId);
       return;
     }
 
@@ -136,14 +136,14 @@ public class KnowledgeBaseQuestionGenerationService {
 
     // 5. 在一个小事务中校验当前任务、替换题目并更新完成状态
     boolean completed = stateService.replaceQuestionsAndComplete(
-        kbId, taskId, batch.questions(), batch.skippedCount());
+        kbId, taskId, attemptId, batch.questions(), batch.skippedCount());
     if (!completed) {
       log.info("题目生成任务已被替换，丢弃旧结果: kbId={}, taskId={}", kbId, taskId);
       return;
     }
 
-    log.info("知识库问题异步生成完成: kbId={}, taskId={}, count={}",
-        kbId, taskId, batch.questions().size());
+    log.info("知识库问题异步生成完成: kbId={}, taskId={}, attemptId={}, count={}",
+        kbId, taskId, attemptId, batch.questions().size());
   }
 
   private QuestionListDTO callLlm(

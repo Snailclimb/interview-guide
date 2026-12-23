@@ -3,6 +3,7 @@ package interview.guide.modules.knowledgebase.repository;
 import interview.guide.modules.knowledgebase.model.RagChatSessionEntity;
 import interview.guide.modules.knowledgebase.model.RagChatSessionEntity.SessionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -32,11 +33,11 @@ public interface RagChatSessionRepository extends JpaRepository<RagChatSessionEn
     @Query("SELECT s FROM RagChatSessionEntity s ORDER BY s.isPinned DESC, s.updatedAt DESC")
     List<RagChatSessionEntity> findAllOrderByPinnedAndUpdatedAtDesc();
 
-    /**
-     * 根据知识库ID查找相关会话
-     */
-    @Query("SELECT DISTINCT s FROM RagChatSessionEntity s JOIN s.knowledgeBases kb WHERE kb.id IN :kbIds ORDER BY s.updatedAt DESC")
-    List<RagChatSessionEntity> findByKnowledgeBaseIds(@Param("kbIds") List<Long> knowledgeBaseIds);
+    /** 删除指定知识库的关联，保留会话、历史消息及其余知识库。 */
+    @Modifying
+    @Query(value = "DELETE FROM rag_session_knowledge_bases WHERE knowledge_base_id = :kbId",
+        nativeQuery = true)
+    int deleteKnowledgeBaseLinks(@Param("kbId") Long knowledgeBaseId);
 
     /**
      * 获取会话详情（带消息列表和知识库）

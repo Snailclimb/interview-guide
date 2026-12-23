@@ -11,6 +11,7 @@ import org.redisson.api.stream.StreamMessageId;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 知识库题目生成 Stream 消费者。
@@ -24,7 +25,10 @@ public class QuestionGenStreamConsumer
   private final QuestionGenerationStateService stateService;
   private final QuestionGenStreamProducer producer;
 
-  public record QuestionGenPayload(Long kbId, String taskId) {
+  public record QuestionGenPayload(Long kbId, String taskId, int retryCount, String attemptId) {
+    public QuestionGenPayload(Long kbId, String taskId, int retryCount) {
+      this(kbId, taskId, retryCount, UUID.randomUUID().toString());
+    }
   }
 
   public QuestionGenStreamConsumer(
@@ -75,7 +79,7 @@ public class QuestionGenStreamConsumer
       log.warn("题目生成消息格式错误，丢弃: messageId={}", messageId);
       return null;
     }
-    return new QuestionGenPayload(Long.parseLong(kbId), taskId);
+    return new QuestionGenPayload(Long.parseLong(kbId), taskId, parseRetryCount(data));
   }
 
   @Override
@@ -90,13 +94,14 @@ public class QuestionGenStreamConsumer
 
   @Override
   protected boolean tryMarkProcessing(QuestionGenPayload payload) {
-    return stateService.tryMarkProcessing(payload.kbId(), payload.taskId());
+    return stateService.tryMarkProcessing(
+        payload.kbId(), payload.taskId(), payload.attemptId(), payload.retryCount());
   }
 
   @Override
   protected void processBusiness(QuestionGenPayload payload) {
     QuestionGenerationConfig config = stateService.getConfig(payload.kbId(), payload.taskId());
-    generationService.executeGeneration(payload.kbId(), payload.taskId(), config);
+    generationService.executeGeneration(payload.kbId(), payload.taskId(), payload.attemptId(), config);
   }
 
   @Override
@@ -106,12 +111,12 @@ public class QuestionGenStreamConsumer
 
   @Override
   protected void markFailed(QuestionGenPayload payload, String error) {
-    stateService.markFailed(payload.kbId(), payload.taskId());
+    stateService.markFailed(payload.kbId(), payload.taskId(), payload.attemptId());
   }
 
   @Override
   protected void retryMessage(QuestionGenPayload payload, int retryCount) {
-    if (!stateService.resetForRetry(payload.kbId(), payload.taskId())) {
+    if (!stateService.resetForRetry(payload.kbId(), payload.taskId(), payload.attemptId())) {
       log.info("题目生成任务已失效，不再重试: kbId={}, taskId={}",
           payload.kbId(), payload.taskId());
       return;

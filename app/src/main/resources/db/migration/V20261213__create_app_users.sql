@@ -4,6 +4,7 @@ CREATE TABLE app_users (
   password_hash VARCHAR(255),
   role VARCHAR(16) NOT NULL CHECK (role IN ('ADMIN', 'USER')),
   enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  session_version BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

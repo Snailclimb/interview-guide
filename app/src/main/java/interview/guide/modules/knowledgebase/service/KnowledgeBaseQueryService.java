@@ -133,8 +133,12 @@ public class KnowledgeBaseQueryService {
 
             queryContext = buildQueryContext(question, List.of());
             long retrievalStart = System.nanoTime();
-            List<Document> relevantDocs = retrieveRelevantDocs(queryContext, knowledgeBaseIds);
-            retrievalNanos = System.nanoTime() - retrievalStart;
+            List<Document> relevantDocs;
+            try {
+                relevantDocs = retrieveRelevantDocs(queryContext, knowledgeBaseIds);
+            } finally {
+                retrievalNanos = System.nanoTime() - retrievalStart;
+            }
 
             if (!hasEffectiveHit(relevantDocs)) {
                 ragMetrics.recordRequest("sync", "reject");

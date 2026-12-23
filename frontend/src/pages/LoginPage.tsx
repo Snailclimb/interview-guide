@@ -7,6 +7,7 @@ import type { UserSession } from '../types/auth';
 
 interface LoginPageProps {
   registrationEnabled?: boolean;
+  passwordChanged?: boolean;
   onLogin: (session: UserSession) => void;
 }
 
@@ -14,7 +15,9 @@ type AuthMode = 'login' | 'register';
 
 const inputClass = 'dark-input min-h-12 w-full rounded-xl px-3 outline-none';
 
-export default function LoginPage({ registrationEnabled: initialRegistrationEnabled, onLogin }: LoginPageProps) {
+export default function LoginPage({
+  registrationEnabled: initialRegistrationEnabled, passwordChanged, onLogin,
+}: LoginPageProps) {
   useTheme();
   const [registrationEnabled, setRegistrationEnabled] = useState(Boolean(initialRegistrationEnabled));
   const [mode, setMode] = useState<AuthMode>('login');
@@ -110,6 +113,11 @@ export default function LoginPage({ registrationEnabled: initialRegistrationEnab
           <h1 id="login-title" className="text-2xl font-bold text-slate-900 dark:text-white">
             {isRegister ? '注册面试工作台账号' : '登录面试工作台'}
           </h1>
+          {passwordChanged && !isRegister && (
+            <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-400">
+              密码已更新，请使用新密码重新登录。
+            </p>
+          )}
           {registrationEnabled && (
             <div
               role="tablist"

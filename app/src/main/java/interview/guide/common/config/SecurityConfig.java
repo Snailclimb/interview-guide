@@ -40,6 +40,9 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 
@@ -47,6 +50,13 @@ import tools.jackson.databind.ObjectMapper;
 @EnableWebSecurity
 @EnableConfigurationProperties(AuthProperties.class)
 public class SecurityConfig {
+  private static final RequestMatcher PUBLIC_ENDPOINTS = new OrRequestMatcher(
+      PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/auth/config"),
+      PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/auth/csrf"),
+      PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/actuator/health"),
+      PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/auth/login"),
+      PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/auth/register"));
+
   @Bean
   PasswordEncoder passwordEncoder() {
     return Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
@@ -94,7 +104,12 @@ public class SecurityConfig {
           .requestCache(AbstractHttpConfigurer::disable)
           .addFilterBefore(
               singleUserAuthenticationFilter(accounts), AnonymousAuthenticationFilter.class)
-          .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+          .authorizeHttpRequests(auth -> auth
+              .requestMatchers("/api/auth/users", "/api/auth/users/**", "/api/auth/password")
+              .denyAll()
+              .anyRequest().permitAll())
+          .exceptionHandling(errors -> errors.accessDeniedHandler((request, response, error) ->
+              writeJson(response, mapper, 403, Result.error(ErrorCode.FORBIDDEN, "单人模式不支持账号管理"))))
           .build();
     }
 
@@ -107,9 +122,7 @@ public class SecurityConfig {
             activeAccountCheckFilter(accounts, mapper), AuthorizationFilter.class)
         .authorizeHttpRequests(auth -> auth
             .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
-            .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/config", "/actuator/health")
-            .permitAll()
-            .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
+            .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
             .requestMatchers(HttpMethod.GET, "/api/auth/session").authenticated()
             .requestMatchers(HttpMethod.PUT, "/api/auth/password").authenticated()
             .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
@@ -121,13 +134,9 @@ public class SecurityConfig {
             .authenticationEntryPoint((request, response, error) ->
                 writeLoginRequired(response, mapper))
             .accessDeniedHandler((request, response, error) -> {
-              String requestUri = request.getRequestURI();
-              boolean isPublicAuthPost =
-                  (request.getContextPath() + "/api/auth/login").equals(requestUri)
-                      || (request.getContextPath() + "/api/auth/register").equals(requestUri);
               if (error instanceof CsrfException
                   && SecurityContextHolder.getContext().getAuthentication() == null
-                  && !isPublicAuthPost) {
+                  && !PUBLIC_ENDPOINTS.matches(request)) {
                 writeLoginRequired(response, mapper);
               } else {
                 String message = error instanceof CsrfException
@@ -166,13 +175,18 @@ public class SecurityConfig {
       AccountService accounts, ObjectMapper mapper) {
     return new OncePerRequestFilter() {
       @Override
+      protected boolean shouldNotFilter(HttpServletRequest request) {
+        return PUBLIC_ENDPOINTS.matches(request);
+      }
+
+      @Override
       protected void doFilterInternal(
           HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
           throws ServletException, IOException {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null
             && authentication.getPrincipal() instanceof AccountPrincipal principal
-            && !accounts.isAccountEnabled(principal.getUserId())) {
+            && !accounts.isSessionValid(principal)) {
           var session = request.getSession(false);
           if (session != null) {
             session.invalidate();
@@ -182,7 +196,7 @@ public class SecurityConfig {
               response,
               mapper,
               401,
-              Result.error(ErrorCode.UNAUTHORIZED, "账号已被禁用，请联系管理员"));
+              Result.error(ErrorCode.UNAUTHORIZED, "登录已失效，请重新登录"));
           return;
         }
         filterChain.doFilter(request, response);

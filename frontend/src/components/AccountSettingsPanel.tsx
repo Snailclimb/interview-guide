@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  Ban, CheckCircle2, Info, KeyRound, Loader2, RefreshCw, Shield, UserCheck, UserPlus, Users,
+  Ban, Info, KeyRound, Loader2, RefreshCw, Shield, UserCheck, UserPlus, Users,
 } from 'lucide-react';
 import { authApi } from '../api/auth';
-import { getErrorMessage } from '../api/request';
+import { getErrorMessage, notifySessionExpired } from '../api/request';
 import ConfirmDialog from './ConfirmDialog';
 import type { UserAccountItem, UserSession } from '../types/auth';
 
@@ -31,7 +31,6 @@ export default function AccountSettingsPanel({ session, onNotify }: AccountSetti
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSubmitting, setPasswordSubmitting] = useState(false);
   const [passwordError, setPasswordError] = useState('');
-  const [passwordSuccess, setPasswordSuccess] = useState('');
 
   // 管理员用户管理状态
   const [users, setUsers] = useState<UserAccountItem[]>([]);
@@ -85,7 +84,6 @@ export default function AccountSettingsPanel({ session, onNotify }: AccountSetti
     event.preventDefault();
     if (passwordSubmitting) return;
     setPasswordError('');
-    setPasswordSuccess('');
 
     if (!currentPassword) {
       setPasswordError('请输入当前密码');
@@ -103,11 +101,7 @@ export default function AccountSettingsPanel({ session, onNotify }: AccountSetti
     setPasswordSubmitting(true);
     try {
       await authApi.changePassword(currentPassword, newPassword);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordSuccess('密码已更新');
-      notify('密码已更新', 'success');
+      notifySessionExpired('password-changed');
     } catch (error) {
       const message = getErrorMessage(error);
       setPasswordError(message);
@@ -220,6 +214,9 @@ export default function AccountSettingsPanel({ session, onNotify }: AccountSetti
           </div>
 
           <form onSubmit={handleChangeOwnPassword} className="max-w-md space-y-4">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              修改成功后，所有设备都需要使用新密码重新登录。
+            </p>
             <div>
               <label htmlFor="own-current-password" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
                 当前密码
@@ -270,12 +267,6 @@ export default function AccountSettingsPanel({ session, onNotify }: AccountSetti
 
             {passwordError && (
               <p role="alert" className="text-sm text-red-600 dark:text-red-400">{passwordError}</p>
-            )}
-            {passwordSuccess && (
-              <p role="status" className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="h-4 w-4" />
-                {passwordSuccess}
-              </p>
             )}
 
             <button

@@ -1,6 +1,7 @@
 package interview.guide.modules.auth;
 
 import interview.guide.common.config.AppConfigProperties;
+import interview.guide.common.config.AuthProperties;
 import interview.guide.common.config.CorsConfig;
 import interview.guide.common.config.CorsProperties;
 import interview.guide.common.config.SecurityConfig;
@@ -42,9 +43,11 @@ import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProduc
 import interview.guide.modules.voiceinterview.service.VoiceInterviewEvaluationService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import jakarta.persistence.EntityManagerFactory;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.sql.DataSource;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -79,6 +82,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -123,6 +127,7 @@ class AuthIntegrationTest {
     registry.add("app.auth.enabled", () -> "true");
     registry.add("app.auth.username", () -> "admin");
     registry.add("app.auth.password", () -> TEST_PASSWORD);
+    registry.add("app.auth.registration-enabled", () -> "true");
   }
 
   @BeforeEach
@@ -192,10 +197,11 @@ class AuthIntegrationTest {
   }
 
   @Test
-  @DisplayName("普通用户可自助注册与改密，但无权访问用户管理和未隔离业务接口")
+  @DisplayName("普通用户不能访问管理接口，自助改密后当前设备和其他设备均须重新登录")
   void allowsRegisterAndPasswordChangeWhileBlockingAdminEndpoints() throws Exception {
     String username = "user_" + UUID.randomUUID().toString().substring(0, 8);
     var userSession = register(username, "Pass1234");
+    var otherSession = login(username, "Pass1234");
 
     mvc.perform(get(SESSION_PATH).session(userSession))
         .andExpect(status().isOk())
@@ -213,14 +219,169 @@ class AuthIntegrationTest {
     mvc.perform(put(PASSWORD_PATH).session(userSession)
             .header(userCsrf.headerName(), userCsrf.token())
             .contentType("application/json")
+            .content(mapper.writeValueAsString(new ChangePasswordRequest("WrongPass", "NewPass12"))))
+        .andExpect(jsonPath("$.code").value(400));
+    mvc.perform(get(SESSION_PATH).session(otherSession)).andExpect(status().isOk());
+    mvc.perform(put(PASSWORD_PATH).session(userSession)
+            .header(userCsrf.headerName(), userCsrf.token())
+            .contentType("application/json")
             .content(mapper.writeValueAsString(new ChangePasswordRequest("Pass1234", "NewPass12"))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value(200));
 
+    assertThat(userSession.isInvalid()).isTrue();
+    mvc.perform(get(SESSION_PATH).session(otherSession)).andExpect(status().isUnauthorized());
+    var token = csrf(null);
+    mvc.perform(post(LOGIN_PATH).session(token.session())
+            .header(token.headerName(), token.token()).contentType("application/json")
+            .content(mapper.writeValueAsString(new LoginRequest(username, "Pass1234"))))
+        .andExpect(jsonPath("$.code").value(401));
     var reloginSession = login(username, "NewPass12");
     mvc.perform(get(SESSION_PATH).session(reloginSession))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.username").value(username));
+  }
+
+  @Test
+  @DisplayName("已有管理员漏配密码时初始化失败，原密码仍可登录")
+  void missingPasswordPreservesAdmin(@Autowired AccountService service) throws Exception {
+    var properties = new AuthProperties();
+    properties.setEnabled(true);
+    String hash = accounts.findById(1L).orElseThrow().getPasswordHash();
+    assertThatThrownBy(() -> service.configureAdmin(properties))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("APP_AUTH_PASSWORD");
+    assertThat(accounts.findById(1L).orElseThrow().getPasswordHash()).isEqualTo(hash);
+    login("admin", TEST_PASSWORD);
+  }
+
+  @Test
+  @DisplayName("禁用期间未发请求的会话在重新启用后仍失效，重新登录才可访问")
+  void reEnablingDoesNotRestoreIdleSessions() throws Exception {
+    String username = "idle_" + UUID.randomUUID();
+    var idle = register(username, "Pass1234");
+    var admin = login("admin", TEST_PASSWORD);
+    var token = csrf(admin);
+    long id = accounts.findByUsername(username).orElseThrow().getId();
+    for (boolean enabled : new boolean[]{false, true}) {
+      mvc.perform(patch(USERS_PATH + "/" + id + "/status").session(admin)
+              .header(token.headerName(), token.token()).contentType("application/json")
+              .content(mapper.writeValueAsString(new UpdateUserStatusRequest(enabled))))
+          .andExpect(jsonPath("$.data.enabled").value(enabled));
+    }
+    mvc.perform(get(SESSION_PATH).session(idle)).andExpect(status().isUnauthorized());
+    mvc.perform(get(SESSION_PATH).session(login(username, "Pass1234")))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("已登录用户读取公开配置不查库，访问会话接口仍校验账号")
+  void skipsAccountQueryForPublicConfig(@Autowired EntityManagerFactory factory) throws Exception {
+    var session = login("admin", TEST_PASSWORD);
+    var stats = factory.unwrap(SessionFactory.class).getStatistics();
+    boolean enabled = stats.isStatisticsEnabled();
+    stats.setStatisticsEnabled(true);
+    try {
+      long before = stats.getPrepareStatementCount();
+      mvc.perform(get(CONFIG_PATH).session(session)).andExpect(status().isOk());
+      assertThat(stats.getPrepareStatementCount()).isEqualTo(before);
+      mvc.perform(get(SESSION_PATH).session(session)).andExpect(status().isOk());
+      assertThat(stats.getPrepareStatementCount()).isGreaterThan(before);
+    } finally {
+      stats.setStatisticsEnabled(enabled);
+    }
+  }
+
+  @Test
+  @DisplayName("重置密码后读取配置跳过校验，访问受保护接口时拒绝并销毁旧会话")
+  void readsConfigAfterPasswordReset(@Autowired AccountService service) throws Exception {
+    String username = "refresh_" + UUID.randomUUID();
+    var session = register(username, "Pass1234");
+    var otherSession = login(username, "Pass1234");
+    long id = accounts.findByUsername(username).orElseThrow().getId();
+
+    service.resetUserPassword(id, new ResetPasswordRequest("Reset1234"));
+    mvc.perform(get(CONFIG_PATH).session(session))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.authEnabled").value(true))
+        .andExpect(jsonPath("$.data.registrationEnabled").value(true));
+    assertThat(session.isInvalid()).isFalse();
+    mvc.perform(get(SESSION_PATH).session(session)).andExpect(status().isUnauthorized());
+    assertThat(session.isInvalid()).isTrue();
+    mvc.perform(get(RESUME_PATH).session(otherSession))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value(401));
+    assertThat(otherSession.isInvalid()).isTrue();
+  }
+
+  @Test
+  @DisplayName("同一版本的两次密码写入只有第一次成功，旧版本不能覆盖新密码")
+  void preventsLostPasswordUpdate(@Autowired TransactionalExecutor transactions) throws Exception {
+    String username = "race_" + UUID.randomUUID();
+    register(username, "Pass1234");
+    var before = accounts.findByUsername(username).orElseThrow();
+    long id = before.getId();
+    long version = before.getSessionVersion();
+    transactions.run(() -> {
+      assertThat(accounts.updatePasswordAndRevokeSessions(id, version, "first")).isOne();
+      assertThat(accounts.updatePasswordAndRevokeSessions(id, version, "second")).isZero();
+    });
+    var after = accounts.findById(id).orElseThrow();
+    assertThat(after.getSessionVersion()).isEqualTo(version + 1);
+    assertThat(after.getPasswordHash()).isEqualTo("first");
+  }
+
+  @Test
+  @DisplayName("旧会话可访问健康检查、获取 CSRF 并直接重新登录或注册，不能跳过 CSRF")
+  void publicEndpointsAllowStaleSessions(@Autowired AccountService service) throws Exception {
+    String username = "public_" + UUID.randomUUID();
+    var first = register(username, "Pass1234");
+    var second = login(username, "Pass1234");
+    long id = accounts.findByUsername(username).orElseThrow().getId();
+    service.resetUserPassword(id, new ResetPasswordRequest("Reset1234"));
+
+    mvc.perform(get("/actuator/health").session(first)).andExpect(status().isOk());
+    for (String path : List.of(LOGIN_PATH, REGISTER_PATH)) {
+      mvc.perform(post(path).session(first)).andExpect(status().isForbidden());
+    }
+    var token = csrf(first);
+    mvc.perform(post(LOGIN_PATH).session(first)
+            .header(token.headerName(), token.token()).contentType("application/json")
+            .content(mapper.writeValueAsString(new LoginRequest(username, "Reset1234"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200));
+    mvc.perform(get(SESSION_PATH).session(first))
+        .andExpect(jsonPath("$.data.username").value(username));
+
+    String newUser = "new_" + UUID.randomUUID();
+    var otherToken = csrf(second);
+    mvc.perform(post(REGISTER_PATH).session(second)
+            .header(otherToken.headerName(), otherToken.token()).contentType("application/json")
+            .content(mapper.writeValueAsString(new RegisterRequest(newUser, "Pass1234"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200));
+    mvc.perform(get(SESSION_PATH).session(second))
+        .andExpect(jsonPath("$.data.username").value(newUser));
+  }
+
+  @Test
+  @DisplayName("管理员重置密码后所有旧会话失效，新密码登录成功")
+  void passwordResetRevokesAllSessions() throws Exception {
+    String username = "reset_" + UUID.randomUUID();
+    var first = register(username, "Pass1234");
+    var second = login(username, "Pass1234");
+    var admin = login("admin", TEST_PASSWORD);
+    var token = csrf(admin);
+    long id = accounts.findByUsername(username).orElseThrow().getId();
+    mvc.perform(put(USERS_PATH + "/" + id + "/password").session(admin)
+            .header(token.headerName(), token.token()).contentType("application/json")
+            .content(mapper.writeValueAsString(new ResetPasswordRequest("Reset1234"))))
+        .andExpect(jsonPath("$.code").value(200));
+    mvc.perform(get(SESSION_PATH).session(first)).andExpect(status().isUnauthorized());
+    mvc.perform(get(SESSION_PATH).session(second)).andExpect(status().isUnauthorized());
+    mvc.perform(get(SESSION_PATH).session(login(username, "Reset1234")))
+        .andExpect(status().isOk());
   }
 
   @Test
@@ -251,7 +412,7 @@ class AuthIntegrationTest {
     mvc.perform(get(SESSION_PATH).session(userSession))
         .andExpect(status().isOk());
 
-    // 禁用该用户后，其已持有的会话必须立即返回 401，且不能再登录。
+    // 禁用后读取配置不校验会话，下一次访问受保护接口时才销毁旧会话。
     mvc.perform(patch(USERS_PATH + "/" + createdId + "/status").session(adminSession)
             .header(adminCsrf.headerName(), adminCsrf.token())
             .contentType("application/json")
@@ -260,9 +421,14 @@ class AuthIntegrationTest {
         .andExpect(jsonPath("$.code").value(200))
         .andExpect(jsonPath("$.data.enabled").value(false));
 
+    mvc.perform(get(CONFIG_PATH).session(userSession))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.authEnabled").value(true));
+    assertThat(userSession.isInvalid()).isFalse();
     mvc.perform(get(SESSION_PATH).session(userSession))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value(401));
+    assertThat(userSession.isInvalid()).isTrue();
 
     var loginCsrf = csrf(null);
     mvc.perform(post(LOGIN_PATH).session(loginCsrf.session())
@@ -520,8 +686,8 @@ class AuthIntegrationTest {
           VALUES ('legacy-hash', '旧简历.txt', CURRENT_TIMESTAMP)
           """);
       new ResourceDatabasePopulator(
-          new ClassPathResource("db/migration/V20261201__create_app_users.sql"),
-          new ClassPathResource("db/migration/V20261202__isolate_resumes.sql"))
+          new ClassPathResource("db/migration/V20261213__create_app_users.sql"),
+          new ClassPathResource("db/migration/V20261214__isolate_resumes.sql"))
           .execute(dataSource);
       return dataSource;
     }
@@ -616,6 +782,11 @@ class AuthIntegrationTest {
 
     @RestController
     static class TestAdminResourceController {
+      @GetMapping("/actuator/health")
+      public Result<String> health() {
+        return Result.success("UP");
+      }
+
       @GetMapping("/api/test-admin-resource")
       public Result<String> get(@AuthenticationPrincipal AccountPrincipal principal) {
         return Result.success(principal.getUserId() + ":" + principal.getUsername());

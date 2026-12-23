@@ -73,10 +73,12 @@ public final class RagEvalMetrics {
         .average().orElse(0)));
     putStagePercentiles(m, "retrieval", valid, "retrievalMs");
     putStagePercentiles(m, "rewrite", valid, "rewriteMs");
-    List<Map<String, Object>> generation = valid.stream()
+    List<Map<String, Object>> completedAnswers = valid.stream()
         .filter(RagEvalMetrics::isGenerated).toList();
-    putStagePercentiles(m, "generation", generation, "generationMs");
-    putStagePercentiles(m, "endToEnd", generation, "totalMs");
+    List<Map<String, Object>> modelCalls = completedAnswers.stream()
+        .filter(RagEvalMetrics::reachedGeneration).toList();
+    putStagePercentiles(m, "generation", modelCalls, "generationMs");
+    putStagePercentiles(m, "endToEnd", completedAnswers, "totalMs");
     // 失败耗时保留为独立分布，不进入成功样本的耗时分位数。
     putStagePercentiles(m, "failedExecution", failed, "totalMs");
     return m;
@@ -206,6 +208,18 @@ public final class RagEvalMetrics {
 
   private static Double ratio(int numerator, int denominator) {
     return denominator == 0 ? null : round((double) numerator / denominator);
+  }
+
+  private static boolean reachedGeneration(Map<String, Object> sample) {
+    if ("ANSWERED".equals(sample.get("outcome"))) {
+      return true;
+    }
+    // NO_RESULT 同时用于检索为空时直接返回，以及有上下文时模型作出的拒答。
+    if (sample.get("retrievedDocs") instanceof List<?> docs) {
+      return !docs.isEmpty();
+    }
+    // 旧记录可能缺少片段列表，正耗时仍可确认进入过生成阶段。
+    return sample.get("generationMs") instanceof Number ms && ms.longValue() > 0;
   }
 
   private static void putStagePercentiles(Map<String, Object> m, String stage,

@@ -150,7 +150,7 @@ class KnowledgeBaseUploadConcurrencyTest {
     service = createService(1);
     KnowledgeBaseEntity existing = stubDuplicateUpload();
     BusinessException failure = new BusinessException(ErrorCode.INTERNAL_ERROR, "数据库读取失败");
-    when(persistenceService.handleDuplicateKnowledgeBase(existing, "existing-hash"))
+    when(persistenceService.handleDuplicateKnowledgeBase(existing.getId()))
         .thenThrow(failure).thenReturn(Map.of("duplicate", true));
 
     assertThatThrownBy(() -> service.uploadKnowledgeBase(file, null, null)).isSameAs(failure);
@@ -277,7 +277,7 @@ class KnowledgeBaseUploadConcurrencyTest {
     when(parseService.detectContentType(file)).thenReturn("application/pdf");
     when(hashService.calculateHash(file)).thenReturn("existing-hash");
     when(repository.findByFileHash("existing-hash")).thenReturn(Optional.of(existing));
-    when(persistenceService.handleDuplicateKnowledgeBase(existing, "existing-hash"))
+    when(persistenceService.handleDuplicateKnowledgeBase(existing.getId()))
         .thenReturn(Map.of("duplicate", true));
     return existing;
   }

@@ -4,6 +4,7 @@ import {
   getFollowUpQualityWarning,
   getSelectedCapacity,
   getStrictCapacityMessage,
+  hasScoringMaterials,
 } from './interviewCapacity.ts';
 
 const options = [
@@ -12,6 +13,16 @@ const options = [
   { followUpCount: 2, availableQuestionCount: 5, selectable: true },
   { followUpCount: 3, availableQuestionCount: 2, selectable: false },
 ];
+
+test('历史题目允许文字规则，主问题和追问都要具备完整评分材料', () => {
+  const complete = { question: '举例？', referenceAnswer: '答案', keyPoints: ['', '要点'], scoringRubric: '按要点给分' };
+  assert.equal(hasScoringMaterials(complete), true);
+  assert.equal(hasScoringMaterials({ ...complete, question: '  ' }), false);
+  assert.equal(hasScoringMaterials({ ...complete, referenceAnswer: null }), false);
+  assert.equal(hasScoringMaterials({ ...complete, keyPoints: ['  '] }), false);
+  assert.equal(hasScoringMaterials({ ...complete, scoringRubric: '' }), false);
+  assert.equal(hasScoringMaterials({ question: '只有题干' }), false);
+});
 
 test('根据严格追问数量找到后端容量选项', () => {
   assert.deepEqual(getSelectedCapacity(options, 3), options[3]);

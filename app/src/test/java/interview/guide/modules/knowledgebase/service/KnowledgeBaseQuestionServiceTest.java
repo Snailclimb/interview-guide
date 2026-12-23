@@ -1,10 +1,14 @@
 package interview.guide.modules.knowledgebase.service;
 
+import interview.guide.common.exception.BusinessException;
 import interview.guide.modules.knowledgebase.listener.QuestionGenStreamProducer;
+import interview.guide.modules.knowledgebase.model.CreateKnowledgeBaseQuestionRequest;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionDTO;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionEntity;
+import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionFollowUpDTO;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseQuestionStatus;
+import interview.guide.modules.knowledgebase.model.UpdateKnowledgeBaseQuestionRequest;
 import interview.guide.modules.knowledgebase.repository.KnowledgeBaseQuestionRepository;
 import interview.guide.modules.knowledgebase.repository.KnowledgeBaseRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,8 +21,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -92,6 +99,59 @@ class KnowledgeBaseQuestionServiceTest {
       assertThat(result.get(0).followUps()).hasSize(1);
       assertThat(result.get(0).followUps().get(0).question()).isEqualTo("追问1");
     }
+  }
+
+  @Test
+  @DisplayName("创建时直接启用也会校验追问；同样内容可先存为草稿")
+  void validatesActiveCreationButAllowsDraft() {
+    var kb = new KnowledgeBaseEntity();
+    when(knowledgeBaseRepository.findById(1L)).thenReturn(Optional.of(kb));
+    for (var status : List.of(KnowledgeBaseQuestionStatus.DRAFT, KnowledgeBaseQuestionStatus.ACTIVE)) {
+      var request = new CreateKnowledgeBaseQuestionRequest("mid", null, "附件", "哪天到期？",
+          null, "第十四天", List.of("14 天"), "保留期限：100 分",
+          List.of(new KnowledgeBaseQuestionFollowUpDTO("通知谁？")), null, status);
+      if (status == KnowledgeBaseQuestionStatus.ACTIVE) {
+        assertThatThrownBy(() -> service.createQuestion(1L, request))
+            .isInstanceOf(BusinessException.class).hasMessageContaining("第 1 个追问");
+      } else {
+        when(questionRepository.save(any()))
+            .thenAnswer(inv -> inv.getArgument(0));
+        assertThat(service.createQuestion(1L, request).status()).isEqualTo(status);
+      }
+    }
+  }
+
+  @Test
+  @DisplayName("状态入口拒绝十分制，编辑已启用题也不能清除参考答案")
+  void validatesStatusAndActiveEdits() {
+    var question = entity("哪天到期？", "附件");
+    question.setKeyPointsJson("[\"期限\"]");
+    question.setReferenceAnswer("十四天");
+    question.setScoringRubric("期限：10 分");
+    when(questionRepository.findById(1L)).thenReturn(Optional.of(question));
+    assertThatThrownBy(() -> service.updateStatus(1L, KnowledgeBaseQuestionStatus.ACTIVE))
+        .isInstanceOf(BusinessException.class).hasMessageContaining("合计 100 分");
+
+    question.setStatus(KnowledgeBaseQuestionStatus.ACTIVE);
+    question.setScoringRubric("期限：100 分");
+    var edit = new UpdateKnowledgeBaseQuestionRequest(null, null, null, null, null,
+        "  ", null, null, null, null, null);
+    assertThatThrownBy(() -> service.updateQuestion(1L, edit))
+        .isInstanceOf(BusinessException.class).hasMessageContaining("参考答案");
+  }
+
+  @Test
+  @DisplayName("主问题和追问逐题验证分值，不能将两题凑成百分")
+  void validatesFollowUpWeightsIndependently() {
+    var question = entity("哪天到期？", "附件");
+    question.setKeyPointsJson("[\"期限\"]");
+    question.setReferenceAnswer("十四天");
+    question.setScoringRubric("起算日：50 分；期限：50 分；");
+    var followUp = new KnowledgeBaseQuestionFollowUpDTO("通知谁？", "上传人", List.of("上传人"), "对象：110 分");
+    question.setFollowUpsJson(objectMapper.writeValueAsString(List.of(followUp)));
+    when(questionRepository.findById(1L)).thenReturn(Optional.of(question));
+    assertThatThrownBy(() -> service.updateStatus(1L, KnowledgeBaseQuestionStatus.ACTIVE))
+        .isInstanceOf(BusinessException.class).hasMessageContaining("第 1 个追问").hasMessageContaining("100 分");
   }
 
   private KnowledgeBaseQuestionEntity entity(String question, String category) {

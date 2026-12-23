@@ -98,9 +98,9 @@ export function buildQuestionPayload(form: QuestionFormState): SaveKnowledgeBase
     category: form.category.trim(),
     question: form.question.trim(),
     topicSummary: form.topicSummary.trim() || null,
-    referenceAnswer: form.referenceAnswer.trim() || null,
+    referenceAnswer: form.referenceAnswer.trim(),
     keyPoints: linesToArray(form.keyPoints),
-    scoringRubric: form.scoringRubric.trim() || null,
+    scoringRubric: form.scoringRubric.trim(),
     followUps: textToFollowUps(form.followUps),
     sourceContext: form.sourceContext.trim() || null,
     status: form.status,
@@ -201,8 +201,8 @@ export default function QuestionFormDrawer({
           <Field label="评分要点（每行一条）">
             <textarea value={form.keyPoints} onChange={event => onChange({ ...form, keyPoints: event.target.value })} className={`${INPUT_CLASS} min-h-20 resize-y`} />
           </Field>
-          <Field label="评分规则">
-            <textarea value={form.scoringRubric} onChange={event => onChange({ ...form, scoringRubric: event.target.value })} className={`${INPUT_CLASS} min-h-20 resize-y`} />
+          <Field label="评分规则（每题合计 100 分）">
+            <textarea placeholder="起算日：50 分；保留期限：50 分" value={form.scoringRubric} onChange={event => onChange({ ...form, scoringRubric: event.target.value })} className={`${INPUT_CLASS} min-h-20 resize-y`} />
           </Field>
           <Field label="追问（每行：题干 | 参考答案 | 要点1,要点2 | 评分规则）">
             <textarea value={form.followUps} onChange={event => onChange({ ...form, followUps: event.target.value })} className={`${INPUT_CLASS} min-h-24 resize-y`} />

@@ -32,7 +32,7 @@ public interface ResumeRepository extends JpaRepository<ResumeEntity, Long> {
 
     Optional<ResumeEntity> findByIdAndUserId(Long id, Long userId);
 
-    List<ResumeEntity> findByUserId(Long userId);
+    List<ResumeListRow> findByUserIdOrderByUploadedAtDescIdDesc(Long userId);
 
     @Modifying
     @Query("UPDATE ResumeEntity r SET r.accessCount = coalesce(r.accessCount, 0) + 1, r.lastAccessedAt = :now "

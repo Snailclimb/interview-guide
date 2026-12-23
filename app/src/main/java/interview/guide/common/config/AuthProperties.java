@@ -11,7 +11,7 @@ public class AuthProperties {
   private boolean enabled = false;
   private String username = "admin";
   private String password;
-  private boolean registrationEnabled = true;
+  private boolean registrationEnabled = false;
 
   public boolean hasCredentials() {
     return password != null && !password.isBlank();

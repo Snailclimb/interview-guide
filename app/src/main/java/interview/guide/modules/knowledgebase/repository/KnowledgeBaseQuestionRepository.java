@@ -73,9 +73,12 @@ public interface KnowledgeBaseQuestionRepository extends JpaRepository<Knowledge
     Long getCount();
   }
 
-  /**
-   * 删除某知识库下的所有题目（用于重新生成时替换）
-   */
+  @Modifying
+  @Query("DELETE FROM KnowledgeBaseQuestionEntity q WHERE q.knowledgeBase.id = :kbId AND q.status = :status")
+  int deleteByKnowledgeBaseAndStatus(@Param("kbId") Long kbId,
+                                     @Param("status") KnowledgeBaseQuestionStatus status);
+
+  /** 删除知识库时清理所有题目。 */
   @Modifying
   @Query("DELETE FROM KnowledgeBaseQuestionEntity q WHERE q.knowledgeBase.id = :kbId")
   int deleteByKnowledgeBaseId(@Param("kbId") Long knowledgeBaseId);

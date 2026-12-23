@@ -68,7 +68,7 @@ public class KnowledgeBaseUploadService {
         Optional<KnowledgeBaseEntity> existingKb = knowledgeBaseRepository.findByFileHash(fileHash);
         if (existingKb.isPresent()) {
             log.info("检测到重复知识库: hash={}", fileHash);
-            return persistenceService.handleDuplicateKnowledgeBase(existingKb.get(), fileHash);
+            return persistenceService.handleDuplicateKnowledgeBase(existingKb.get().getId());
         }
 
         // 4. 保存文件到RustFS

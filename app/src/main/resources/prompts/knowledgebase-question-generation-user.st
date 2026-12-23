@@ -20,5 +20,5 @@ difficulty: {difficulty}
 - topicSummary: 不超过 80 字的知识点摘要
 - referenceAnswer: 参考答案
 - keyPoints: 评分要点列表
-- scoringRubric: 10 分制评分规则
+- scoringRubric: 主问题和每道追问分别按百分制分配正整数分值，单题合计 100 分。用“要点一：60 分；要点二：40 分”的格式，写明具体得分条件
 - followUps: 每道主问题配 {followUpCount} 个追问，每个追问包含 question、referenceAnswer、keyPoints、scoringRubric；若 {followUpCount} 为 0 则返回空数组

@@ -13,6 +13,7 @@ import interview.guide.modules.interview.model.InterviewSessionEntity.SessionSta
 import interview.guide.modules.interview.model.SubmitAnswerRequest;
 import interview.guide.modules.interview.repository.InterviewAnswerRepository;
 import interview.guide.modules.interview.repository.InterviewSessionRepository;
+import interview.guide.modules.interview.repository.InterviewSessionRepository.ResumeInterviewCount;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.repository.ResumeRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +27,9 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * 面试持久化服务
@@ -328,6 +331,12 @@ public class InterviewPersistenceService {
      */
     public List<InterviewSessionEntity> findByResumeId(Long resumeId) {
         return sessionRepository.findByResumeIdOrderByCreatedAtDesc(resumeId);
+    }
+
+    public Map<Long, Integer> countByResumeIds(List<Long> resumeIds) {
+        return sessionRepository.countByResumeIds(resumeIds).stream()
+            .collect(Collectors.toMap(
+                ResumeInterviewCount::getResumeId, ResumeInterviewCount::getInterviewCount));
     }
 
     /**

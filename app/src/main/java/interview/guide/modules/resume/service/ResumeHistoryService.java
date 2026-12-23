@@ -12,14 +12,16 @@ import interview.guide.modules.resume.model.ResumeAnalysisEntity;
 import interview.guide.modules.resume.model.ResumeDetailDTO;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
+import interview.guide.modules.resume.repository.ResumeListRow;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,37 +44,21 @@ public class ResumeHistoryService {
     /**
      * 获取当前账号的所有简历列表
      */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<ResumeListItemDTO> getAllResumes(Long userId) {
-        List<ResumeEntity> resumes = resumePersistenceService.findAllResumes(userId);
+        var resumes = resumePersistenceService.findAllResumes(userId);
+        if (resumes.isEmpty()) {
+            return List.of();
+        }
 
-        return resumes.stream().map(resume -> {
-            // 获取最新分析结果的分数
-            Integer latestScore = null;
-            LocalDateTime lastAnalyzedAt = null;
-            Optional<ResumeAnalysisEntity> analysisOpt = resumePersistenceService.getLatestAnalysis(resume.getId());
-            if (analysisOpt.isPresent()) {
-                ResumeAnalysisEntity analysis = analysisOpt.get();
-                latestScore = analysis.getOverallScore();
-                lastAnalyzedAt = analysis.getAnalyzedAt();
-            }
+        var ids = resumes.stream().map(ResumeListRow::getId).toList();
+        var analyses = resumePersistenceService.findLatestAnalyses(ids);
+        var counts = interviewPersistenceService.countByResumeIds(ids);
 
-            // 获取面试次数
-            int interviewCount = interviewPersistenceService.findByResumeId(resume.getId()).size();
-
-            // 使用 MapStruct 映射
-            return new ResumeListItemDTO(
-                resume.getId(),
-                resume.getOriginalFilename(),
-                resume.getFileSize(),
-                resume.getUploadedAt(),
-                resume.getAccessCount(),
-                latestScore,
-                lastAnalyzedAt,
-                interviewCount,
-                resume.getAnalyzeStatus(),
-                resume.getAnalyzeError()
-            );
-        }).toList();
+        return resumes.stream()
+            .map(resume -> resumeMapper.toListItemDTO(
+                resume, analyses.get(resume.getId()), counts.getOrDefault(resume.getId(), 0)))
+            .toList();
     }
 
     /**

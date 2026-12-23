@@ -38,8 +38,8 @@ export function isCsrfEnabled(): boolean {
   return csrfEnabled;
 }
 
-export function notifySessionExpired() {
-  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+export function notifySessionExpired(reason?: 'password-changed') {
+  window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: reason }));
 }
 
 const instance: AxiosInstance = axios.create({

@@ -105,7 +105,7 @@ app:
     enabled: ${APP_AUTH_ENABLED:false}
     username: ${APP_AUTH_USERNAME:admin}
     password: ${APP_AUTH_PASSWORD:}
-    registration-enabled: ${APP_AUTH_REGISTRATION_ENABLED:true}
+    registration-enabled: ${APP_AUTH_REGISTRATION_ENABLED:false}
   ai:
     default-provider: ${APP_AI_DEFAULT_PROVIDER:dashscope}
     default-embedding-provider: dashscope

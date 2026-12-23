@@ -92,7 +92,7 @@ export default function GenerateKnowledgeBaseQuestionsModal({
               <div className="px-6 py-5 space-y-4">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   基于知识库 <span className="font-semibold text-slate-700 dark:text-slate-200">{knowledgeBaseName}</span> 的内容，
-                  按难度和方向生成草稿题。面试方向由模型基于知识库内容自动归类，并优先复用已有方向。
+                  重新生成会替换本库全部草稿，已启用和已归档的题目会保留。
                 </p>
 
                 <div className="grid grid-cols-2 gap-3">

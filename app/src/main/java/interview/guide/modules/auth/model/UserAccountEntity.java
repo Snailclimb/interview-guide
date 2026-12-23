@@ -35,6 +35,13 @@ public class UserAccountEntity {
   @Column(nullable = false)
   private boolean enabled = true;
 
+  @Column(name = "session_version", nullable = false)
+  private long sessionVersion;
+
+  public void revokeSessions() {
+    sessionVersion++;
+  }
+
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
 

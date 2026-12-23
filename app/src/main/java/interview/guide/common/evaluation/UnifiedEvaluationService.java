@@ -383,6 +383,10 @@ public class UnifiedEvaluationService {
                 QuestionEvalDTO dto = positionalFallback
                     ? current.get(i)
                     : byIndex.get(oneBasedShift ? originalIndex + 1 : originalIndex);
+                if (dto != null && (dto.score() < 0 || dto.score() > 100)) {
+                    dto = new QuestionEvalDTO(originalIndex, 0, "模型评分超出 0–100 分，系统按 0 分处理。",
+                        dto.referenceAnswer(), dto.keyPoints());
+                }
                 if (dto != null && dto.questionIndex() != originalIndex) {
                     dto = new QuestionEvalDTO(originalIndex, dto.score(), dto.feedback(),
                         dto.referenceAnswer(), dto.keyPoints());

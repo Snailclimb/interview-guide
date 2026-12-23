@@ -359,7 +359,7 @@ class RagEvaluationTest {
         }
       }
       boolean hit = !hitEvidenceIds.isEmpty() && !sample.expectedEvidence().isEmpty();
-      double evidenceRecall = sample.expectedEvidence().isEmpty() ? 1.0
+      Double evidenceRecall = sample.expectedEvidence().isEmpty() ? null
           : (double) hitEvidenceIds.size() / sample.expectedEvidence().size();
       Boolean businessRejected = sample.evaluateGeneration()
           ? "NO_RESULT".equals(execution.outcome()) : null;
@@ -415,7 +415,7 @@ class RagEvaluationTest {
   }
 
   private void collectBadCase(RagEvalSample sample, Map<String, Object> result, Integer firstHitRank,
-                              double evidenceRecall, Boolean businessRejected,
+                              Double evidenceRecall, Boolean businessRejected,
                               List<Map<String, Object>> badCases) {
     if (!RagEvalDataset.confirmed(result)) {
       return;
@@ -433,7 +433,7 @@ class RagEvaluationTest {
     } else if (!RagEvalDataset.expectedReject(result) && Boolean.FALSE.equals(result.get("hit"))) {
       reason = "NO_EVIDENCE_HIT";
       detail = "Top-K 内未命中任何证据锚点";
-    } else if (!RagEvalDataset.expectedReject(result) && evidenceRecall < 1.0) {
+    } else if (evidenceRecall != null && !RagEvalDataset.expectedReject(result) && evidenceRecall < 1.0) {
       reason = "EVIDENCE_INCOMPLETE";
       detail = "证据锚点未全部召回，Recall=" + evidenceRecall;
     } else if (!RagEvalDataset.expectedReject(result) && firstHitRank != null && firstHitRank > 3) {

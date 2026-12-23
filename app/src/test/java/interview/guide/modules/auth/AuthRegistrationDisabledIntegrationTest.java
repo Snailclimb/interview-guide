@@ -47,7 +47,6 @@ class AuthRegistrationDisabledIntegrationTest {
     registry.add("app.auth.enabled", () -> "true");
     registry.add("app.auth.username", () -> "admin");
     registry.add("app.auth.password", () -> ADMIN_PASSWORD);
-    registry.add("app.auth.registration-enabled", () -> "false");
   }
 
   @BeforeEach
@@ -56,7 +55,7 @@ class AuthRegistrationDisabledIntegrationTest {
   }
 
   @Test
-  @DisplayName("关闭注册开关时配置返回 false 且注册接口返回 403，不影响 8 位管理员登录")
+  @DisplayName("多账号默认关闭自助注册，注册接口返回 403，不影响 8 位管理员登录")
   void blocksRegistrationWhenDisabled() throws Exception {
     mvc.perform(get(CONFIG_PATH))
         .andExpect(status().isOk())

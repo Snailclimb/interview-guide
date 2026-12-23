@@ -11,7 +11,7 @@
     "test:voice-url": "node --test src/utils/voiceWebSocketUrl.test.ts",
     "test:e2e:voice": "playwright test e2e/voice-interview.spec.ts e2e/voice-connection.spec.ts",
     "test:interview-history": "node --test src/pages/interviewHistoryStats.test.ts",
-    "test:question-generation": "node --test src/pages/questionGenerationStatus.test.ts",
+    "test:question-generation": "node --test src/pages/questionGenerationStatus.test.ts src/pages/questionFilters.test.ts",
     "test:interview-capacity": "node --test src/components/knowledgebaseInterview/interviewCapacity.test.ts",
     "test:interview-entry": "node --test src/pages/interviewEntry.test.ts",
     "test:batch-upload": "node --test src/utils/batchUpload.test.ts",

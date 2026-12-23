@@ -7,7 +7,7 @@ import { SESSION_EXPIRED_EVENT, setCsrfEnabled } from './api/request';
 import type { Difficulty } from './components/UnifiedInterviewModal';
 import type { CategoryDTO } from './api/skill';
 import type { AuthConfig, UserSession } from './types/auth';
-import { Loader2 } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import { ROUTE_PATTERNS, ROUTES } from './constants/routes';
 import { createUuid } from './utils/uuid';
 
@@ -187,13 +187,20 @@ function InterviewWrapper() {
 
 function App() {
   const [authConfig, setAuthConfig] = useState<AuthConfig | undefined>(undefined);
+  const [configFailed, setConfigFailed] = useState(false);
+  const [configAttempt, setConfigAttempt] = useState(0);
   const [session, setSession] = useState<UserSession | null | undefined>(undefined);
+  const [passwordChanged, setPasswordChanged] = useState(false);
 
   useEffect(() => {
     let active = true;
     authApi.config()
       .then(async config => {
         if (!active) return;
+        if (typeof config?.authEnabled !== 'boolean') {
+          setConfigFailed(true);
+          return;
+        }
         setCsrfEnabled(config.authEnabled);
         setAuthConfig(config);
         if (!config.authEnabled) {
@@ -208,13 +215,13 @@ function App() {
         }
       })
       .catch(() => {
-        if (!active) return;
-        setCsrfEnabled(false);
-        setAuthConfig({ authEnabled: false, registrationEnabled: false });
-        setSession(null);
+        if (active) setConfigFailed(true);
       });
 
-    const handleSessionExpired = () => {
+    const handleSessionExpired = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === 'password-changed') {
+        setPasswordChanged(true);
+      }
       setSession(null);
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
@@ -222,12 +229,36 @@ function App() {
       active = false;
       window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
     };
-  }, []);
+  }, [configAttempt]);
 
   const handleLogout = useCallback(async () => {
     await authApi.logout();
     setSession(null);
   }, []);
+
+  if (configFailed) {
+    return (
+      <main className="grid min-h-dvh place-items-center px-5 text-center">
+        <section>
+          <h1 role="alert" className="text-xl font-semibold text-slate-900 dark:text-white">
+            无法加载登录配置
+          </h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">请检查网络或稍后重试。</p>
+          <button
+            type="button"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-white hover:bg-primary-700"
+            onClick={() => {
+              setConfigFailed(false);
+              setConfigAttempt(attempt => attempt + 1);
+            }}
+          >
+            <RefreshCw aria-hidden="true" className="size-4" />
+            重试
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   if (authConfig === undefined || (authConfig.authEnabled && session === undefined)) {
     return <Loading />;
@@ -243,7 +274,11 @@ function App() {
               element={
                 <LoginPage
                   registrationEnabled={authConfig.registrationEnabled}
-                  onLogin={nextSession => setSession(nextSession)}
+                  passwordChanged={passwordChanged}
+                  onLogin={nextSession => {
+                    setPasswordChanged(false);
+                    setSession(nextSession);
+                  }}
                 />
               }
             />

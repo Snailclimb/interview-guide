@@ -109,6 +109,28 @@ class RagEvalMetricsTest {
   }
 
   @Test
+  @DisplayName("无检索结果的拒答仅计入端到端耗时，模型实际拒答仍计入生成耗时")
+  void generationLatencyCountsOnlyActualModelCalls() {
+    var noHit = sample("NO_RESULT", true, true, false, null, 1.0, true);
+    noHit.put("retrievedDocs", List.of());
+    noHit.put("generationMs", 0L);
+    var modelRefusal = sample("NO_RESULT", true, true, false, null, 1.0, true);
+    modelRefusal.put("retrievedDocs", List.of(Map.of("rank", 1)));
+    modelRefusal.put("generationMs", 0L); // 毫秒取整后为零，模型仍然执行过
+    var answered = sample("ANSWERED", false, true, true, 1, 1.0, false);
+    var rows = List.of(noHit, modelRefusal, answered);
+
+    assertThat(RagEvalMetrics.metricsOf(rows))
+        .containsEntry("generationSamples", 2)
+        .containsEntry("generationMsP50", 5000L)
+        .containsEntry("endToEndSamples", 3);
+    assertThat(RagEvalMetrics.metricsOf(List.of(noHit)))
+        .containsEntry("generationSamples", 0)
+        .doesNotContainKey("generationMsP50");
+    assertThat(RagEvalMetrics.businessRejectionMetrics(rows)).containsEntry("tp", 2);
+  }
+
+  @Test
   @DisplayName("改写与多次查询独立计数，环境失败不进入有效统计")
   void countsRewriteAndMultipleQueriesFromSampleFields() {
     Map<String, Object> changed = sample("ANSWERED", false, true, true, 1, 1.0, false);

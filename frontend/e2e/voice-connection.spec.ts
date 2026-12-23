@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createServer as createHttpServer, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './single-user';
 import { createServer, type ViteDevServer } from 'vite';
 
 let upstream: Server;
@@ -43,7 +43,7 @@ test.beforeAll(async () => {
   const target = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`;
   devServer = await createServer({
     configFile: './vite.config.ts', logLevel: 'silent',
-    server: { host: '127.0.0.1', port: 0, open: false,
+    server: { host: '127.0.0.1', port: 4175, open: false,
       proxy: { '/api': { target }, '/ws': { target } },
     },
   });

@@ -7,6 +7,8 @@ import interview.guide.modules.interview.model.ResumeAnalysisResponse;
 import interview.guide.modules.resume.model.ResumeAnalysisEntity;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.repository.ResumeAnalysisRepository;
+import interview.guide.modules.resume.repository.ResumeAnalysisRepository.LatestAnalysis;
+import interview.guide.modules.resume.repository.ResumeListRow;
 import interview.guide.modules.resume.repository.ResumeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +21,11 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 简历持久化服务
@@ -138,8 +143,13 @@ public class ResumePersistenceService {
     /**
      * 获取当前账号的所有简历列表
      */
-    public List<ResumeEntity> findAllResumes(Long userId) {
-        return resumeRepository.findByUserId(userId);
+    public List<ResumeListRow> findAllResumes(Long userId) {
+        return resumeRepository.findByUserIdOrderByUploadedAtDescIdDesc(userId);
+    }
+
+    public Map<Long, LatestAnalysis> findLatestAnalyses(List<Long> resumeIds) {
+        return analysisRepository.findLatestByResumeIds(resumeIds).stream()
+            .collect(Collectors.toMap(LatestAnalysis::getResumeId, Function.identity()));
     }
     
     /**

@@ -31,12 +31,13 @@ public class KnowledgeBasePersistenceService {
      * 处理重复知识库（更新访问计数）
      */
     @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> handleDuplicateKnowledgeBase(KnowledgeBaseEntity kb, String fileHash) {
+    public Map<String, Object> handleDuplicateKnowledgeBase(Long kbId) {
+        KnowledgeBaseEntity kb = knowledgeBaseRepository.findByIdForUpdate(kbId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.KNOWLEDGE_BASE_NOT_FOUND));
         log.info("检测到重复知识库，返回已有记录: kbId={}", kb.getId());
         
         // 更新访问计数（在事务中）
         kb.incrementAccessCount();
-        knowledgeBaseRepository.save(kb);
         
         // 重复知识库的向量数据应该已经存在，不需要重新向量化；响应契约与新上传保持一致
         return Map.of(

@@ -3,7 +3,6 @@ package interview.guide.modules.knowledgebase.listener;
 import interview.guide.common.async.AbstractStreamProducer;
 import interview.guide.common.constant.AsyncTaskStreamConstants;
 import interview.guide.infrastructure.redis.RedisService;
-import interview.guide.modules.knowledgebase.service.QuestionGenerationStateService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -17,17 +16,11 @@ import java.util.Map;
 public class QuestionGenStreamProducer
     extends AbstractStreamProducer<QuestionGenStreamProducer.QuestionGenTaskPayload> {
 
-  private final QuestionGenerationStateService stateService;
-
   public record QuestionGenTaskPayload(Long kbId, String taskId, int retryCount) {
   }
 
-  public QuestionGenStreamProducer(
-      RedisService redisService,
-      QuestionGenerationStateService stateService
-  ) {
+  public QuestionGenStreamProducer(RedisService redisService) {
     super(redisService);
-    this.stateService = stateService;
   }
 
   public boolean sendGenerateTask(Long kbId, String taskId) {
@@ -64,6 +57,6 @@ public class QuestionGenStreamProducer
 
   @Override
   protected void onSendFailed(QuestionGenTaskPayload payload, String error) {
-    stateService.markFailed(payload.kbId(), payload.taskId());
+    log.warn("题目生成投递失败，排队任务等待定时补投: kbId={}, taskId={}", payload.kbId(), payload.taskId());
   }
 }

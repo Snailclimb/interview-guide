@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.User;
 public final class AccountPrincipal extends User {
   private final Long userId;
   private final AccountRole role;
+  private final long sessionVersion;
 
   public AccountPrincipal(UserAccountEntity account) {
     super(
@@ -21,6 +22,7 @@ public final class AccountPrincipal extends User {
         List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())));
     this.userId = account.getId();
     this.role = account.getRole();
+    this.sessionVersion = account.getSessionVersion();
   }
 
   public boolean isAdmin() {
