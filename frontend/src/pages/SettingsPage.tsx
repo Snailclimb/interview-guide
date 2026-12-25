@@ -3,10 +3,12 @@ import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Settings, Plus, Trash2, Plug, CheckCircle, XCircle,
-  Loader2, Eye, EyeOff, RefreshCw, Server, Edit2, Mic, Volume2, ChevronDown, Database,
+  Loader2, Eye, EyeOff, RefreshCw, Server, Edit2, Mic, Volume2, ChevronDown, Database, Users,
 } from 'lucide-react';
 import { llmProviderApi } from '../api/llmProvider';
+import AccountSettingsPanel from '../components/AccountSettingsPanel';
 import ConfirmDialog from '../components/ConfirmDialog';
+import type { UserSession } from '../types/auth';
 import type {
   DefaultProvider, ProviderPreset, ProviderItem, CreateProviderRequest, UpdateProviderRequest,
   ProviderTestResult, AsrConfig, TtsConfig, AsrConfigRequest, TtsConfigRequest,
@@ -70,14 +72,22 @@ function ConfigRow({ label, value, title, monospace = false, emphasis = false }:
   );
 }
 
-export default function SettingsPage() {
+interface SettingsPageProps {
+  authEnabled?: boolean;
+  session?: UserSession | null;
+}
+
+export default function SettingsPage({ authEnabled = false, session = null }: SettingsPageProps) {
+  const isOrdinaryUser = authEnabled && session !== null && !session.admin;
+  const showAccountTab = authEnabled && Boolean(session?.admin);
+  const [activeTab, setActiveTab] = useState<'providers' | 'accounts'>('providers');
   const [presets, setPresets] = useState<Map<string, ProviderPreset>>(() => new Map());
   const [providers, setProviders] = useState<ProviderItem[]>([]);
   const [defaultProviderId, setDefaultProviderId] = useState('');
   const [embeddingStatus, setEmbeddingStatus] = useState<DefaultProvider | null>(null);
   const defaultEmbeddingProviderId = embeddingStatus?.defaultEmbeddingProvider ?? '';
   const rebuilding = !!embeddingStatus?.pendingEmbeddingProvider && !embeddingStatus.embeddingRebuildFailed;
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isOrdinaryUser);
 
   // Modal state
   const [showModal, setShowModal] = useState(false);
@@ -172,8 +182,12 @@ export default function SettingsPage() {
   }, [showToast]);
 
   useEffect(() => {
+    if (isOrdinaryUser) {
+      setLoading(false);
+      return;
+    }
     loadData();
-  }, [loadData]);
+  }, [isOrdinaryUser, loadData]);
 
   useEffect(() => {
     if (!rebuilding) return;
@@ -502,14 +516,61 @@ export default function SettingsPage() {
             <Settings className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800 dark:text-white">系统设置</h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-0.5 text-sm">管理聊天模型、向量模型和模块配置</p>
+            <h1 className="text-2xl font-bold text-slate-800 dark:text-white">
+              {isOrdinaryUser ? '账号设置' : '系统设置'}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 mt-0.5 text-sm">
+              {isOrdinaryUser
+                ? '管理个人登录密码与账号信息'
+                : showAccountTab
+                  ? '管理聊天模型、向量模型、语音服务与平台账号'
+                  : '管理聊天模型、向量模型和模块配置'}
+            </p>
           </div>
         </div>
+        {showAccountTab && (
+          <div
+            role="tablist"
+            aria-label="设置分类"
+            className="mt-5 inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'providers'}
+              onClick={() => setActiveTab('providers')}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === 'providers'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Server className="h-4 w-4" />
+              模型与语音配置
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'accounts'}
+              onClick={() => setActiveTab('accounts')}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === 'accounts'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Users className="h-4 w-4" />
+              账号管理
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Loading state */}
-      {loading ? (
+      {isOrdinaryUser && session ? (
+        <AccountSettingsPanel session={session} onNotify={showToast} />
+      ) : showAccountTab && activeTab === 'accounts' && session ? (
+        <AccountSettingsPanel session={session} onNotify={showToast} />
+      ) : loading ? (
         <div className="flex items-center justify-center py-20">
           <Loader2 className="w-8 h-8 text-primary-500 animate-spin" />
         </div>

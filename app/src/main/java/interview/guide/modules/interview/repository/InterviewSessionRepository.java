@@ -19,6 +19,19 @@ import java.util.Optional;
 @Repository
 public interface InterviewSessionRepository extends JpaRepository<InterviewSessionEntity, Long> {
 
+    interface ResumeInterviewCount {
+        Long getResumeId();
+        Integer getInterviewCount();
+    }
+
+    @Query("""
+        select s.resumeId as resumeId, count(s) as interviewCount
+        from InterviewSessionEntity s
+        where s.resumeId in :resumeIds
+        group by s.resumeId
+        """)
+    List<ResumeInterviewCount> countByResumeIds(@Param("resumeIds") List<Long> resumeIds);
+
     /**
      * 根据会话ID查找
      */
