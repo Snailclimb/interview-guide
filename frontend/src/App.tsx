@@ -3,7 +3,8 @@ import Layout from './components/Layout';
 import { useCallback, useEffect, useState, Suspense, lazy } from 'react';
 import { historyApi, type InterviewDetail } from './api/history';
 import { authApi } from './api/auth';
-import { SESSION_EXPIRED_EVENT, setCsrfEnabled } from './api/request';
+import { bindSession, cancelSessionRequests, SESSION_EXPIRED_EVENT, setCsrfEnabled } from './api/request';
+import { useSessionSync } from './hooks/useSessionSync';
 import type { Difficulty } from './components/UnifiedInterviewModal';
 import type { CategoryDTO } from './api/skill';
 import type { AuthConfig, UserSession } from './types/auth';
@@ -192,6 +193,14 @@ function App() {
   const [session, setSession] = useState<UserSession | null | undefined>(undefined);
   const [passwordChanged, setPasswordChanged] = useState(false);
 
+  const reloadSession = useCallback(() => {
+    // 丢弃旧页面的表单、上传队列和路由状态，不能将它们移交给新账号。
+    cancelSessionRequests();
+    setSession(undefined);
+    window.location.replace(ROUTES.resumeHistory);
+  }, []);
+  const broadcastChange = useSessionSync(!!authConfig?.authEnabled, session, reloadSession);
+
   useEffect(() => {
     let active = true;
     authApi.config()
@@ -209,7 +218,10 @@ function App() {
         }
         try {
           const currentSession = await authApi.session();
-          if (active) setSession(currentSession);
+          if (active) {
+            bindSession(currentSession.id);
+            setSession(currentSession);
+          }
         } catch {
           if (active) setSession(null);
         }
@@ -219,9 +231,15 @@ function App() {
       });
 
     const handleSessionExpired = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === 'account-changed') {
+        reloadSession();
+        return;
+      }
       if (event instanceof CustomEvent && event.detail === 'password-changed') {
         setPasswordChanged(true);
+        broadcastChange();
       }
+      bindSession();
       setSession(null);
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
@@ -229,12 +247,14 @@ function App() {
       active = false;
       window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
     };
-  }, [configAttempt]);
+  }, [configAttempt, broadcastChange, reloadSession]);
 
   const handleLogout = useCallback(async () => {
     await authApi.logout();
+    bindSession();
     setSession(null);
-  }, []);
+    broadcastChange();
+  }, [broadcastChange]);
 
   if (configFailed) {
     return (
@@ -276,8 +296,10 @@ function App() {
                   registrationEnabled={authConfig.registrationEnabled}
                   passwordChanged={passwordChanged}
                   onLogin={nextSession => {
+                    bindSession(nextSession.id);
                     setPasswordChanged(false);
                     setSession(nextSession);
+                    broadcastChange();
                   }}
                 />
               }

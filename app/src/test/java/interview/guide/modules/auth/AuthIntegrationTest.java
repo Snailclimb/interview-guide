@@ -198,6 +198,39 @@ class AuthIntegrationTest {
   }
 
   @Test
+  @DisplayName("切换账号后旧标签页不能读取数据、上传简历或退出当前会话")
+  void rejectsRequestsFromAnotherAccountTab() throws Exception {
+    String username = "tab_" + UUID.randomUUID();
+    var session = register(username, "Pass1234");
+    var token = csrf(session);
+    String expected = "X-Expected-User-Id";
+    long currentId = accounts.findByUsername(username).orElseThrow().getId();
+    long oldId = accounts.findByUsername("admin").orElseThrow().getId();
+
+    mvc.perform(get("/api/auth/csrf").header(expected, oldId))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/auth/csrf").session(session).header(expected, oldId))
+        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(409));
+    mvc.perform(get(RESUME_PATH).session(session).header(expected, oldId))
+        .andExpect(status().isConflict());
+    mvc.perform(multipart(RESUME_PATH + "/upload")
+            .file(new MockMultipartFile("file", "old.txt", "text/plain", new byte[]{1}))
+            .session(session).header(expected, oldId).header(token.headerName(), token.token()))
+        .andExpect(status().isConflict());
+    mvc.perform(post("/api/auth/logout").session(session)
+            .header(expected, oldId).header(token.headerName(), token.token()))
+        .andExpect(status().isConflict());
+
+    mvc.perform(get(RESUME_PATH).session(session).header(expected, currentId))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
+    mvc.perform(get(USERS_PATH).session(session).header(expected, currentId))
+        .andExpect(status().isForbidden());
+    mvc.perform(post("/api/auth/logout").session(session)
+            .header(expected, currentId).header(token.headerName(), token.token()))
+        .andExpect(status().isOk());
+  }
+
+  @Test
   @DisplayName("普通用户不能访问管理接口，自助改密后当前设备和其他设备均须重新登录")
   void allowsRegisterAndPasswordChangeWhileBlockingAdminEndpoints() throws Exception {
     String username = "user_" + UUID.randomUUID().toString().substring(0, 8);

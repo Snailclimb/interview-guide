@@ -77,6 +77,9 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Test authentication and cross-tab session changes in browser
+        run: pnpm run test:e2e:auth --workers=1
+
       - name: Test resume and knowledge base batch uploads in browser
         run: pnpm run test:e2e:batch-upload
 

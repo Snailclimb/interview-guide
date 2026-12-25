@@ -1,10 +1,9 @@
 import {
   API_BASE_URL,
-  getCsrfToken,
+  checkSessionStatus,
+  getSessionOptions,
   getErrorMessage,
   getResultError,
-  isCsrfEnabled,
-  notifySessionExpired,
   parseResultPayload,
 } from './request';
 
@@ -279,14 +278,15 @@ async function readStream(response: Response, options: StreamSseOptions): Promis
 export async function streamSse(options: StreamSseOptions): Promise<void> {
   try {
     const headers = new Headers(options.init.headers);
-    const csrf = await getCsrfToken(options.init.method);
-    if (csrf) headers.set(csrf.headerName, csrf.token);
+    const session = await getSessionOptions(options.init.method, options.init.signal);
+    for (const [name, value] of Object.entries(session.headers)) headers.set(name, value);
     const response = await fetch(toApiUrl(options.url), {
       ...options.init,
       headers,
+      signal: session.signal,
       credentials: 'include',
     });
-    if (response.status === 401 && isCsrfEnabled()) notifySessionExpired();
+    checkSessionStatus(response.status);
     await assertStreamResponse(response);
     await readStream(response, options);
     options.onComplete();

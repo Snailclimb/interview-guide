@@ -29,17 +29,32 @@ export class SessionExpiredError extends Error {
 }
 
 let csrfEnabled = false;
+let sessionUserId: number | undefined;
+let sessionRequests = new AbortController();
 
 export function setCsrfEnabled(enabled: boolean) {
   csrfEnabled = enabled;
 }
 
-export function isCsrfEnabled(): boolean {
-  return csrfEnabled;
+export function bindSession(userId?: number) {
+  if (sessionUserId === userId) return;
+  sessionRequests.abort();
+  sessionRequests = new AbortController();
+  sessionUserId = userId;
 }
 
-export function notifySessionExpired(reason?: 'password-changed') {
+export function notifySessionExpired(reason?: 'password-changed' | 'account-changed') {
   window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: reason }));
+}
+
+export function checkSessionStatus(status: number) {
+  if (!csrfEnabled || sessionUserId === undefined) return;
+  if (status === 409) notifySessionExpired('account-changed');
+  if (status === 401) notifySessionExpired();
+}
+
+export function cancelSessionRequests() {
+  sessionRequests.abort();
 }
 
 const instance: AxiosInstance = axios.create({
@@ -48,15 +63,29 @@ const instance: AxiosInstance = axios.create({
   withCredentials: true,
 });
 
-export async function getCsrfToken(method = 'GET'): Promise<CsrfToken | null> {
-  if (!csrfEnabled || /^(GET|HEAD|OPTIONS|TRACE)$/i.test(method)) return null;
-  const { data } = await instance.get<CsrfToken | null>('/api/auth/csrf');
-  return data;
+// Axios 和流式请求共用。先固定页面身份，再获取 CSRF，避免在等待期间继承新账号。
+export async function getSessionOptions(method = 'GET', signal?: AbortSignal | null) {
+  const headers: Record<string, string> = {};
+  if (!csrfEnabled) return { headers, signal };
+  const sessionSignal = sessionRequests.signal;
+  sessionSignal.throwIfAborted();
+  if (sessionUserId !== undefined) headers['X-Expected-User-Id'] = String(sessionUserId);
+  if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(method)) {
+    const { data } = await instance.get<CsrfToken>('/api/auth/csrf');
+    sessionSignal.throwIfAborted();
+    headers[data.headerName] = data.token;
+  }
+  return {
+    headers,
+    signal: signal ? AbortSignal.any([signal, sessionSignal]) : sessionSignal,
+  };
 }
 
 instance.interceptors.request.use(async config => {
-  const csrf = await getCsrfToken(config.method);
-  if (csrf) config.headers.set(csrf.headerName, csrf.token);
+  const options = await getSessionOptions(config.method,
+    config.signal instanceof AbortSignal ? config.signal : undefined);
+  config.headers.set(options.headers);
+  if (options.signal) config.signal = options.signal;
   return config;
 });
 
@@ -172,10 +201,8 @@ instance.interceptors.response.use(
     // 有响应的情况：后端返回了结果（即使是错误）
     if (error.response) {
       const { data, status } = error.response;
-      if (status === 401 && csrfEnabled) {
-        notifySessionExpired();
-        throw new SessionExpiredError();
-      }
+      checkSessionStatus(status);
+      if (status === 401 && csrfEnabled) throw new SessionExpiredError();
       // 尝试解析 Result 格式
       const responseError = await getErrorFromResponseData(data);
       if (responseError) {

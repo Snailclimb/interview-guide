@@ -67,6 +67,7 @@ export function useBatchUpload(adapter: BatchUploadAdapter, policy: FileUploadPo
   const uploadItem = useCallback(async (
     item: Pick<BatchUploadItem, 'clientId' | 'file' | 'customName'>,
   ) => {
+    if (!mountedRef.current) return;
     updateItem(item.clientId, current => ({
       ...current,
       status: 'UPLOADING',

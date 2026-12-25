@@ -30,6 +30,7 @@ import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -118,6 +119,7 @@ public class SecurityConfig {
         .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
         .securityContext(config -> config.securityContextRepository(contexts))
         .requestCache(AbstractHttpConfigurer::disable)
+        .addFilterBefore(expectedAccountFilter(mapper), LogoutFilter.class)
         .addFilterBefore(
             activeAccountCheckFilter(accounts, mapper), AuthorizationFilter.class)
         .authorizeHttpRequests(auth -> auth
@@ -165,6 +167,31 @@ public class SecurityConfig {
           var context = SecurityContextHolder.createEmptyContext();
           context.setAuthentication(auth);
           SecurityContextHolder.setContext(context);
+        }
+        filterChain.doFilter(request, response);
+      }
+    };
+  }
+
+  // 多个标签页共享 Cookie。页面账号只能用来拒绝过期请求，授权仍以服务端会话为准。
+  private static OncePerRequestFilter expectedAccountFilter(ObjectMapper mapper) {
+    return new OncePerRequestFilter() {
+      @Override
+      protected void doFilterInternal(
+          HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+          throws ServletException, IOException {
+        String expectedId = request.getHeader("X-Expected-User-Id");
+        if (expectedId != null) {
+          var authentication = SecurityContextHolder.getContext().getAuthentication();
+          if (authentication == null
+              || !(authentication.getPrincipal() instanceof AccountPrincipal principal)) {
+            writeLoginRequired(response, mapper);
+            return;
+          }
+          if (!expectedId.equals(principal.getUserId().toString())) {
+            writeJson(response, mapper, 409, Result.error(ErrorCode.ACCOUNT_CHANGED));
+            return;
+          }
         }
         filterChain.doFilter(request, response);
       }

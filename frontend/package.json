@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "test:e2e:auth": "playwright test e2e/auth-config.spec.ts e2e/auth-session.spec.ts",
     "test:voice-url": "node --test src/utils/voiceWebSocketUrl.test.ts",
     "test:e2e:voice": "playwright test e2e/voice-interview.spec.ts e2e/voice-connection.spec.ts",
     "test:interview-history": "node --test src/pages/interviewHistoryStats.test.ts",
