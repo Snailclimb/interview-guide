@@ -46,6 +46,8 @@ import static org.mockito.Mockito.when;
 @ActiveProfiles("test")
 @DisplayName("关闭 OSIV 后读取历史简历分析")
 class ResumeAnalysisReadTest {
+  private static final Long USER_ID = 2L;
+
   @ImportAutoConfiguration({DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class})
   @EnableTransactionManagement
   @EntityScan(basePackageClasses = {ResumeEntity.class, InterviewSessionEntity.class})
@@ -79,6 +81,7 @@ class ResumeAnalysisReadTest {
     analyses.deleteAll();
     resumes.deleteAll();
     var resume = new ResumeEntity();
+    resume.setUserId(USER_ID);
     resume.setFileHash(hashes.calculateHash(file));
     resume.setOriginalFilename(file.getOriginalFilename());
     resume.setResumeText("历史简历正文");
@@ -94,7 +97,7 @@ class ResumeAnalysisReadTest {
   @DisplayName("重复上传时返回含原文的历史分析")
   void duplicateUpload() {
     when(parser.detectContentType(file)).thenReturn("text/plain");
-    var result = upload.uploadAndAnalyze(file);
+    var result = upload.uploadAndAnalyze(USER_ID, file);
     assertThat(result).containsEntry("duplicate", true);
     var analysis = (ResumeAnalysisResponse) result.get("analysis");
     assertThat(analysis.originalText()).isEqualTo("历史简历正文");
@@ -104,7 +107,7 @@ class ResumeAnalysisReadTest {
   @Test
   @DisplayName("导出 PDF 时将历史分析和完整正文传给导出服务")
   void exportPdf() {
-    history.exportAnalysisPdf(resumeId);
+    history.exportAnalysisPdf(USER_ID, resumeId);
     verify(pdf).exportResumeAnalysis(any(), argThat(analysis ->
         analysis.overallScore() == 85 && "历史简历正文".equals(analysis.originalText())));
   }

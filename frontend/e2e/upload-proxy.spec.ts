@@ -1,6 +1,6 @@
 import { createServer as createHttpServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './single-user';
 import { createServer, type ViteDevServer } from 'vite';
 
 let upstream: Server;
@@ -30,7 +30,7 @@ test.beforeAll(async () => {
   devServer = await createServer({
     configFile: './vite.config.ts',
     logLevel: 'silent',
-    server: { host: '127.0.0.1', port: 0, open: false,
+    server: { host: '127.0.0.1', port: 4174, open: false,
       proxy: { '/api': { target: `http://127.0.0.1:${port}` } },
     },
   });
