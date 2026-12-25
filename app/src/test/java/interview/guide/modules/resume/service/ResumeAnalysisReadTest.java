@@ -13,6 +13,7 @@ import interview.guide.modules.interview.model.ResumeAnalysisResponse;
 import interview.guide.modules.interview.service.InterviewPersistenceService;
 import interview.guide.modules.resume.listener.AnalyzeStreamProducer;
 import interview.guide.modules.resume.model.ResumeAnalysisEntity;
+import interview.guide.modules.resume.model.ResumeDetailDTO;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.repository.ResumeAnalysisRepository;
 import interview.guide.modules.resume.repository.ResumeRepository;
@@ -87,14 +88,31 @@ class ResumeAnalysisReadTest {
     resume.setResumeText("历史简历正文");
     resume = resumes.save(resume);
     resumeId = resume.getId();
-    var analysis = new ResumeAnalysisEntity();
-    analysis.setResume(resume);
-    analysis.setOverallScore(85);
-    analyses.save(analysis);
+    var first = new ResumeAnalysisEntity();
+    first.setResume(resume);
+    first.setOverallScore(70);
+    analyses.save(first);
+    var second = new ResumeAnalysisEntity();
+    second.setResume(resume);
+    second.setOverallScore(85);
+    analyses.save(second);
+    // @PrePersist 自动填入时间，保存后再设成同一时刻。
+    second.setAnalyzedAt(first.getAnalyzedAt());
+    analyses.save(second);
   }
 
   @Test
-  @DisplayName("重复上传时返回含原文的历史分析")
+  @DisplayName("分析时间相同时，简历列表和详情都优先展示 ID 较大的分析")
+  void tiedAnalysisTimes() {
+    assertThat(history.getAllResumes(USER_ID).getFirst().latestScore()).isEqualTo(85);
+    var entries = history.getResumeDetail(USER_ID, resumeId).analyses();
+    assertThat(entries).extracting(ResumeDetailDTO.AnalysisHistoryDTO::overallScore)
+        .containsExactly(85, 70);
+    assertThat(entries.getFirst().analyzedAt()).isEqualTo(entries.getLast().analyzedAt());
+  }
+
+  @Test
+  @DisplayName("分析时间相同时，重复上传返回 ID 较大的分析和原文")
   void duplicateUpload() {
     when(parser.detectContentType(file)).thenReturn("text/plain");
     var result = upload.uploadAndAnalyze(USER_ID, file);
@@ -105,7 +123,7 @@ class ResumeAnalysisReadTest {
   }
 
   @Test
-  @DisplayName("导出 PDF 时将历史分析和完整正文传给导出服务")
+  @DisplayName("分析时间相同时，导出 PDF 使用 ID 较大的分析和完整正文")
   void exportPdf() {
     history.exportAnalysisPdf(USER_ID, resumeId);
     verify(pdf).exportResumeAnalysis(any(), argThat(analysis ->
