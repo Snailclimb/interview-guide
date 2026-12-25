@@ -45,7 +45,7 @@ public class InterviewParseService {
     private static final Pattern LINK_PATTERN_FEISHU = Pattern.compile("https://meeting\\.feishu\\.cn/[^\\s\\n]+");
     private static final Pattern COMPANY_PATTERN_FEISHU = Pattern.compile("(?:公司|单位|组织)[：:]\\s*([^\\s\\n]{1,50})");
     private static final Pattern POSITION_PATTERN_FEISHU = Pattern.compile("(?:岗位|职位|职务)[：:]\\s*([^\\s\\n]{1,50})");
-    private static final Pattern ROUND_PATTERN_FEISHU = Pattern.compile("第\\s*[一二三四五六七八九十\\d]+\\s*[轮场]");
+    private static final Pattern ROUND_PATTERN_FEISHU = Pattern.compile("第\\s*([一二三四五六七八九十]|10|[1-9])\\s*[轮场]");
 
     // Tencent meeting patterns
     private static final Pattern TIME_PATTERN_TENCENT = Pattern.compile("(\\d{4}[-/]\\d{2}[-/]\\d{2})\\s+(\\d{2}:\\d{2})");
@@ -58,9 +58,6 @@ public class InterviewParseService {
     private static final Pattern LINK_PATTERN_ZOOM = Pattern.compile("https://zoom\\.us/j/[^\\s\\n]+");
     private static final Pattern DATE_PATTERN_ZOOM = Pattern.compile("(\\d{4}[-/]\\d{2}[-/]\\d{2})");
     private static final Pattern HOUR_PATTERN_ZOOM = Pattern.compile("(\\d{1,2}:\\d{2})");
-
-    // Round number pattern
-    private static final Pattern ROUND_NUMBER_PATTERN = Pattern.compile("[一二三四五六七八九十]|\\d");
 
     private static final String PARSE_PROMPT = """
         你是一个专业的面试邀约信息提取助手。请仔细分析以下文本，提取面试相关信息。
@@ -196,7 +193,9 @@ public class InterviewParseService {
             // Extract round number
             Matcher roundMatcher = ROUND_PATTERN_FEISHU.matcher(rawText);
             if (roundMatcher.find()) {
-                request.setRoundNumber(parseRoundNumber(roundMatcher.group()));
+                String round = roundMatcher.group(1);
+                Integer chineseRound = CHINESE_NUMBERS.get(round);
+                request.setRoundNumber(chineseRound != null ? chineseRound : Integer.parseInt(round));
             }
 
             request.setInterviewType("VIDEO");
@@ -230,10 +229,13 @@ public class InterviewParseService {
 
             StringBuilder meetingLink = new StringBuilder();
             if (meetingIdMatcher.find()) {
-                meetingLink.append("会议号: ").append(meetingIdMatcher.group());
+                meetingLink.append("会议号: ").append(meetingIdMatcher.group(1));
             }
             if (passwordMatcher.find()) {
-                meetingLink.append(" 密码: ").append(passwordMatcher.group());
+                if (meetingLink.length() > 0) {
+                    meetingLink.append(' ');
+                }
+                meetingLink.append("密码: ").append(passwordMatcher.group(1));
             }
             if (meetingLink.length() > 0) {
                 request.setMeetingLink(meetingLink.toString());
@@ -406,24 +408,6 @@ public class InterviewParseService {
             log.error("时间解析失败: {}", timeStr, e);
             return null;
         }
-    }
-
-    private int parseRoundNumber(String text) {
-        if (text == null) return 1;
-
-        text = text.trim();
-
-        if (text.matches("\\d+")) {
-            return Integer.parseInt(text);
-        }
-
-        Matcher matcher = ROUND_NUMBER_PATTERN.matcher(text);
-        if (matcher.find()) {
-            String num = matcher.group();
-            return CHINESE_NUMBERS.getOrDefault(num, Integer.parseInt(num.replaceAll("\\D", "")));
-        }
-
-        return 1;
     }
 
     private boolean isValidResult(CreateInterviewRequest result) {
