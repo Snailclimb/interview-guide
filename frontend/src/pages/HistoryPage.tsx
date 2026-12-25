@@ -195,7 +195,9 @@ export default function HistoryList({onSelectResume, canInterview = true}: Histo
               <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">上传日期</th>
               <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">分析状态</th>
               <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">AI 评分</th>
-              <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">面试状态</th>
+              {canInterview && (
+                <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">面试状态</th>
+              )}
               <th className="w-20"></th>
             </tr>
             </thead>
@@ -257,22 +259,24 @@ export default function HistoryList({onSelectResume, canInterview = true}: Histo
                       <span className="text-slate-400 dark:text-slate-500">-</span>
                     )}
                   </td>
-                  <td className="px-6 py-5">
-                    {resume.interviewCount > 0 ? (
-                      <span
-                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-900 text-emerald-600 rounded-full text-sm font-medium">
-                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
-                          <polyline points="9,12 11,14 15,10" stroke="currentColor" strokeWidth="2"
-                                    strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                        已完成
-                      </span>
-                    ) : (
-                      <span
-                        className="inline-flex px-3 py-1 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full text-sm">待面试</span>
-                    )}
-                  </td>
+                  {canInterview && (
+                    <td className="px-6 py-5">
+                      {resume.interviewCount > 0 ? (
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-900 text-emerald-600 rounded-full text-sm font-medium">
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
+                            <polyline points="9,12 11,14 15,10" stroke="currentColor" strokeWidth="2"
+                                      strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                          已完成
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex px-3 py-1 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-full text-sm">待面试</span>
+                      )}
+                    </td>
+                  )}
                   <td className="px-4">
                     <div className="flex items-center gap-2">
                       <button
@@ -328,7 +332,7 @@ export default function HistoryList({onSelectResume, canInterview = true}: Histo
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">删除后将同时删除：</p>
               <ul className="text-sm text-slate-500 dark:text-red-400 list-disc list-inside mb-2">
                 <li>简历评价记录</li>
-                <li>所有模拟面试记录</li>
+                {canInterview && <li>所有模拟面试记录</li>}
               </ul>
               <p className="text-sm font-semibold text-red-600">此操作不可恢复！</p>
             </>

@@ -84,3 +84,37 @@ test('缺失认证开关时拒绝进入业务页面，明确关闭认证后才�
   await expect(page.locator('input[type=file]')).toHaveCount(1);
   await expect(page).toHaveURL(/\/upload$/);
 });
+
+for (const { mode, authEnabled, admin, canInterview } of [
+  { mode: '普通用户', authEnabled: true, admin: false, canInterview: false },
+  { mode: '管理员', authEnabled: true, admin: true, canInterview: true },
+  { mode: '单人模式', authEnabled: false, admin: false, canInterview: true },
+]) {
+  test(`${mode}简历列表和删除提示${canInterview ? '显示' : '隐藏'}面试信息`, async ({ page }) => {
+    await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+    await page.route('**/api/auth/config', route =>
+      success(route, { authEnabled, registrationEnabled: false }));
+    await page.route('**/api/auth/session', route =>
+      success(route, { id: 2, username: 'alice', admin }));
+    await page.route('**/api/resumes', route => success(route, [0, 1].map(interviewCount => ({
+      id: interviewCount + 1, filename: `简历${interviewCount}.pdf`, interviewCount,
+      uploadedAt: '2026-01-01T12:00:00', analyzeStatus: 'COMPLETED', latestScore: 88,
+    }))));
+
+    await page.goto('/history');
+    const table = page.getByRole('table');
+    await expect(table.getByText('简历1.pdf')).toBeVisible();
+    const count = canInterview ? 1 : 0;
+    await expect(table.getByRole('columnheader', { name: '面试状态' })).toHaveCount(count);
+    for (const name of ['待面试', '已完成']) {
+      await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(count);
+    }
+
+    await table.getByRole('row', { name: /简历1\.pdf/ }).getByRole('button', { name: '删除简历' }).click();
+    await expect(page.getByText('简历评价记录', { exact: true })).toBeVisible();
+    await expect(page.getByText('所有模拟面试记录', { exact: true })).toHaveCount(count);
+    await page.getByRole('button', { name: '取消' }).click();
+    await expect(page.getByText('简历评价记录', { exact: true })).toHaveCount(0);
+    await expect(table.getByText('简历1.pdf')).toBeVisible();
+  });
+}
