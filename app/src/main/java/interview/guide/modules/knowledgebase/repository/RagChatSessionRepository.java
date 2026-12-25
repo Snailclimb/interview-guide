@@ -2,6 +2,7 @@ package interview.guide.modules.knowledgebase.repository;
 
 import interview.guide.modules.knowledgebase.model.RagChatSessionEntity;
 import interview.guide.modules.knowledgebase.model.RagChatSessionEntity.SessionStatus;
+import interview.guide.modules.knowledgebase.model.RagChatSessionListRowDTO;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -28,10 +29,16 @@ public interface RagChatSessionRepository extends JpaRepository<RagChatSessionEn
     List<RagChatSessionEntity> findAllByOrderByUpdatedAtDesc();
 
     /**
-     * 获取所有会话（按置顶状态和更新时间排序：置顶的在前，然后按更新时间倒序）
+     * 获取会话列表查询行（单条 JPQL 投影，按置顶状态、更新时间、会话 ID 排序，知识库按 ID 升序）
      */
-    @Query("SELECT s FROM RagChatSessionEntity s ORDER BY s.isPinned DESC, s.updatedAt DESC")
-    List<RagChatSessionEntity> findAllOrderByPinnedAndUpdatedAtDesc();
+    @Query("""
+        SELECT new interview.guide.modules.knowledgebase.model.RagChatSessionListRowDTO(
+            s.id, s.title, s.messageCount, s.updatedAt, coalesce(s.isPinned, false), k.name)
+        FROM RagChatSessionEntity s
+        LEFT JOIN s.knowledgeBases k
+        ORDER BY coalesce(s.isPinned, false) DESC, s.updatedAt DESC NULLS LAST, s.id DESC, k.id ASC
+        """)
+    List<RagChatSessionListRowDTO> findAllSessionListRows();
 
     /** 删除指定知识库的关联，保留会话、历史消息及其余知识库。 */
     @Modifying

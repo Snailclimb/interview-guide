@@ -2,6 +2,7 @@ package interview.guide.modules.interview.repository;
 
 import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.model.InterviewSessionEntity.SessionStatus;
+import interview.guide.modules.interview.model.SessionListItemDTO;
 import interview.guide.modules.resume.model.ResumeEntity;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,19 +19,6 @@ import java.util.Optional;
  */
 @Repository
 public interface InterviewSessionRepository extends JpaRepository<InterviewSessionEntity, Long> {
-
-    interface ResumeInterviewCount {
-        Long getResumeId();
-        Integer getInterviewCount();
-    }
-
-    @Query("""
-        select s.resumeId as resumeId, count(s) as interviewCount
-        from InterviewSessionEntity s
-        where s.resumeId in :resumeIds
-        group by s.resumeId
-        """)
-    List<ResumeInterviewCount> countByResumeIds(@Param("resumeIds") List<Long> resumeIds);
 
     /**
      * 根据会话ID查找
@@ -80,10 +68,29 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
         List<SessionStatus> statuses
     );
 
-    /**
-     * 查找所有面试会话（按创建时间倒序）
-     */
-    List<InterviewSessionEntity> findAllByOrderByCreatedAtDesc();
+  /**
+   * 查询所有面试会话列表项（单条投影查询，不加载实体与题目/反馈等大字段）
+   */
+  @Query("""
+      SELECT new interview.guide.modules.interview.model.SessionListItemDTO(
+          s.sessionId,
+          s.skillId,
+          s.difficulty,
+          s.resumeId,
+          coalesce(s.totalQuestions, 0),
+          s.status,
+          s.evaluateStatus,
+          s.evaluateError,
+          s.overallScore,
+          s.sourceType,
+          s.knowledgeBaseId,
+          s.interviewCategory,
+          s.createdAt,
+          s.completedAt)
+      FROM InterviewSessionEntity s
+      ORDER BY s.createdAt DESC, s.id DESC
+      """)
+  List<SessionListItemDTO> findAllListItems();
 
     /**
      * 根据 skillId 查找最近的面试记录（用于通用模式历史题去重）

@@ -6,7 +6,9 @@ import interview.guide.infrastructure.file.FileStorageService;
 import interview.guide.infrastructure.mapper.KnowledgeBaseMapper;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseListItemDTO;
+import interview.guide.modules.knowledgebase.model.KnowledgeBaseNameDTO;
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseStatsDTO;
+import interview.guide.modules.knowledgebase.model.KnowledgeBaseStatsSummaryDTO;
 import interview.guide.modules.knowledgebase.model.RagChatMessageEntity.MessageType;
 import interview.guide.modules.knowledgebase.model.VectorStatus;
 import interview.guide.modules.knowledgebase.repository.KnowledgeBaseRepository;
@@ -16,7 +18,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -90,12 +96,22 @@ public class KnowledgeBaseListService {
 
     /**
      * 根据ID列表获取知识库名称列表
+     * 按去重后的ID做一次批量查询，再按原输入顺序还原：重复ID重复返回，查不到或为null的ID以"未知知识库"占位
      */
     public List<String> getKnowledgeBaseNames(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        List<Long> distinctIds = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (distinctIds.isEmpty()) {
+            return Collections.nCopies(ids.size(), "未知知识库");
+        }
+        Map<Long, String> namesById = new HashMap<>();
+        for (KnowledgeBaseNameDTO row : knowledgeBaseRepository.findNamesByIdIn(distinctIds)) {
+            namesById.put(row.id(), row.name());
+        }
         return ids.stream()
-            .map(id -> knowledgeBaseRepository.findById(id)
-                .map(KnowledgeBaseEntity::getName)
-                .orElse("未知知识库"))
+            .map(id -> namesById.getOrDefault(id, "未知知识库"))
             .toList();
     }
 
@@ -178,15 +194,16 @@ public class KnowledgeBaseListService {
 
     /**
      * 获取知识库统计信息
-     * 总提问次数从用户消息数统计，确保多知识库提问只算一次
+     * 知识库侧指标由一条聚合查询取出；总提问次数从用户消息数统计，确保多知识库提问只算一次
      */
     public KnowledgeBaseStatsDTO getStatistics() {
+        KnowledgeBaseStatsSummaryDTO summary = knowledgeBaseRepository.aggregateStatistics();
         return new KnowledgeBaseStatsDTO(
-            knowledgeBaseRepository.count(),
+            summary.totalCount(),
             ragChatMessageRepository.countByType(MessageType.USER),  // 真正的提问次数
-            knowledgeBaseRepository.sumAccessCount(),
-            knowledgeBaseRepository.countByVectorStatus(VectorStatus.COMPLETED),
-            knowledgeBaseRepository.countByVectorStatus(VectorStatus.PROCESSING)
+            summary.totalAccessCount(),
+            summary.completedCount(),
+            summary.processingCount()
         );
     }
 

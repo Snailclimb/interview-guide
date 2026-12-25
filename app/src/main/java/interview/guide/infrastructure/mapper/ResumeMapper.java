@@ -4,9 +4,6 @@ import interview.guide.modules.interview.model.ResumeAnalysisResponse;
 import interview.guide.modules.resume.model.ResumeAnalysisEntity;
 import interview.guide.modules.resume.model.ResumeDetailDTO;
 import interview.guide.modules.resume.model.ResumeEntity;
-import interview.guide.modules.resume.model.ResumeListItemDTO;
-import interview.guide.modules.resume.repository.ResumeAnalysisRepository.LatestAnalysis;
-import interview.guide.modules.resume.repository.ResumeListRow;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -36,12 +33,6 @@ public interface ResumeMapper {
     @Mapping(target = "expressionScore", source = "expressionScore", qualifiedByName = "nullToZero")
     @Mapping(target = "projectScore", source = "projectScore", qualifiedByName = "nullToZero")
     ResumeAnalysisResponse.ScoreDetail toScoreDetail(ResumeAnalysisEntity entity);
-
-    // ========== ResumeListItemDTO 映射 ==========
-
-    @Mapping(target = "filename", source = "resume.originalFilename")
-    ResumeListItemDTO toListItemDTO(
-        ResumeListRow resume, LatestAnalysis analysis, Integer interviewCount);
 
     // ========== ResumeDetailDTO 映射 ==========
 

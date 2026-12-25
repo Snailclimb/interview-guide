@@ -52,13 +52,10 @@ public class InterviewController {
     /**
      * 列出所有面试会话（用于面试记录页）
      */
-    @GetMapping("/api/interview/sessions")
-    public Result<List<SessionListItemDTO>> listSessions() {
-        List<SessionListItemDTO> items = persistenceService.findAll().stream()
-            .map(SessionListItemDTO::from)
-            .toList();
-        return Result.success(items);
-    }
+  @GetMapping("/api/interview/sessions")
+  public Result<List<SessionListItemDTO>> listSessions() {
+    return Result.success(persistenceService.findAllListItems());
+  }
 
     /**
      * 创建面试会话

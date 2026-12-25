@@ -10,10 +10,10 @@ import interview.guide.modules.interview.model.InterviewQuestionDTO;
 import interview.guide.modules.interview.model.InterviewReportDTO;
 import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.model.InterviewSessionEntity.SessionStatus;
+import interview.guide.modules.interview.model.SessionListItemDTO;
 import interview.guide.modules.interview.model.SubmitAnswerRequest;
 import interview.guide.modules.interview.repository.InterviewAnswerRepository;
 import interview.guide.modules.interview.repository.InterviewSessionRepository;
-import interview.guide.modules.interview.repository.InterviewSessionRepository.ResumeInterviewCount;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.repository.ResumeRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,9 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * 面试持久化服务
@@ -333,18 +331,13 @@ public class InterviewPersistenceService {
         return sessionRepository.findByResumeIdOrderByCreatedAtDesc(resumeId);
     }
 
-    public Map<Long, Integer> countByResumeIds(List<Long> resumeIds) {
-        return sessionRepository.countByResumeIds(resumeIds).stream()
-            .collect(Collectors.toMap(
-                ResumeInterviewCount::getResumeId, ResumeInterviewCount::getInterviewCount));
-    }
-
-    /**
-     * 获取所有面试记录（按创建时间倒序）
-     */
-    public List<InterviewSessionEntity> findAll() {
-        return sessionRepository.findAllByOrderByCreatedAtDesc();
-    }
+  /**
+   * 获取所有面试会话列表项（只读，一条投影查询取齐列表字段，不加载实体）
+   */
+  @Transactional(readOnly = true)
+  public List<SessionListItemDTO> findAllListItems() {
+    return sessionRepository.findAllListItems();
+  }
     
     /**
      * 删除简历的所有面试会话

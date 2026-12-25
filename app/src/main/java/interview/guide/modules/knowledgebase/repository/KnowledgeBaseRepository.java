@@ -1,6 +1,8 @@
 package interview.guide.modules.knowledgebase.repository;
 
 import interview.guide.modules.knowledgebase.model.KnowledgeBaseEntity;
+import interview.guide.modules.knowledgebase.model.KnowledgeBaseNameDTO;
+import interview.guide.modules.knowledgebase.model.KnowledgeBaseStatsSummaryDTO;
 import interview.guide.modules.knowledgebase.model.QuestionGenStatus;
 import interview.guide.modules.knowledgebase.model.VectorStatus;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -82,6 +85,13 @@ public interface KnowledgeBaseRepository extends JpaRepository<KnowledgeBaseEnti
      */
     List<KnowledgeBaseEntity> findAllByOrderByQuestionCountDesc();
 
+    /**
+     * 按ID批量查询名称，仅投影 id 和 name（返回顺序不保证，调用方自行按输入顺序还原）
+     */
+    @Query("SELECT new interview.guide.modules.knowledgebase.model.KnowledgeBaseNameDTO(k.id, k.name) "
+        + "FROM KnowledgeBaseEntity k WHERE k.id IN :ids")
+    List<KnowledgeBaseNameDTO> findNamesByIdIn(@Param("ids") Collection<Long> ids);
+
     // ==================== 批量更新 ====================
 
     /**
@@ -102,15 +112,14 @@ public interface KnowledgeBaseRepository extends JpaRepository<KnowledgeBaseEnti
     long sumQuestionCount();
 
     /**
-     * 统计总访问次数
+     * 一条聚合查询取出知识库总数、总访问次数、已完成和处理中数量，空表时各项为 0
      */
-    @Query("SELECT COALESCE(SUM(k.accessCount), 0) FROM KnowledgeBaseEntity k")
-    long sumAccessCount();
-
-    /**
-     * 按向量化状态统计数量
-     */
-    long countByVectorStatus(VectorStatus vectorStatus);
+    @Query("SELECT new interview.guide.modules.knowledgebase.model.KnowledgeBaseStatsSummaryDTO("
+        + "COUNT(k), COALESCE(SUM(k.accessCount), 0), "
+        + "COUNT(CASE WHEN k.vectorStatus = 'COMPLETED' THEN 1 END), "
+        + "COUNT(CASE WHEN k.vectorStatus = 'PROCESSING' THEN 1 END)) "
+        + "FROM KnowledgeBaseEntity k")
+    KnowledgeBaseStatsSummaryDTO aggregateStatistics();
 
     /**
      * 按向量化状态查找知识库（按上传时间倒序）

@@ -6,9 +6,8 @@ import interview.guide.infrastructure.mapper.ResumeMapper;
 import interview.guide.modules.interview.model.ResumeAnalysisResponse;
 import interview.guide.modules.resume.model.ResumeAnalysisEntity;
 import interview.guide.modules.resume.model.ResumeEntity;
+import interview.guide.modules.resume.model.ResumeListItemDTO;
 import interview.guide.modules.resume.repository.ResumeAnalysisRepository;
-import interview.guide.modules.resume.repository.ResumeAnalysisRepository.LatestAnalysis;
-import interview.guide.modules.resume.repository.ResumeListRow;
 import interview.guide.modules.resume.repository.ResumeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,11 +20,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * 简历持久化服务
@@ -130,7 +126,7 @@ public class ResumePersistenceService {
      * 获取简历的最新评测结果
      */
     public Optional<ResumeAnalysisEntity> getLatestAnalysis(Long resumeId) {
-        return Optional.ofNullable(analysisRepository.findFirstByResumeIdOrderByAnalyzedAtDesc(resumeId));
+        return Optional.ofNullable(analysisRepository.findFirstByResumeIdOrderByAnalyzedAtDescIdDesc(resumeId));
     }
     
     /**
@@ -144,20 +140,16 @@ public class ResumePersistenceService {
     /**
      * 获取当前账号的所有简历列表
      */
-    public List<ResumeListRow> findAllResumes(Long userId) {
-        return resumeRepository.findByUserIdOrderByUploadedAtDescIdDesc(userId);
-    }
-
-    public Map<Long, LatestAnalysis> findLatestAnalyses(List<Long> resumeIds) {
-        return analysisRepository.findLatestByResumeIds(resumeIds).stream()
-            .collect(Collectors.toMap(LatestAnalysis::getResumeId, Function.identity()));
+    @Transactional(readOnly = true)
+    public List<ResumeListItemDTO> findAllListItems(Long userId) {
+        return resumeRepository.findAllListItems(userId);
     }
     
     /**
      * 获取简历的所有评测记录
      */
     public List<ResumeAnalysisEntity> findAnalysesByResumeId(Long resumeId) {
-        return analysisRepository.findByResumeIdOrderByAnalyzedAtDesc(resumeId);
+        return analysisRepository.findByResumeIdOrderByAnalyzedAtDescIdDesc(resumeId);
     }
     
     /**
@@ -208,7 +200,7 @@ public class ResumePersistenceService {
         ResumeEntity resume = requireOwnedResume(userId, id);
         
         // 1. 删除所有简历分析记录
-        List<ResumeAnalysisEntity> analyses = analysisRepository.findByResumeIdOrderByAnalyzedAtDesc(id);
+        List<ResumeAnalysisEntity> analyses = analysisRepository.findByResumeIdOrderByAnalyzedAtDescIdDesc(id);
         if (!analyses.isEmpty()) {
             analysisRepository.deleteAll(analyses);
             log.info("已删除 {} 条简历分析记录", analyses.size());

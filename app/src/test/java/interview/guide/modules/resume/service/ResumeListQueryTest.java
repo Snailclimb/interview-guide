@@ -59,13 +59,13 @@ class ResumeListQueryTest {
   @Autowired private DataSource db;
 
   @Test
-  @DisplayName("账号没有简历时只查一次，不执行分析和面试查询")
-  void skipsBatchQueriesForEmptyList() {
-    assertThat(loadAndCheckQueryCount(99L, 1)).isEmpty();
+  @DisplayName("账号没有简历时一次查询返回空列表")
+  void returnsEmptyListInOneQuery() {
+    assertThat(loadInOneQuery(99L)).isEmpty();
   }
 
   @Test
-  @DisplayName("同一账号有 100 份简历时仍然只执行三次查询")
+  @DisplayName("同一账号有 100 份简历时仍然只执行一次查询")
   void queryCountIsIndependentOfResumeCount() {
     var rows = IntStream.rangeClosed(101, 200)
         .mapToObj(id -> new Object[]{id, "hash-" + id, id + ".txt"})
@@ -76,12 +76,12 @@ class ResumeListQueryTest {
         VALUES (?, 3, ?, ?, CURRENT_TIMESTAMP, 0)
         """, rows);
 
-    assertThat(loadAndCheckQueryCount(3L, 3)).hasSize(100);
+    assertThat(loadInOneQuery(3L)).hasSize(100);
   }
 
   @Test
-  @DisplayName("三次查询按账号返回简历，按时间和 ID 取最新评分，面试次数独立统计")
-  void loadsOwnedResumeSummariesInThreeQueries() {
+  @DisplayName("一次查询按账号返回简历，按时间和 ID 取最新评分，面试次数独立统计")
+  void loadsOwnedResumeSummariesInOneQuery() {
     var jdbc = new JdbcTemplate(db);
     jdbc.update("""
         INSERT INTO resumes (id, user_id, file_hash, original_filename, uploaded_at,
@@ -100,7 +100,7 @@ class ResumeListQueryTest {
         VALUES ('a', 1, CURRENT_TIMESTAMP), ('b', 1, CURRENT_TIMESTAMP), ('c', 3, CURRENT_TIMESTAMP)
         """);
 
-    var items = loadAndCheckQueryCount(1L, 3);
+    var items = loadInOneQuery(1L);
     assertThat(items).extracting(ResumeListItemDTO::filename)
         .containsExactly("second.txt", "first.txt");
     var second = items.getFirst();
@@ -113,18 +113,18 @@ class ResumeListQueryTest {
     assertThat(first.interviewCount()).isEqualTo(2);
     assertThat(first.analyzeStatus()).isEqualTo(AsyncTaskStatus.COMPLETED);
     assertThat(first.accessCount()).isEqualTo(2);
-    assertThat(loadAndCheckQueryCount(2L, 3)).singleElement().satisfies(item -> {
+    assertThat(loadInOneQuery(2L)).singleElement().satisfies(item -> {
       assertThat(item.filename()).isEqualTo("other.txt");
       assertThat(item.latestScore()).isEqualTo(55);
       assertThat(item.interviewCount()).isEqualTo(1);
     });
   }
 
-  private List<ResumeListItemDTO> loadAndCheckQueryCount(long userId, long expected) {
+  private List<ResumeListItemDTO> loadInOneQuery(long userId) {
     var stats = factory.unwrap(SessionFactory.class).getStatistics();
     long before = stats.getPrepareStatementCount();
     var items = history.getAllResumes(userId);
-    assertThat(stats.getPrepareStatementCount() - before).isEqualTo(expected);
+    assertThat(stats.getPrepareStatementCount() - before).isOne();
     return items;
   }
 }

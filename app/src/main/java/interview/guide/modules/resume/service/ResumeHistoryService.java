@@ -12,12 +12,9 @@ import interview.guide.modules.resume.model.ResumeAnalysisEntity;
 import interview.guide.modules.resume.model.ResumeDetailDTO;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
-import interview.guide.modules.resume.repository.ResumeListRow;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -44,21 +41,8 @@ public class ResumeHistoryService {
     /**
      * 获取当前账号的所有简历列表
      */
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<ResumeListItemDTO> getAllResumes(Long userId) {
-        var resumes = resumePersistenceService.findAllResumes(userId);
-        if (resumes.isEmpty()) {
-            return List.of();
-        }
-
-        var ids = resumes.stream().map(ResumeListRow::getId).toList();
-        var analyses = resumePersistenceService.findLatestAnalyses(ids);
-        var counts = interviewPersistenceService.countByResumeIds(ids);
-
-        return resumes.stream()
-            .map(resume -> resumeMapper.toListItemDTO(
-                resume, analyses.get(resume.getId()), counts.getOrDefault(resume.getId(), 0)))
-            .toList();
+        return resumePersistenceService.findAllListItems(userId);
     }
 
     /**
