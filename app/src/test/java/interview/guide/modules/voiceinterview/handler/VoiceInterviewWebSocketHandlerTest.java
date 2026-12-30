@@ -1,46 +1,61 @@
 package interview.guide.modules.voiceinterview.handler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.micrometer.core.instrument.MeterRegistry;
-import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
-import interview.guide.modules.voiceinterview.context.VoiceContextCompressor;
-import interview.guide.modules.voiceinterview.service.DashscopeLlmService;
-import interview.guide.modules.voiceinterview.service.QwenAsrService;
-import interview.guide.modules.voiceinterview.service.QwenTtsService;
-import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import interview.guide.common.config.AuthProperties;
+import interview.guide.modules.auth.model.AccountPrincipal;
+import interview.guide.modules.voiceinterview.config.VoiceInterviewHandshakeInterceptor;
+import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
+import interview.guide.modules.voiceinterview.context.VoiceContextCompressor;
+import interview.guide.modules.voiceinterview.context.VoiceHistoryLoader;
+import interview.guide.modules.voiceinterview.dto.WebSocketControlMessage;
+import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository.SessionAccess;
+import interview.guide.modules.voiceinterview.service.DashscopeLlmService;
+import interview.guide.modules.voiceinterview.service.QwenAsrService;
+import interview.guide.modules.voiceinterview.service.QwenTtsService;
+import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
-import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -63,10 +78,11 @@ class VoiceInterviewWebSocketHandlerTest {
   @Mock
   private VoiceContextCompressor voiceContextCompressor;
   @Mock
-  private interview.guide.modules.voiceinterview.context.VoiceHistoryLoader voiceHistoryLoader;
+  private VoiceHistoryLoader voiceHistoryLoader;
   @Mock
   private ObjectProvider<MeterRegistry> meterRegistryProvider;
 
+  private final AuthProperties auth = new AuthProperties();
   private VoiceInterviewWebSocketHandler handler;
 
   @AfterEach
@@ -74,6 +90,111 @@ class VoiceInterviewWebSocketHandlerTest {
     if (handler != null) {
       handler.destroy();
     }
+  }
+
+  @Test
+  @DisplayName("WebSocket 结束语音面试使用握手绑定的账号和会话 ID")
+  void endsInterviewWithTheAuthenticatedSocketAccount() throws Exception {
+    handler = newHandler(new VoiceInterviewProperties());
+    var socket = mock(WebSocketSession.class);
+    when(socket.getAttributes()).thenReturn(Map.of(
+        VoiceInterviewHandshakeInterceptor.USER_ID_ATTRIBUTE, 7L,
+        VoiceInterviewHandshakeInterceptor.SESSION_ID_ATTRIBUTE, 42L));
+
+    fieldMap("sessions").put(42L, socket);
+    when(interviewService.findSessionAccess(any())).thenReturn(Map.of(42L, new SessionAccess(42L, 7L, null)));
+    String payload = """
+        {"type":"control","action":"end_interview","data":{"userId":99,"sessionId":99}}
+        """;
+    var json = new ObjectMapper().readTree(payload);
+    when(objectMapper.readTree(payload)).thenReturn(json);
+    when(objectMapper.treeToValue(json, WebSocketControlMessage.class)).thenReturn(
+        WebSocketControlMessage.builder().action("end_interview").data(Map.of("userId", 99, "sessionId", 99)).build());
+
+    handler.handleTextMessage(socket, new TextMessage(payload));
+
+    verify(interviewService).endSession(7L, 42L);
+  }
+
+  @Test
+  @DisplayName("禁用账号或改密后，既有语音连接在控制消息执行前关闭")
+  void rejectsRevokedLogin() throws Exception {
+    auth.setEnabled(true);
+    handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
+    var principal = mock(AccountPrincipal.class);
+    when(principal.getUserId()).thenReturn(7L);
+    var http = new MockHttpSession();
+    var token = UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of());
+    http.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+        new SecurityContextImpl(token));
+    var socket = mock(WebSocketSession.class);
+    when(socket.getAttributes()).thenReturn(Map.of(
+        VoiceInterviewHandshakeInterceptor.HTTP_SESSION_ATTRIBUTE, http,
+        VoiceInterviewHandshakeInterceptor.USER_ID_ATTRIBUTE, 7L,
+        VoiceInterviewHandshakeInterceptor.SESSION_ID_ATTRIBUTE, 42L));
+    fieldMap("sessions").put(42L, socket);
+    when(interviewService.findSessionAccess(any()))
+        .thenReturn(Map.of(42L, new SessionAccess(42L, 7L, 0L)))
+        .thenReturn(Map.of(42L, new SessionAccess(42L, 7L, 1L)));
+    handler.checkActiveSessions();
+    verify(socket, never()).close(any());
+    handler.handleTextMessage(socket, new TextMessage("""
+        {"type":"control","action":"end_interview"}
+        """));
+    verify(socket).close(CloseStatus.POLICY_VIOLATION);
+    verify(interviewService, never()).endSession(anyLong(), anyLong());
+  }
+
+  @Test
+  @DisplayName("HTTP 会话退出后，后台检查关闭空闲语音连接")
+  void closesLoggedOutSocket() throws Exception {
+    auth.setEnabled(true);
+    handler = newHandler(new VoiceInterviewProperties());
+    var http = new MockHttpSession();
+    var socket = mock(WebSocketSession.class);
+    when(socket.getAttributes()).thenReturn(Map.of(
+        VoiceInterviewHandshakeInterceptor.HTTP_SESSION_ATTRIBUTE, http,
+        VoiceInterviewHandshakeInterceptor.USER_ID_ATTRIBUTE, 7L,
+        VoiceInterviewHandshakeInterceptor.SESSION_ID_ATTRIBUTE, 42L));
+    fieldMap("sessions").put(42L, socket);
+    when(interviewService.findSessionAccess(any())).thenReturn(Map.of(42L, new SessionAccess(42L, 7L, 0L)));
+    http.invalidate();
+    handler.checkActiveSessions();
+    verify(socket).close(CloseStatus.POLICY_VIOLATION);
+  }
+
+  @Test
+  @DisplayName("重新连接先清理旧识别服务，再启动本次识别")
+  void replacesActiveTranscription() throws Exception {
+    handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
+    var old = mock(WebSocketSession.class);
+    prepareSttState(42L, old, false);
+    var current = mock(WebSocketSession.class);
+    when(current.getAttributes()).thenReturn(Map.of(
+        VoiceInterviewHandshakeInterceptor.USER_ID_ATTRIBUTE, 7L,
+        VoiceInterviewHandshakeInterceptor.SESSION_ID_ATTRIBUTE, 42L));
+    when(interviewService.findSessionAccess(any())).thenReturn(Map.of(42L, new SessionAccess(42L, 7L, null)));
+    handler.afterConnectionEstablished(current);
+
+    var calls = inOrder(old, sttService);
+    calls.verify(old).close(CloseStatus.NORMAL);
+    calls.verify(sttService).stopTranscription(42L);
+    calls.verify(sttService).startTranscription(eq(42L), any(), any(), any(), any());
+  }
+
+  @Test
+  @DisplayName("旧连接的关闭回调不会删除新连接或结束面试")
+  void ignoresSupersededSocket() throws Exception {
+    handler = newHandler(new VoiceInterviewProperties());
+    var old = mock(WebSocketSession.class);
+    when(old.getAttributes()).thenReturn(Map.of(VoiceInterviewHandshakeInterceptor.SESSION_ID_ATTRIBUTE, 42L));
+    var current = mock(WebSocketSession.class);
+    prepareSttState(42L, current, false);
+    handler.afterConnectionClosed(old, CloseStatus.NORMAL);
+    assertThat(fieldMap("sessions").get(42L)).isSameAs(current);
+    assertThat(fieldMap("sessionStates")).containsKey(42L);
+    verify(sttService, never()).stopTranscription(42L);
+    verify(interviewService, never()).endSessionIfInProgress(42L);
   }
 
   @Test
@@ -119,9 +240,9 @@ class VoiceInterviewWebSocketHandlerTest {
   void shouldIgnoreLatePartialAfterPreviousTurnWasSubmitted() throws Exception {
     WebSocketSession session = mock(WebSocketSession.class);
     handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
-    prepareSttState("49", session, true);
+    prepareSttState(49L, session, true);
 
-    invokeHandleSttResult("49", "这是上一轮回答", false);
+    invokeHandleSttResult(49L, "这是上一轮回答", false);
 
     verify(session, never()).sendMessage(any(TextMessage.class));
   }
@@ -132,9 +253,9 @@ class VoiceInterviewWebSocketHandlerTest {
     WebSocketSession session = mock(WebSocketSession.class);
     when(session.isOpen()).thenReturn(true);
     handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
-    prepareSttState("49", session, false);
+    prepareSttState(49L, session, false);
 
-    invokeHandleSttResult("49", "这是当前轮回答", false);
+    invokeHandleSttResult(49L, "这是当前轮回答", false);
 
     ArgumentCaptor<TextMessage> messageCaptor = ArgumentCaptor.forClass(TextMessage.class);
     verify(session).sendMessage(messageCaptor.capture());
@@ -149,24 +270,24 @@ class VoiceInterviewWebSocketHandlerTest {
     var session = mock(WebSocketSession.class);
     when(session.isOpen()).thenReturn(true);
     handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
-    prepareSttState("49", session, false);
+    prepareSttState(49L, session, false);
     doAnswer(call -> {
       Consumer<Throwable> error = call.getArgument(4);
       error.accept(new QwenAsrService.MissingApiKeyException());
       return null;
-    }).when(sttService).startTranscription(anyString(), any(), any(), any(), any());
+    }).when(sttService).startTranscription(anyLong(), any(), any(), any(), any());
 
-    ReflectionTestUtils.invokeMethod(handler, "startDashScopeStt", "49", session);
+    ReflectionTestUtils.invokeMethod(handler, "startDashScopeStt", 49L, session);
     var scheduler = (ScheduledThreadPoolExecutor) ReflectionTestUtils.getField(handler, "utteranceMergeScheduler");
     assertThat(scheduler.getQueue()).isEmpty();
-    ReflectionTestUtils.invokeMethod(handler, "checkAsrReadyOrRetry", "49", session, 0);
-    ReflectionTestUtils.invokeMethod(handler, "handleUserAudio", "49", "AA==");
+    ReflectionTestUtils.invokeMethod(handler, "checkAsrReadyOrRetry", 49L, session, 0);
+    ReflectionTestUtils.invokeMethod(handler, "handleUserAudio", 49L, "AA==");
 
     var messages = ArgumentCaptor.forClass(TextMessage.class);
     verify(session).sendMessage(messages.capture());
     assertThat(messages.getValue().getPayload()).contains("请先配置百炼 ASR API Key");
-    verify(sttService, never()).restartTranscription(anyString(), any(), any(), any(), any());
-    verify(sttService, never()).sendAudio(anyString(), any());
+    verify(sttService, never()).restartTranscription(anyLong(), any(), any(), any(), any());
+    verify(sttService, never()).sendAudio(anyLong(), any());
   }
 
   @Test
@@ -175,9 +296,9 @@ class VoiceInterviewWebSocketHandlerTest {
     var session = mock(WebSocketSession.class);
     when(session.isOpen()).thenReturn(true);
     handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
-    prepareSttState("49", session, false);
-    ReflectionTestUtils.invokeMethod(handler, "checkAsrReadyOrRetry", "49", session, 0);
-    verify(sttService).restartTranscription(anyString(), any(), any(), any(), any());
+    prepareSttState(49L, session, false);
+    ReflectionTestUtils.invokeMethod(handler, "checkAsrReadyOrRetry", 49L, session, 0);
+    verify(sttService).restartTranscription(anyLong(), any(), any(), any(), any());
     var messages = ArgumentCaptor.forClass(TextMessage.class);
     verify(session).sendMessage(messages.capture());
     assertThat(messages.getValue().getPayload()).contains("asr_reconnecting");
@@ -198,13 +319,14 @@ class VoiceInterviewWebSocketHandlerTest {
         interviewService,
         voiceContextCompressor,
         voiceHistoryLoader,
+        auth,
         properties,
         meterRegistryProvider
     );
   }
 
   private void prepareSttState(
-      String sessionId,
+      Long sessionId,
       WebSocketSession session,
       boolean processing) throws Exception {
     fieldMap("sessions").put(sessionId, session);
@@ -221,20 +343,20 @@ class VoiceInterviewWebSocketHandlerTest {
   }
 
   private void invokeHandleSttResult(
-      String sessionId,
+      Long sessionId,
       String text,
       boolean finalSegment) throws Exception {
     Method method = VoiceInterviewWebSocketHandler.class.getDeclaredMethod(
-        "handleSttResult", String.class, String.class, boolean.class);
+        "handleSttResult", Long.class, String.class, boolean.class);
     method.setAccessible(true);
     method.invoke(handler, sessionId, text, finalSegment);
   }
 
   @SuppressWarnings("unchecked")
-  private Map<String, Object> fieldMap(String fieldName) throws Exception {
+  private Map<Long, Object> fieldMap(String fieldName) throws Exception {
     Field field = VoiceInterviewWebSocketHandler.class.getDeclaredField(fieldName);
     field.setAccessible(true);
-    return (Map<String, Object>) field.get(handler);
+    return (Map<Long, Object>) field.get(handler);
   }
   @Nested
   @DisplayName("STT 日志隐私")
@@ -267,12 +389,12 @@ class VoiceInterviewWebSocketHandlerTest {
       WebSocketSession session = mock(WebSocketSession.class);
       when(session.isOpen()).thenReturn(true);
       handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
-      prepareSttState("51", session, true);
+      prepareSttState(51L, session, true);
 
-      invokeHandleSttResult("51", lateMarker, false);
+      invokeHandleSttResult(51L, lateMarker, false);
 
-      prepareSttState("52", session, false);
-      invokeHandleSttResult("52", finalMarker, true);
+      prepareSttState(52L, session, false);
+      invokeHandleSttResult(52L, finalMarker, true);
 
       StringBuilder logs = new StringBuilder();
       for (ILoggingEvent event : logAppender.list) {

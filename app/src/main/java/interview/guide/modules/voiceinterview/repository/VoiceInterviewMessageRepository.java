@@ -2,6 +2,8 @@ package interview.guide.modules.voiceinterview.repository;
 
 import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
@@ -44,6 +46,19 @@ public interface VoiceInterviewMessageRepository extends JpaRepository<VoiceInte
     Optional<VoiceInterviewMessageEntity>
         findFirstBySessionIdAndUserRecognizedTextIsNullAndAiGeneratedTextIsNotNullOrderBySequenceNumDesc(
             Long sessionId);
+
+    interface MessageCount {
+        Long getSessionId();
+        Long getTotal();
+    }
+
+    @Query("""
+        SELECT m.sessionId AS sessionId, count(m) AS total
+        FROM VoiceInterviewMessageEntity m
+        WHERE m.sessionId IN :ids AND m.messageType <> :excluded
+        GROUP BY m.sessionId
+        """)
+    List<MessageCount> countBySessionIds(@Param("ids") List<Long> ids, @Param("excluded") String excluded);
 
     long countBySessionId(Long sessionId);
 

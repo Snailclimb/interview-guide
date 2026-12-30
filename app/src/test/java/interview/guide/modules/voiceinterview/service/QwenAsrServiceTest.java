@@ -65,11 +65,11 @@ class QwenAsrServiceTest {
     asrService.setApiKey("");
     assertDoesNotThrow(asrService::init);
     var errors = new ArrayList<Throwable>();
-    asrService.startTranscription("text-only", text -> {}, errors::add);
+    asrService.startTranscription(3L, text -> {}, errors::add);
     assertEquals(1, errors.size());
     assertInstanceOf(QwenAsrService.MissingApiKeyException.class, errors.getFirst());
     assertTrue(errors.getFirst().getMessage().contains("ASR API Key"));
-    assertFalse(asrService.hasActiveSession("text-only"));
+    assertFalse(asrService.hasActiveSession(3L));
   }
 
   @Test
@@ -99,9 +99,9 @@ class QwenAsrServiceTest {
       }
     }
 
-    private void startSessions(String... ids) throws Exception {
+    private void startSessions(Long... ids) throws Exception {
       var pending = new ArrayList<CompletableFuture<Void>>();
-      for (String id : ids) {
+      for (Long id : ids) {
         var ready = new CompletableFuture<Void>();
         pending.add(ready);
         asrService.startTranscription(id, text -> {}, null,
@@ -128,46 +128,46 @@ class QwenAsrServiceTest {
     @Test
     @DisplayName("连接并配置成功后可发送 Base64 编码的音频")
     void testStartTranscription() throws Exception {
-      startSessions("session-1");
-      asrService.sendAudio("session-1", new byte[]{1, 2, 3});
+      startSessions(1L);
+      asrService.sendAudio(1L, new byte[]{1, 2, 3});
       verify(sdk.constructed().getFirst()).appendAudio("AQID");
     }
 
     @Test
     @DisplayName("停止识别时先结束会话，再关闭连接并移除会话")
     void testStopTranscription() throws Exception {
-      startSessions("session-1");
-      asrService.stopTranscription("session-1");
-      assertFalse(asrService.hasActiveSession("session-1"));
+      startSessions(1L);
+      asrService.stopTranscription(1L);
+      assertFalse(asrService.hasActiveSession(1L));
       verifyStopped(sdk.constructed().getFirst());
     }
 
     @Test
     @DisplayName("并发建立两个会话时，停止其中一个不影响另一个")
     void testMultipleSessions() throws Exception {
-      startSessions("session-1", "session-2");
+      startSessions(1L, 2L);
       var first = sdk.constructed().getFirst();
       var second = sdk.constructed().getLast();
 
-      asrService.stopTranscription("session-1");
-      assertFalse(asrService.hasActiveSession("session-1"));
+      asrService.stopTranscription(1L);
+      assertFalse(asrService.hasActiveSession(1L));
       verifyStopped(first);
-      assertTrue(asrService.isReady("session-2"));
+      assertTrue(asrService.isReady(2L));
       verify(second, never()).endSession();
       verify(second, never()).close();
 
-      asrService.stopTranscription("session-2");
-      assertFalse(asrService.hasActiveSession("session-2"));
+      asrService.stopTranscription(2L);
+      assertFalse(asrService.hasActiveSession(2L));
       verifyStopped(second);
     }
 
     @Test
     @DisplayName("销毁服务时结束并关闭全部活跃会话")
     void testDestroy() throws Exception {
-      startSessions("session-1", "session-2");
+      startSessions(1L, 2L);
       assertDoesNotThrow(asrService::destroy);
-      assertFalse(asrService.hasActiveSession("session-1"));
-      assertFalse(asrService.hasActiveSession("session-2"));
+      assertFalse(asrService.hasActiveSession(1L));
+      assertFalse(asrService.hasActiveSession(2L));
       for (var connection : sdk.constructed()) {
         verifyStopped(connection);
       }
@@ -182,7 +182,7 @@ class QwenAsrServiceTest {
     byte[] audioData = new byte[1024];
 
     assertThrows(IllegalStateException.class, () -> {
-      asrService.sendAudio("non-existent-session", audioData);
+      asrService.sendAudio(4L, audioData);
     });
   }
 
@@ -272,9 +272,9 @@ class QwenAsrServiceTest {
       return sb.toString();
     }
 
-    private void invokeHandleServerEvent(String sessionId, JsonObject message) throws Exception {
+    private void invokeHandleServerEvent(Long sessionId, JsonObject message) throws Exception {
       Method method = QwenAsrService.class.getDeclaredMethod(
-          "handleServerEvent", String.class, JsonObject.class,
+          "handleServerEvent", Long.class, JsonObject.class,
           Consumer.class, Consumer.class,
           Consumer.class);
       method.setAccessible(true);
@@ -292,7 +292,7 @@ class QwenAsrServiceTest {
           "{\"type\":\"conversation.item.input_audio_transcription.completed\","
               + "\"transcript\":\"" + marker + "\",\"language\":\"zh\"}").getAsJsonObject();
 
-      invokeHandleServerEvent("sess-log-1", message);
+      invokeHandleServerEvent(5L, message);
 
       assertTrue(capturedLogs().contains("textLength: " + marker.length()));
       assertFalse(capturedLogs().contains(marker));
@@ -306,9 +306,9 @@ class QwenAsrServiceTest {
           "{\"type\":\"conversation.item.input_audio_transcription.failed\","
               + "\"transcript\":\"" + marker + "\"}").getAsJsonObject();
 
-      invokeHandleServerEvent("sess-log-2", message);
+      invokeHandleServerEvent(6L, message);
 
-      assertTrue(capturedLogs().contains("sess-log-2"));
+      assertTrue(capturedLogs().contains("6"));
       assertFalse(capturedLogs().contains(marker));
     }
 
@@ -320,7 +320,7 @@ class QwenAsrServiceTest {
           "{\"type\":\"conversation.item.input_audio_transcription.unknown\","
               + "\"transcript\":\"" + marker + "\"}").getAsJsonObject();
 
-      invokeHandleServerEvent("sess-log-3", message);
+      invokeHandleServerEvent(7L, message);
 
       assertTrue(capturedLogs().contains(
             "conversation.item.input_audio_transcription.unknown"));

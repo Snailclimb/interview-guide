@@ -3,6 +3,9 @@ package interview.guide.modules.voiceinterview.integration;
 import com.sun.net.httpserver.HttpServer;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.config.LlmProviderProperties;
+import interview.guide.common.exception.BusinessException;
+import interview.guide.modules.auth.model.AccountRole;
+import interview.guide.modules.auth.model.UserAccountEntity;
 import interview.guide.modules.llmprovider.model.LlmProviderEntity;
 import interview.guide.modules.llmprovider.repository.LlmProviderRepository;
 import interview.guide.modules.llmprovider.service.ApiKeyEncryptionService;
@@ -14,10 +17,7 @@ import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProduc
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,11 +40,19 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.transaction.annotation.Transactional;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -57,7 +65,7 @@ class VoiceInterviewIntegrationTest {
 
     @ImportAutoConfiguration({DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class})
     @EnableTransactionManagement
-    @EntityScan(basePackageClasses = {VoiceInterviewSessionEntity.class, LlmProviderEntity.class})
+    @EntityScan(basePackageClasses = {VoiceInterviewSessionEntity.class, LlmProviderEntity.class, UserAccountEntity.class})
     @EnableJpaRepositories(basePackageClasses = {VoiceInterviewSessionRepository.class, LlmProviderRepository.class})
     @EnableConfigurationProperties({VoiceInterviewProperties.class, LlmProviderProperties.class})
     @Import({VoiceInterviewService.class, LlmProviderRegistry.class, ApiKeyEncryptionService.class,
@@ -99,7 +107,7 @@ class VoiceInterviewIntegrationTest {
     @Test
     @DisplayName("创建语音会话后按默认 Provider 从本地服务取得面试回复")
     void resolvesVoiceClientForSession() {
-        var result = voiceInterviewService.createSession(CreateSessionRequest.builder().build());
+        var result = voiceInterviewService.createSession(1L, CreateSessionRequest.builder().build());
         var session = sessionRepository.findById(result.getSessionId()).orElseThrow();
         assertEquals("面试开始", registry.getVoiceChatClient(session.getLlmProvider())
             .prompt("开始").call().content());
@@ -120,6 +128,51 @@ class VoiceInterviewIntegrationTest {
         sessionRepository.deleteAll();
     }
 
+    @Test
+    @DisplayName("其他账号不能列出、读取、暂停、结束或删除语音面试")
+    void isolatesVoiceSessions() {
+        var request = CreateSessionRequest.builder().build();
+        Long id = voiceInterviewService.createSession(2L, request).getSessionId();
+        assertTrue(voiceInterviewService.getAllSessions(1L, null).isEmpty());
+        var mine = voiceInterviewService.getAllSessions(2L, "IN_PROGRESS");
+        assertEquals(1, mine.size());
+        assertEquals(id, mine.getFirst().getSessionId());
+        assertEquals(0L, mine.getFirst().getMessageCount());
+        assertFalse(voiceInterviewService.ownsSession(1L, id));
+        assertThrows(BusinessException.class, () -> voiceInterviewService.getConversationHistoryDTO(1L, id));
+        assertThrows(BusinessException.class, () -> voiceInterviewService.pauseSession(1L, id, "pause"));
+        assertThrows(BusinessException.class, () -> voiceInterviewService.endSession(1L, id));
+        assertThrows(BusinessException.class, () -> voiceInterviewService.deleteSession(1L, id));
+        assertTrue(voiceInterviewService.ownsSession(2L, id));
+        var access = voiceInterviewService.findSessionAccess(List.of(id));
+        assertEquals(2L, access.get(id).userId());
+        assertEquals("IN_PROGRESS", voiceInterviewService.getSessionDTO(2L, id).getStatus());
+    }
+
+    @Test
+    @Transactional
+    @DisplayName("语音连接批量校验读取最新账号版本，禁用后无有效版本，已删除的会话不返回")
+    void readsAccessForActiveSockets(@Autowired EntityManager entityManager) {
+        var account = new UserAccountEntity();
+        account.setUsername("voice-owner");
+        account.setRole(AccountRole.USER);
+        entityManager.persist(account);
+        var request = CreateSessionRequest.builder().build();
+        var first = voiceInterviewService.createSession(account.getId(), request).getSessionId();
+        var second = voiceInterviewService.createSession(account.getId(), request).getSessionId();
+        var ids = List.of(first, second);
+        assertEquals(0L, voiceInterviewService.findSessionAccess(ids).get(first).sessionVersion());
+
+        account.revokeSessions();
+        sessionRepository.deleteById(second);
+        var access = voiceInterviewService.findSessionAccess(ids);
+        assertEquals(1L, access.get(first).sessionVersion());
+        assertFalse(access.containsKey(second));
+
+        account.setEnabled(false);
+        assertNull(voiceInterviewService.findSessionAccess(ids).get(first).sessionVersion());
+    }
+
     @Nested
     @DisplayName("完整面试流程测试")
     class CompleteInterviewFlowTests {
@@ -137,7 +190,7 @@ class VoiceInterviewIntegrationTest {
                 .plannedDuration(30)
                 .build();
 
-            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(createRequest);
+            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(1L, createRequest);
 
             assertNotNull(sessionResponse);
             assertNotNull(sessionResponse.getSessionId());
@@ -162,8 +215,7 @@ class VoiceInterviewIntegrationTest {
             assertFalse(shouldTransition, "Should not transition with low question count");
 
             // Step 3: End session
-            String sessionIdStr = sessionId.toString();
-            voiceInterviewService.endSession(sessionIdStr);
+            voiceInterviewService.endSession(1L, sessionId);
 
             // Verify session status
             VoiceInterviewSessionEntity endedSession = sessionRepository.findById(sessionId).orElse(null);
@@ -184,7 +236,7 @@ class VoiceInterviewIntegrationTest {
                 .plannedDuration(20)
                 .build();
 
-            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(request);
+            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(1L, request);
             Long sessionId = sessionResponse.getSessionId();
 
             // Initial phase should be INTRO
@@ -213,7 +265,7 @@ class VoiceInterviewIntegrationTest {
                 .plannedDuration(25)
                 .build();
 
-            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(request);
+            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(1L, request);
             Long sessionId = sessionResponse.getSessionId();
 
             // Verify database persistence
@@ -240,7 +292,7 @@ class VoiceInterviewIntegrationTest {
                 .plannedDuration(45)
                 .build();
 
-            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(request);
+            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(1L, request);
             Long sessionId = sessionResponse.getSessionId();
 
             VoiceInterviewSessionEntity session = sessionRepository.findById(sessionId).orElseThrow();
@@ -277,12 +329,7 @@ class VoiceInterviewIntegrationTest {
         @DisplayName("处理无效的会话ID")
         void testInvalidSessionId() {
             // Try to end a non-existent session
-            String invalidSessionId = "99999";
-
-            // Service should handle non-existent session gracefully (no exception)
-            assertDoesNotThrow(() -> {
-                voiceInterviewService.endSession(invalidSessionId);
-            });
+            assertThrows(BusinessException.class, () -> voiceInterviewService.endSession(1L, 99999L));
         }
 
         @Test
@@ -293,7 +340,7 @@ class VoiceInterviewIntegrationTest {
                 .skillId("ali-p8")
                 .build();
 
-            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(request);
+            SessionResponseDTO sessionResponse = voiceInterviewService.createSession(1L, request);
 
             assertNotNull(sessionResponse);
             assertNotNull(sessionResponse.getSessionId());
@@ -310,7 +357,7 @@ class VoiceInterviewIntegrationTest {
                     .plannedDuration(30)
                     .build();
 
-                SessionResponseDTO sessionResponse = voiceInterviewService.createSession(request);
+                SessionResponseDTO sessionResponse = voiceInterviewService.createSession(1L, request);
 
                 assertNotNull(sessionResponse, "Session should be created for role: " + roleType);
                 assertEquals(roleType, sessionResponse.getRoleType());
