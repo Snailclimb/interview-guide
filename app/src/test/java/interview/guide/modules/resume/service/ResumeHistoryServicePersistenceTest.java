@@ -280,6 +280,7 @@ class ResumeHistoryServicePersistenceTest {
 
   private InterviewSessionEntity interview(ResumeEntity resume, SessionStatus status, String sourceType) {
     InterviewSessionEntity session = new InterviewSessionEntity();
+    session.setUserId(resume == null ? 1L : resume.getUserId());
     session.setSessionId(UUID.randomUUID().toString());
     session.setResume(resume);
     session.setStatus(status);

@@ -3,10 +3,13 @@ package interview.guide.modules.resume.service;
 import interview.guide.common.transaction.TransactionalExecutor;
 import interview.guide.infrastructure.file.FileStorageService;
 import interview.guide.modules.interview.service.InterviewPersistenceService;
+import interview.guide.modules.interview.service.InterviewSessionService;
 import interview.guide.modules.resume.model.ResumeEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * 简历删除服务
@@ -19,6 +22,7 @@ public class ResumeDeleteService {
     
     private final ResumePersistenceService persistenceService;
     private final InterviewPersistenceService interviewPersistenceService;
+    private final InterviewSessionService interviewSessionService;
     private final FileStorageService storageService;
     private final TransactionalExecutor transactionalExecutor;
     
@@ -31,14 +35,21 @@ public class ResumeDeleteService {
     public void deleteResume(Long userId, Long id) {
         log.info("收到删除简历请求: id={}", id);
 
-        String storageKey = transactionalExecutor.call(() -> {
+        DeletedResume deleted = transactionalExecutor.call(() -> {
             ResumeEntity resume = persistenceService.requireOwnedResume(userId, id);
-            interviewPersistenceService.deleteSessionsByResumeId(id);
+            List<String> sessionIds = interviewPersistenceService.deleteSessionsByResumeId(userId, id);
             persistenceService.deleteResume(userId, id);
-            return resume.getStorageKey();
+            return new DeletedResume(resume.getStorageKey(), sessionIds);
         });
 
-        // 数据库事务提交后再清理存储文件，避免事务内调用 S3。
+        for (String sessionId : deleted.sessionIds()) {
+            try {
+                interviewSessionService.clearDeletedSessionCache(userId, sessionId);
+            } catch (Exception e) {
+                log.warn("简历已删除，清理会话缓存失败: sessionId={}", sessionId, e);
+            }
+        }
+        String storageKey = deleted.storageKey();
         try {
             storageService.deleteResume(storageKey);
         } catch (Exception e) {
@@ -47,5 +58,7 @@ public class ResumeDeleteService {
 
         log.info("简历删除完成: id={}", id);
     }
+
+    private record DeletedResume(String storageKey, List<String> sessionIds) {}
 }
 

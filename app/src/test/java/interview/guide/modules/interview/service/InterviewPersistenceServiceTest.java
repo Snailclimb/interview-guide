@@ -3,7 +3,6 @@ package interview.guide.modules.interview.service;
 import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.repository.InterviewAnswerRepository;
 import interview.guide.modules.interview.repository.InterviewSessionRepository;
-import interview.guide.modules.resume.repository.ResumeRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,8 +27,6 @@ class InterviewPersistenceServiceTest {
   @Mock
   private InterviewAnswerRepository answerRepository;
 
-  @Mock
-  private ResumeRepository resumeRepository;
 
   private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -40,8 +37,8 @@ class InterviewPersistenceServiceTest {
     when(sessionRepository.save(any(InterviewSessionEntity.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 
-    service.saveSession("sid1", null, 1, List.of(), "dashscope",
-        "knowledge-base", "mid", "KNOWLEDGE_BASE", 9L, "MySQL");
+    service.saveSession(1L, "sid1", null, List.of(), "dashscope",
+        "knowledge-base", "mid", null, 9L, "MySQL");
 
     ArgumentCaptor<InterviewSessionEntity> captor = ArgumentCaptor.forClass(InterviewSessionEntity.class);
     verify(sessionRepository).save(captor.capture());
@@ -58,7 +55,7 @@ class InterviewPersistenceServiceTest {
     when(sessionRepository.save(any(InterviewSessionEntity.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 
-    service.saveSession("sid2", null, 1, List.of(), "dashscope", "java-backend", "mid");
+    service.saveSession(2L, "sid2", null, List.of(), "dashscope", "java-backend", "mid", null, null, null);
 
     ArgumentCaptor<InterviewSessionEntity> captor = ArgumentCaptor.forClass(InterviewSessionEntity.class);
     verify(sessionRepository).save(captor.capture());
@@ -72,7 +69,6 @@ class InterviewPersistenceServiceTest {
     return new InterviewPersistenceService(
         sessionRepository,
         answerRepository,
-        resumeRepository,
         objectMapper
     );
   }
