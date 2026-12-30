@@ -107,57 +107,40 @@ export default function Layout({ authEnabled = false, session = null, onLogout }
   };
 
   // 按业务模块组织的导航项
-  const navGroups: NavGroup[] = isOrdinaryUser
-    ? [
+  const navGroups: NavGroup[] = [
+    {
+      id: 'interview',
+      title: '面试准备',
+      items: [
+        { id: 'resumes', path: '/history', label: '简历管理', icon: FileStack, description: '管理简历，AI 分析' },
+        { id: 'interview-hub', path: '/interview-hub', label: '模拟面试', icon: Sparkles, description: '文字/语音面试练习' },
+        { id: 'interviews', path: '/interviews', label: '面试记录', icon: Users, description: '查看面试历史' },
+        { id: 'interview-schedule', path: '/interview-schedule', label: '面试日程', icon: Calendar, description: '管理面试安排' },
+      ],
+    },
+    {
+      id: 'knowledge',
+      title: '知识库',
+      items: [
+        { id: 'kb-manage', path: '/knowledgebase', label: '知识库管理', icon: Database, description: '管理知识文档' },
+        { id: 'kb-interview', path: '/knowledgebase-interview', label: '知识库面试', icon: BookOpen, description: '题库维护与面试' },
+        { id: 'chat', path: '/knowledgebase/chat', label: '问答助手', icon: MessageSquare, description: '基于知识库问答' },
+      ],
+    },
+    {
+      id: 'system',
+      title: '系统',
+      items: [
         {
-          id: 'interview',
-          title: '面试准备',
-          items: [
-            { id: 'resumes', path: '/history', label: '简历管理', icon: FileStack, description: '管理简历，AI 分析' },
-          ],
+          id: 'settings',
+          path: ROUTES.settings,
+          label: isOrdinaryUser ? '账号设置' : '设置',
+          icon: Settings,
+          description: isOrdinaryUser ? '修改个人登录密码' : authEnabled ? '管理模型、语音与账号' : '管理模型和语音服务',
         },
-        {
-          id: 'system',
-          title: '系统',
-          items: [
-            { id: 'settings', path: ROUTES.settings, label: '账号设置', icon: Settings, description: '修改个人登录密码' },
-          ],
-        },
-      ]
-    : [
-        {
-          id: 'interview',
-          title: '面试准备',
-          items: [
-            { id: 'resumes', path: '/history', label: '简历管理', icon: FileStack, description: '管理简历，AI 分析' },
-            { id: 'interview-hub', path: '/interview-hub', label: '模拟面试', icon: Sparkles, description: '文字/语音面试练习' },
-            { id: 'interviews', path: '/interviews', label: '面试记录', icon: Users, description: '查看面试历史' },
-            { id: 'interview-schedule', path: '/interview-schedule', label: '面试日程', icon: Calendar, description: '管理面试安排' },
-          ],
-        },
-        {
-          id: 'knowledge',
-          title: '知识库',
-          items: [
-            { id: 'kb-manage', path: '/knowledgebase', label: '知识库管理', icon: Database, description: '管理知识文档' },
-            { id: 'kb-interview', path: '/knowledgebase-interview', label: '知识库面试', icon: BookOpen, description: '题库维护与面试' },
-            { id: 'chat', path: '/knowledgebase/chat', label: '问答助手', icon: MessageSquare, description: '基于知识库问答' },
-          ],
-        },
-        {
-          id: 'system',
-          title: '系统',
-          items: [
-            {
-              id: 'settings',
-              path: ROUTES.settings,
-              label: '设置',
-              icon: Settings,
-              description: authEnabled ? '管理模型、语音与账号' : '管理模型和语音服务',
-            },
-          ],
-        },
-      ];
+      ],
+    },
+  ].filter(group => !isOrdinaryUser || group.id !== 'knowledge');
 
   // 判断当前页面是否匹配导航项
   const isActive = (path: string) => {

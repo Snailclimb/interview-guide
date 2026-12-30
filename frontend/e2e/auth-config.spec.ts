@@ -85,12 +85,12 @@ test('缺失认证开关时拒绝进入业务页面，明确关闭认证后才�
   await expect(page).toHaveURL(/\/upload$/);
 });
 
-for (const { mode, authEnabled, admin, canInterview } of [
-  { mode: '普通用户', authEnabled: true, admin: false, canInterview: false },
-  { mode: '管理员', authEnabled: true, admin: true, canInterview: true },
-  { mode: '单人模式', authEnabled: false, admin: false, canInterview: true },
+for (const { mode, authEnabled, admin } of [
+  { mode: '普通用户', authEnabled: true, admin: false },
+  { mode: '管理员', authEnabled: true, admin: true },
+  { mode: '单人模式', authEnabled: false, admin: false },
 ]) {
-  test(`${mode}简历列表和删除提示${canInterview ? '显示' : '隐藏'}面试信息`, async ({ page }) => {
+  test(`${mode}简历列表和删除提示显示面试信息`, async ({ page }) => {
     await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
     await page.route('**/api/auth/config', route =>
       success(route, { authEnabled, registrationEnabled: false }));
@@ -104,17 +104,38 @@ for (const { mode, authEnabled, admin, canInterview } of [
     await page.goto('/history');
     const table = page.getByRole('table');
     await expect(table.getByText('简历1.pdf')).toBeVisible();
-    const count = canInterview ? 1 : 0;
-    await expect(table.getByRole('columnheader', { name: '面试状态' })).toHaveCount(count);
+    await expect(table.getByRole('columnheader', { name: '面试状态' })).toHaveCount(1);
     for (const name of ['待面试', '已完成']) {
-      await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(count);
+      await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(1);
     }
 
     await table.getByRole('row', { name: /简历1\.pdf/ }).getByRole('button', { name: '删除简历' }).click();
     await expect(page.getByText('简历评价记录', { exact: true })).toBeVisible();
-    await expect(page.getByText('所有模拟面试记录', { exact: true })).toHaveCount(count);
+    await expect(page.getByText('所有模拟面试记录', { exact: true })).toHaveCount(1);
     await page.getByRole('button', { name: '取消' }).click();
     await expect(page.getByText('简历评价记录', { exact: true })).toHaveCount(0);
     await expect(table.getByText('简历1.pdf')).toBeVisible();
   });
 }
+
+test('普通账号可进入模拟面试、记录和日程，知识库仍不开放', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+  await page.route('**/api/auth/config', route =>
+    success(route, { authEnabled: true, registrationEnabled: false }));
+  await page.route('**/api/auth/session', route =>
+    success(route, { id: 2, username: 'alice', admin: false }));
+  for (const path of ['resumes', 'interview/skills', 'interview/sessions',
+    'voice-interview/sessions', 'interview-schedule*']) {
+    await page.route('**/api/' + path, route => success(route, []));
+  }
+  await page.goto('/interview-hub');
+  await expect(page.getByRole('heading', { name: '模拟面试' })).toBeVisible();
+  const nav = page.getByRole('navigation');
+  await expect(nav.getByText('知识库管理')).toHaveCount(0);
+  await nav.getByText('面试记录', { exact: true }).click();
+  await expect(page).toHaveURL(/\/interviews$/);
+  await nav.getByText('面试日程', { exact: true }).click();
+  await expect(page.getByRole('button', { name: '添加面试' })).toBeVisible();
+  await page.goto('/knowledgebase');
+  await expect(page).toHaveURL(/\/history$/);
+});
