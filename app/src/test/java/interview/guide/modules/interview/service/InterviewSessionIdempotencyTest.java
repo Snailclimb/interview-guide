@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.BeanUtils;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
@@ -30,6 +31,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,6 +42,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -181,6 +184,61 @@ class InterviewSessionIdempotencyTest {
   }
 
   @Test
+  @DisplayName("提前交卷后缓存回写失败，重读从数据库恢复已完成状态，重复交卷不再入队")
+  void restoresEarlySubmissionAfterCacheWriteFailure() {
+    executeLockedOperation();
+    var failNextWrite = new AtomicBoolean();
+    var cache = inMemoryCache(failNextWrite);
+    var subject = new InterviewSessionService(questionService, evaluationService,
+        persistenceService, cache, objectMapper, evaluateStreamProducer, llmProviderRegistry, redisService);
+    var questions = List.of(InterviewQuestionDTO.create(0, "什么是 JVM？", "Java", "Java"));
+    cache.saveSession(2L, "sid", "", 7L, null, null, questions, 0, SessionStatus.IN_PROGRESS);
+    when(persistenceService.ownsSession(2L, "sid")).thenReturn(true);
+
+    failNextWrite.set(true);
+    subject.completeInterview(2L, "sid");
+
+    var writes = inOrder(redisService, persistenceService, evaluateStreamProducer);
+    writes.verify(redisService).delete("interview:session:2:sid");
+    writes.verify(persistenceService).updateSessionStatus(
+        2L, "sid", InterviewSessionEntity.SessionStatus.COMPLETED);
+    writes.verify(evaluateStreamProducer).sendEvaluateTask("sid");
+    assertThat(failNextWrite.get()).isFalse();
+    assertThat(cache.getSession(2L, "sid")).isEmpty();
+    assertThat(subject.findUnfinishedSession(2L, 7L)).isEmpty();
+
+    var row = new InterviewSessionEntity();
+    row.setSessionId("sid");
+    row.setUserId(2L);
+    row.setQuestionsJson(objectMapper.writeValueAsString(questions));
+    row.setStatus(InterviewSessionEntity.SessionStatus.COMPLETED);
+    when(persistenceService.findOwnedSession(2L, "sid")).thenReturn(Optional.of(row));
+    assertThat(subject.getSession(2L, "sid").status()).isEqualTo(SessionStatus.COMPLETED);
+    assertThatThrownBy(() -> subject.completeInterview(2L, "sid"))
+        .isInstanceOfSatisfying(BusinessException.class, error ->
+            assertThat(error.getCode()).isEqualTo(ErrorCode.INTERVIEW_ALREADY_COMPLETED.getCode()));
+    verify(evaluateStreamProducer).sendEvaluateTask("sid");
+  }
+
+  @Test
+  @DisplayName("提前交卷写库失败后不发送评估任务，也不缓存已完成状态")
+  void skipsEvaluationWhenEarlySubmissionFails() {
+    executeLockedOperation();
+    var cached = new CachedSession("sid", "", null, null, null,
+        List.of(), 0, SessionStatus.IN_PROGRESS, objectMapper);
+    when(sessionCache.getSession(2L, "sid")).thenReturn(Optional.of(cached));
+    when(persistenceService.ownsSession(2L, "sid")).thenReturn(true);
+    var failure = new BusinessException(ErrorCode.INTERNAL_ERROR, "模拟写库失败");
+    doThrow(failure).when(persistenceService).updateSessionStatus(
+        2L, "sid", InterviewSessionEntity.SessionStatus.COMPLETED);
+
+    assertThatThrownBy(() -> service.completeInterview(2L, "sid")).isSameAs(failure);
+    verify(sessionCache).invalidateProgress(2L, "sid");
+    verify(sessionCache, never()).saveProgress(any(), any(), any(), anyInt(), any());
+    verifyNoInteractions(evaluateStreamProducer);
+  }
+
+  @Test
   @DisplayName("恢复已有会话遇到锁超时时，返回原错误并保留原题单")
   void propagatesLockFailureWhenResumingExistingInterview() {
     long userId = 1L;
@@ -264,17 +322,33 @@ class InterviewSessionIdempotencyTest {
     verify(sessionCache, never()).saveProgress(any(), any(), any(), anyInt(), any());
   }
 
-  @Test
-  @DisplayName("相同会话和简历编号的缓存、未完成映射和清理都按账号隔离")
-  void scopesSessionAndResumeKeysByOwner() {
+  private InterviewSessionCache inMemoryCache(AtomicBoolean failNextWrite) {
     var data = new HashMap<String, Object>();
     doAnswer(call -> {
+      if (failNextWrite.getAndSet(false)) {
+        throw new IllegalStateException("模拟一次 Redis 写入失败");
+      }
       data.put(call.getArgument(0), call.getArgument(1));
       return null;
     }).when(redisService).set(anyString(), any(), any(Duration.class));
-    when(redisService.get(anyString())).thenAnswer(call -> data.get((String) call.getArgument(0)));
+    when(redisService.get(anyString())).thenAnswer(call -> {
+      var value = data.get((String) call.getArgument(0));
+      if (!(value instanceof CachedSession session)) {
+        return value;
+      }
+      // Redis 读取返回独立快照，修改内存对象不会改写缓存。
+      var copy = new CachedSession();
+      BeanUtils.copyProperties(session, copy);
+      return copy;
+    });
     when(redisService.delete(anyString())).thenAnswer(call -> data.remove((String) call.getArgument(0)) != null);
-    var cache = new InterviewSessionCache(redisService, objectMapper);
+    return new InterviewSessionCache(redisService, objectMapper);
+  }
+
+  @Test
+  @DisplayName("相同会话和简历编号的缓存、未完成映射和清理都按账号隔离")
+  void scopesSessionAndResumeKeysByOwner() {
+    var cache = inMemoryCache(new AtomicBoolean());
     cache.saveSession(1L, "same", "甲", 7L, null, null, List.of(), 0, SessionStatus.CREATED);
     cache.saveSession(2L, "same", "乙", 7L, null, null, List.of(), 0, SessionStatus.CREATED);
 

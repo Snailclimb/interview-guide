@@ -414,9 +414,12 @@ public class InterviewSessionService {
             throw new BusinessException(ErrorCode.INTERVIEW_ALREADY_COMPLETED);
         }
 
+        // 与正常交卷一样，先让旧进度失效。回写失败时，后续读请求会持锁从数据库恢复。
+        sessionCache.invalidateProgress(userId, sessionId);
         persistenceService.updateSessionStatus(userId, sessionId, InterviewSessionEntity.SessionStatus.COMPLETED);
         try {
-            sessionCache.updateSessionStatus(userId, sessionId, SessionStatus.COMPLETED);
+            sessionCache.saveProgress(userId, session, session.getQuestions(objectMapper),
+                session.getCurrentIndex(), SessionStatus.COMPLETED);
         } catch (Exception e) {
             log.warn("面试已交卷，缓存更新失败: sessionId={}", sessionId, e);
         }
