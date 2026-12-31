@@ -44,6 +44,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -142,6 +143,7 @@ class VoiceInterviewWebSocketHandlerTest {
         {"type":"control","action":"end_interview"}
         """));
     verify(socket).close(CloseStatus.POLICY_VIOLATION);
+    verify(interviewService).pauseAfterLoginExpired(7L, 42L);
     verify(interviewService, never()).endSession(anyLong(), anyLong());
   }
 
@@ -158,9 +160,79 @@ class VoiceInterviewWebSocketHandlerTest {
         VoiceInterviewHandshakeInterceptor.SESSION_ID_ATTRIBUTE, 42L));
     fieldMap("sessions").put(42L, socket);
     when(interviewService.findSessionAccess(any())).thenReturn(Map.of(42L, new SessionAccess(42L, 7L, 0L)));
+    fieldMap("lastActivityTime").put(42L, System.currentTimeMillis());
     http.invalidate();
     handler.checkActiveSessions();
     verify(socket).close(CloseStatus.POLICY_VIOLATION);
+    // 客户端回报普通关闭码时，不应再结束已经暂停的面试。
+    handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
+    verify(interviewService).pauseAfterLoginExpired(7L, 42L);
+    verify(sttService).stopTranscription(42L);
+    assertThat(fieldMap("sessions")).doesNotContainKey(42L);
+    assertThat(fieldMap("lastActivityTime")).doesNotContainKey(42L);
+    assertThat(fieldMap("pendingEnds")).isEmpty();
+  }
+
+  @Test
+  @DisplayName("旧连接正在停止识别时重连，过时的断线任务不能结束新连接")
+  void reconnectsDuringCloseCleanup() throws Exception {
+    handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
+    var old = socketForInterview();
+    var current = socketForInterview();
+    prepareSttState(42L, old, false);
+    when(interviewService.findSessionAccess(any()))
+        .thenReturn(Map.of(42L, new SessionAccess(42L, 7L, null)));
+
+    var stopping = new CountDownLatch(1);
+    var release = new CountDownLatch(1);
+    var registering = new CountDownLatch(1);
+    doAnswer(call -> {
+      stopping.countDown();
+      assertThat(release.await(5, TimeUnit.SECONDS)).isTrue();
+      return null;
+    }).when(sttService).stopTranscription(42L);
+    var close = new FutureTask<Void>(() -> {
+      handler.afterConnectionClosed(old, CloseStatus.NORMAL);
+      return null;
+    });
+    var reconnect = new FutureTask<Void>(() -> {
+      registering.countDown();
+      handler.afterConnectionEstablished(current);
+      return null;
+    });
+    Thread.startVirtualThread(close);
+    Runnable oldEnd;
+    try {
+      assertThat(stopping.await(5, TimeUnit.SECONDS)).isTrue();
+      oldEnd = (Runnable) fieldMap("pendingEnds").get(42L);
+      Thread.startVirtualThread(reconnect);
+      assertThat(registering.await(5, TimeUnit.SECONDS)).isTrue();
+    } finally {
+      release.countDown();
+    }
+    close.get(5, TimeUnit.SECONDS);
+    reconnect.get(5, TimeUnit.SECONDS);
+
+    verify(sttService).startTranscription(eq(42L), any(), any(), any(), any());
+    assertThat(fieldMap("sessionStates")).containsKey(42L);
+    assertThat(fieldMap("pendingEnds")).isEmpty();
+    // 不等待真实计时器，模拟旧任务在下一轮断线时才执行。
+    handler.afterConnectionClosed(current, CloseStatus.SERVER_ERROR);
+    oldEnd.run();
+    verify(interviewService, never()).endSessionIfInProgress(anyLong(), anyLong(), any());
+    var latestEnd = (Runnable) fieldMap("pendingEnds").get(42L);
+    latestEnd.run();
+    latestEnd.run();
+    verify(interviewService).endSessionIfInProgress(eq(7L), eq(42L), any());
+    assertThat(fieldMap("pendingEnds")).isEmpty();
+  }
+
+  private WebSocketSession socketForInterview() {
+    var socket = mock(WebSocketSession.class);
+    when(socket.getAttributes()).thenReturn(Map.of(
+        VoiceInterviewHandshakeInterceptor.USER_ID_ATTRIBUTE, 7L,
+        VoiceInterviewHandshakeInterceptor.SESSION_ID_ATTRIBUTE, 42L));
+    return socket;
   }
 
   @Test
@@ -194,7 +266,7 @@ class VoiceInterviewWebSocketHandlerTest {
     assertThat(fieldMap("sessions").get(42L)).isSameAs(current);
     assertThat(fieldMap("sessionStates")).containsKey(42L);
     verify(sttService, never()).stopTranscription(42L);
-    verify(interviewService, never()).endSessionIfInProgress(42L);
+    verify(interviewService, never()).endSessionIfInProgress(anyLong(), anyLong(), any());
   }
 
   @Test
@@ -288,6 +360,26 @@ class VoiceInterviewWebSocketHandlerTest {
     assertThat(messages.getValue().getPayload()).contains("请先配置百炼 ASR API Key");
     verify(sttService, never()).restartTranscription(anyLong(), any(), any(), any(), any());
     verify(sttService, never()).sendAudio(anyLong(), any());
+  }
+
+  @Test
+  @DisplayName("旧连接的识别重试不能重启替代连接的识别服务")
+  void ignoresAsrRetryAfterConnectionReplacement() throws Exception {
+    handler = newHandler(new VoiceInterviewProperties(), new ObjectMapper());
+    var old = mock(WebSocketSession.class);
+    var current = mock(WebSocketSession.class);
+    when(old.isOpen()).thenReturn(true);
+    lenient().when(current.isOpen()).thenReturn(true);
+    prepareSttState(49L, old, false);
+    when(sttService.isReady(49L)).thenAnswer(call -> {
+      prepareSttState(49L, current, false);
+      return false;
+    });
+
+    ReflectionTestUtils.invokeMethod(handler, "checkAsrReadyOrRetry", 49L, old, 0);
+
+    verify(sttService, never()).restartTranscription(anyLong(), any(), any(), any(), any());
+    assertThat(fieldMap("sessions").get(49L)).isSameAs(current);
   }
 
   @Test

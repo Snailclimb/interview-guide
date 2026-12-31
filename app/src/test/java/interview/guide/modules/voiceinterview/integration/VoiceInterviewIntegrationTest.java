@@ -150,6 +150,34 @@ class VoiceInterviewIntegrationTest {
     }
 
     @Test
+    @DisplayName("登录过期仅暂停本人的进行中面试，恢复后保留对话并忽略旧断线任务")
+    void restoresAfterLoginExpiry() {
+        var request = CreateSessionRequest.builder().build();
+        Long id = voiceInterviewService.createSession(7L, request).getSessionId();
+        voiceInterviewService.saveMessage(id, null, "请介绍项目");
+        var disconnectedAt = LocalDateTime.now().minusSeconds(1);
+
+        voiceInterviewService.pauseAfterLoginExpired(8L, id);
+        voiceInterviewService.endSessionIfInProgress(8L, id, disconnectedAt);
+        assertEquals("IN_PROGRESS", voiceInterviewService.getSessionDTO(7L, id).getStatus());
+        voiceInterviewService.pauseAfterLoginExpired(7L, id);
+        assertEquals("PAUSED", voiceInterviewService.getSessionDTO(7L, id).getStatus());
+        assertTrue(voiceInterviewService.findSessionAccess(List.of(id)).isEmpty());
+        assertThrows(BusinessException.class, () -> voiceInterviewService.resumeSession(8L, id));
+
+        assertEquals("IN_PROGRESS", voiceInterviewService.resumeSession(7L, id).getStatus());
+        voiceInterviewService.endSessionIfInProgress(7L, id, disconnectedAt);
+        assertEquals("IN_PROGRESS", voiceInterviewService.getSessionDTO(7L, id).getStatus());
+        var history = voiceInterviewService.getConversationHistoryDTO(7L, id);
+        assertEquals("请介绍项目", history.getFirst().getAiGeneratedText());
+
+        voiceInterviewService.endSession(7L, id);
+        voiceInterviewService.pauseAfterLoginExpired(7L, id);
+        assertEquals("COMPLETED", voiceInterviewService.getSessionDTO(7L, id).getStatus());
+        assertTrue(voiceInterviewService.findSessionAccess(List.of(id)).isEmpty());
+    }
+
+    @Test
     @Transactional
     @DisplayName("语音连接批量校验读取最新账号版本，禁用后无有效版本，已删除的会话不返回")
     void readsAccessForActiveSockets(@Autowired EntityManager entityManager) {

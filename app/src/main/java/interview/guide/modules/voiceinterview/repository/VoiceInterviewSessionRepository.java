@@ -36,7 +36,7 @@ public interface VoiceInterviewSessionRepository extends JpaRepository<VoiceInte
     @Query("""
         SELECT s.id, s.userId, a.sessionVersion FROM VoiceInterviewSessionEntity s
         LEFT JOIN UserAccountEntity a ON a.id = s.userId AND a.enabled = true
-        WHERE s.id IN :ids
+        WHERE s.id IN :ids AND s.status = IN_PROGRESS
         """)
     List<SessionAccess> findSessionAccess(@Param("ids") Collection<Long> ids);
 

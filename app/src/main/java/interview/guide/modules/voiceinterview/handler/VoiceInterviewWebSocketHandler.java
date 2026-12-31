@@ -37,6 +37,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.socket.handler.WebSocketSessionDecorator;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collection;
@@ -55,6 +56,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 /**
  * WebSocket Handler for Voice Interview
@@ -93,6 +95,16 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     private final Map<Long, WebSocketSession> sessions = new ConcurrentHashMap<>();
     private final Map<Long, SessionState> sessionStates = new ConcurrentHashMap<>();
     private final Map<String, byte[]> openingAudioCache = new ConcurrentHashMap<>();
+
+    // 同一面试的连接切换和 ASR 清理必须串行。固定分段避免按会话永久保留锁。
+    private final Object[] lifecycleLocks = Stream.generate(Object::new).limit(256).toArray();
+    private final Map<Long, PendingEnd> pendingEnds = new ConcurrentHashMap<>();
+    // 前端每隔 2 秒重试，共 3 次。主动暂停和结束也会先断开连接再发 HTTP 请求。
+    private static final int RECONNECT_GRACE_SECONDS = 10;
+
+    private Object lifecycleLock(Long sessionId) {
+        return lifecycleLocks[Math.floorMod(sessionId.hashCode(), lifecycleLocks.length)];
+    }
 
     // Activity tracking for pause timeout
     // 活动跟踪（用于暂停超时）
@@ -173,9 +185,16 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
             session, WS_SEND_TIME_LIMIT_MS, WS_SEND_BUFFER_LIMIT_BYTES
         );
 
+        synchronized (lifecycleLock(sessionId)) {
+            registerConnection(sessionId, safeSession);
+        }
+    }
+
+    private void registerConnection(Long sessionId, WebSocketSession safeSession) {
         if (!checkAccess(safeSession)) {
             return;
         }
+        pendingEnds.remove(sessionId);
         var previous = sessions.put(sessionId, safeSession);
         var previousState = sessionStates.put(sessionId, new SessionState());
         if (previous != null) {
@@ -404,39 +423,68 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     }
 
     @Override
-    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
+    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        disconnect(session, status.getCode() == CloseStatus.POLICY_VIOLATION.getCode());
+    }
+
+    private void disconnect(WebSocketSession session, boolean loginExpired) {
         Long sessionId = getSessionId(session);
-        var active = sessions.get(sessionId);
-        // 重连后，旧连接的关闭回调不能终止新连接的 ASR 和面试。
-        if (active == null || WebSocketSessionDecorator.unwrap(active) != session
-                || !sessions.remove(sessionId, active)) {
-            return;
-        }
-        try {
+        synchronized (lifecycleLock(sessionId)) {
+            var active = sessions.get(sessionId);
+            if (active == null
+                || WebSocketSessionDecorator.unwrap(active) != WebSocketSessionDecorator.unwrap(session)) {
+                return;
+            }
+            sessions.remove(sessionId);
             SessionState removedState = sessionStates.remove(sessionId);
             if (removedState != null) {
                 Thread t = removedState.getProcessingThread();
-                if (t != null) {
+                if (t != null && t != Thread.currentThread()) {
                     t.interrupt();
                 }
             }
             lastActivityTime.remove(sessionId);
 
-            // Stop STT transcription
-            sttService.stopTranscription(sessionId);
-            log.info("WebSocket connection closed for session: {}, status: {}", sessionId, status);
-
-            if (status.getCode() == CloseStatus.POLICY_VIOLATION.getCode()) {
-                return;
-            }
-            // WebSocket 异常断开时自动结束会话，防止状态永远停留在 IN_PROGRESS
+            Long userId = (Long) active.getAttributes().get(VoiceInterviewHandshakeInterceptor.USER_ID_ATTRIBUTE);
             try {
-                interviewService.endSessionIfInProgress(sessionId);
-            } catch (Exception endEx) {
-                log.warn("Failed to auto-end session {} after disconnect: {}", sessionId, endEx.getMessage());
+                if (loginExpired) {
+                    interviewService.pauseAfterLoginExpired(userId, sessionId);
+                } else {
+                    var pending = new PendingEnd(userId, sessionId);
+                    pendingEnds.put(sessionId, pending);
+                    utteranceMergeScheduler.schedule(() -> voicePipelineExecutor.execute(pending),
+                        RECONNECT_GRACE_SECONDS, TimeUnit.SECONDS);
+                }
+            } catch (Exception e) {
+                log.error("语音面试断开时更新状态失败: sessionId={}", sessionId, e);
             }
-        } catch (Exception e) {
-            log.error("Error cleaning up session {} after close", sessionId, e);
+            try {
+                sttService.stopTranscription(sessionId);
+            } catch (Exception e) {
+                log.warn("清理语音识别连接失败: sessionId={}", sessionId, e);
+            }
+        }
+    }
+
+    @RequiredArgsConstructor
+    private class PendingEnd implements Runnable {
+        private final Long userId;
+        private final Long sessionId;
+        private final LocalDateTime disconnectedAt = LocalDateTime.now();
+
+        @Override
+        public void run() {
+            synchronized (lifecycleLock(sessionId)) {
+                // 重连又断开时，只有最新一轮断开的任务可以结束面试。
+                if (!pendingEnds.remove(sessionId, this)) {
+                    return;
+                }
+                try {
+                    interviewService.endSessionIfInProgress(userId, sessionId, disconnectedAt);
+                } catch (Exception e) {
+                    log.warn("断线后自动结束语音面试失败: sessionId={}", sessionId, e);
+                }
+            }
         }
     }
 
@@ -513,7 +561,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
             log.warn("[Session: {}] ASR not ready after {}s, retrying ({}/{})",
                 sessionId, ASR_READY_CHECK_DELAY_SECONDS, nextRetry, MAX_ASR_READY_RETRY);
             sendAsrStatus(session, "asr_reconnecting", "语音识别连接较慢，正在自动重连");
-            restartDashScopeStt(sessionId);
+            restartDashScopeStt(sessionId, session);
             scheduleAsrReadyCheck(sessionId, session, nextRetry);
             return;
         }
@@ -525,12 +573,12 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     /**
      * DashScope ASR 断线后重连（回调与首次 start 一致）
      */
-    private void restartDashScopeStt(Long sessionId) {
-        WebSocketSession session = sessions.get(sessionId);
-        if (session == null || !session.isOpen()) {
-            return;
-        }
-        sttService.restartTranscription(
+    private void restartDashScopeStt(Long sessionId, WebSocketSession session) {
+        synchronized (lifecycleLock(sessionId)) {
+            if (!acceptsAsr(sessionId, session) || !session.isOpen()) {
+                return;
+            }
+            sttService.restartTranscription(
                 sessionId,
                 text -> {
                     if (sessions.get(sessionId) == session) handleSttResult(sessionId, text, true);
@@ -540,7 +588,8 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 },
                 () -> sendAsrReady(session),
                 error -> handleAsrError(sessionId, session, error)
-        );
+            );
+        }
     }
 
     /**
@@ -573,7 +622,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 } else if (shouldRecoverAsrConnection(ex)) {
                     log.warn("[Session: {}] ASR send failed ({}), restarting DashScope and retrying chunk",
                             sessionId, ex.getMessage() != null ? ex.getMessage() : "unknown");
-                    restartDashScopeStt(sessionId);
+                    restartDashScopeStt(sessionId, session);
                     if (!acceptsAsr(sessionId, session)) return;
                     boolean sent = false;
                     for (int i = 0; i < 15; i++) {
@@ -1226,6 +1275,8 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 && (!authProperties.isEnabled() || hasValidLogin(socket, access))) {
             return true;
         }
+        // 主动撤销登录时先暂停，不能依赖对端回传相同的 WebSocket 关闭码。
+        disconnect(socket, true);
         closeSocket(socket, CloseStatus.POLICY_VIOLATION);
         return false;
     }
@@ -1274,9 +1325,12 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
             }
             // Timeout at 5:00
             else if (elapsed >= PAUSE_TIMEOUT_MS) {
-                log.warn("Session {} inactive for {} minutes, pausing",
-                    sessionId, PAUSE_TIMEOUT_MS / 60000);
-                handlePauseTimeout(sessionId);
+                synchronized (lifecycleLock(sessionId)) {
+                    // 遍历期间可能已重连或收到消息，不能按旧时间暂停当前连接。
+                    if (lastTime.equals(lastActivityTime.get(sessionId))) {
+                        handlePauseTimeout(sessionId);
+                    }
+                }
             }
         });
     }

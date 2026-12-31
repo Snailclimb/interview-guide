@@ -102,14 +102,25 @@ public class VoiceInterviewService {
         return buildSessionResponse(saved);
     }
 
-    /**
-     * 仅当会话处于 IN_PROGRESS 状态时结束，用于 WebSocket 异常断开的兜底。
-     * 正常结束的 endSession 已设为 COMPLETED，此方法不会重复操作。
-     */
+    /** 登录失效时保留进度，已暂停、结束或删除的面试不再变更。 */
     @Transactional
-    public void endSessionIfInProgress(Long sessionId) {
-        VoiceInterviewSessionEntity session = sessionRepository.findById(sessionId).orElse(null);
-        if (session == null || session.getStatus() != VoiceInterviewSessionStatus.IN_PROGRESS) {
+    public void pauseAfterLoginExpired(Long userId, Long sessionId) {
+        activeSessionForUpdate(userId, sessionId)
+            .ifPresent(session -> pauseSession(session, "login_expired"));
+    }
+
+    private Optional<VoiceInterviewSessionEntity> activeSessionForUpdate(Long userId, Long sessionId) {
+        return sessionRepository.findByIdForUpdate(sessionId)
+            .filter(session -> session.getUserId().equals(userId))
+            .filter(session -> session.getStatus() == VoiceInterviewSessionStatus.IN_PROGRESS);
+    }
+
+    /** 宽限期内可能已通过 HTTP 暂停并恢复，旧连接不能结束恢复后的面试。 */
+    @Transactional
+    public void endSessionIfInProgress(Long userId, Long sessionId, LocalDateTime disconnectedAt) {
+        var session = activeSessionForUpdate(userId, sessionId).orElse(null);
+        if (session == null || (session.getResumedAt() != null
+                && !session.getResumedAt().isBefore(disconnectedAt))) {
             return;
         }
         log.info("Auto-ending IN_PROGRESS session {} after WebSocket disconnect", sessionId);
@@ -728,6 +739,9 @@ public class VoiceInterviewService {
 
         int cleaned = 0;
         for (VoiceInterviewSessionEntity session : staleSessions) {
+            if (session.getResumedAt() != null && !session.getResumedAt().isBefore(staleThreshold)) {
+                continue;
+            }
             log.info("Cleaning up stale IN_PROGRESS session {}, started at {}",
                 session.getId(), session.getStartTime());
             endSession(session);

@@ -77,9 +77,9 @@ class VoiceInterviewEvaluationRecoveryTest {
     @DisplayName("WebSocket 异常断开结束会话后也应投递评估任务")
     void shouldEnqueueEvaluationAfterDisconnectEndsSession() {
         VoiceInterviewSessionEntity session = inProgressSession(1L);
-        when(sessionRepository.findById(1L)).thenReturn(Optional.of(session));
+        when(sessionRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(session));
 
-        voiceInterviewService.endSessionIfInProgress(1L);
+        voiceInterviewService.endSessionIfInProgress(7L, 1L, LocalDateTime.now());
 
         assertThat(session.getStatus()).isEqualTo(VoiceInterviewSessionStatus.COMPLETED);
         assertThat(session.getEvaluateStatus()).isEqualTo(AsyncTaskStatus.PENDING);
@@ -90,15 +90,19 @@ class VoiceInterviewEvaluationRecoveryTest {
     @DisplayName("定时结束超时会话后应投递评估任务")
     void shouldEnqueueEvaluationAfterCleaningStaleInterview() {
         VoiceInterviewSessionEntity session = inProgressSession(2L);
+        var resumed = inProgressSession(6L);
+        resumed.setStartTime(LocalDateTime.now().minusHours(3));
+        resumed.setResumedAt(LocalDateTime.now());
         when(sessionRepository.findByStatusAndStartTimeBefore(
             eq(VoiceInterviewSessionStatus.IN_PROGRESS),
             any(LocalDateTime.class)
-        )).thenReturn(List.of(session));
+        )).thenReturn(List.of(session, resumed));
         stubNoStaleEvaluations();
 
         int cleaned = voiceInterviewService.cleanupStaleSessions();
 
         assertThat(cleaned).isEqualTo(1);
+        assertThat(resumed.getStatus()).isEqualTo(VoiceInterviewSessionStatus.IN_PROGRESS);
         verify(voiceEvaluateStreamProducer).sendEvaluateTask(2L);
     }
 
@@ -172,6 +176,7 @@ class VoiceInterviewEvaluationRecoveryTest {
     private VoiceInterviewSessionEntity inProgressSession(Long sessionId) {
         return VoiceInterviewSessionEntity.builder()
             .id(sessionId)
+            .userId(7L)
             .status(VoiceInterviewSessionStatus.IN_PROGRESS)
             .startTime(LocalDateTime.now().minusMinutes(5))
             .build();
