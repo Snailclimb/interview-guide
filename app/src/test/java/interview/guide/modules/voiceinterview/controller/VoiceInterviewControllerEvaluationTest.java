@@ -3,8 +3,11 @@ package interview.guide.modules.voiceinterview.controller;
 import interview.guide.common.model.AsyncTaskStatus;
 import interview.guide.common.result.Result;
 import interview.guide.modules.resume.service.ResumePersistenceService;
+import interview.guide.modules.auth.model.AccountPrincipal;
+import interview.guide.modules.auth.model.AccountRole;
+import interview.guide.modules.auth.model.UserAccountEntity;
+import interview.guide.modules.voiceinterview.dto.CreateSessionRequest;
 import interview.guide.modules.voiceinterview.dto.VoiceEvaluationStatusDTO;
-import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProducer;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewEvaluationService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
@@ -26,14 +29,13 @@ import static org.mockito.Mockito.when;
 @DisplayName("语音评估接口")
 class VoiceInterviewControllerEvaluationTest {
 
+    private final AccountPrincipal account = createAccount();
+
     @Mock
     private VoiceInterviewService voiceInterviewService;
 
     @Mock
     private VoiceInterviewEvaluationService evaluationService;
-
-    @Mock
-    private VoiceEvaluateStreamProducer voiceEvaluateStreamProducer;
 
     @Mock
     private ResumePersistenceService resumes;
@@ -50,9 +52,9 @@ class VoiceInterviewControllerEvaluationTest {
             .evaluateStatus(AsyncTaskStatus.PENDING)
             .updatedAt(updatedAt)
             .build();
-        when(voiceInterviewService.getSession(1L)).thenReturn(session);
+        when(voiceInterviewService.requireOwnedSession(account.getUserId(), 1L)).thenReturn(session);
 
-        Result<VoiceEvaluationStatusDTO> result = controller.getEvaluation(1L);
+        Result<VoiceEvaluationStatusDTO> result = controller.getEvaluation(account, 1L);
 
         Field field = VoiceEvaluationStatusDTO.class.getDeclaredField("evaluateStatusUpdatedAt");
         field.setAccessible(true);
@@ -66,11 +68,36 @@ class VoiceInterviewControllerEvaluationTest {
             .id(2L)
             .evaluateStatus(AsyncTaskStatus.PENDING)
             .build();
-        when(voiceInterviewService.getSession(2L)).thenReturn(session);
+        when(voiceInterviewService.requireOwnedSession(account.getUserId(), 2L)).thenReturn(session);
 
-        Result<VoiceEvaluationStatusDTO> result = controller.generateEvaluation(2L);
+        Result<VoiceEvaluationStatusDTO> result = controller.generateEvaluation(account, 2L);
 
         assertThat(result.getData().getEvaluateStatus()).isEqualTo(AsyncTaskStatus.PENDING.name());
         verify(voiceInterviewService).triggerEvaluation(2L);
+    }
+
+    @Test
+    @DisplayName("普通用户创建语音面试只能使用默认模型，管理员保留选择")
+    void restrictsProviderSelection() {
+        var request = CreateSessionRequest.builder().llmProvider("custom").build();
+        controller.createSession(account, request);
+        assertThat(request.getLlmProvider()).isNull();
+
+        var admin = new UserAccountEntity();
+        admin.setId(1L);
+        admin.setUsername("admin");
+        admin.setRole(AccountRole.ADMIN);
+        var adminRequest = CreateSessionRequest.builder().llmProvider("custom").build();
+        controller.createSession(new AccountPrincipal(admin), adminRequest);
+        assertThat(adminRequest.getLlmProvider()).isEqualTo("custom");
+    }
+
+    private static AccountPrincipal createAccount() {
+        var account = new UserAccountEntity();
+        account.setId(3L);
+        account.setUsername("candidate");
+        account.setPasswordHash("test-hash");
+        account.setRole(AccountRole.USER);
+        return new AccountPrincipal(account);
     }
 }

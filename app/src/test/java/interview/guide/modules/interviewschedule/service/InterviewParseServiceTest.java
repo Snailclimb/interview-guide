@@ -1,8 +1,12 @@
 package interview.guide.modules.interviewschedule.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import interview.guide.common.ai.LlmProviderRegistry;
@@ -14,8 +18,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.ai.chat.client.ChatClient;
 
-@DisplayName("面试邀约规则解析")
+@DisplayName("面试邀约解析")
 class InterviewParseServiceTest {
 
   private LlmProviderRegistry llmProviderRegistry;
@@ -28,6 +35,24 @@ class InterviewParseServiceTest {
     promptSanitizer = mock(PromptSanitizer.class);
     interviewParseService =
         new InterviewParseService(llmProviderRegistry, new ObjectMapper(), promptSanitizer);
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = {"feishu", "custom-provider"})
+  @DisplayName("规则解析失败时始终使用默认模型，邀约来源不能指定模型")
+  void usesDefaultModelForAiFallback(String source) {
+    ChatClient client = mock(ChatClient.class, RETURNS_DEEP_STUBS);
+    when(llmProviderRegistry.getChatClientOrDefault(null)).thenReturn(client);
+    when(client.prompt().user(anyString()).call().content()).thenReturn("""
+        {"companyName":"示例公司","position":"后端工程师","interviewTime":"2026-04-10T14:00:00"}
+        """);
+
+    ParseResponse response = interviewParseService.parse("示例公司邀请你明天下午两点面试后端工程师", source);
+
+    verify(llmProviderRegistry).getChatClientOrDefault(null);
+    assertThat(response.getParseMethod()).isEqualTo("ai");
+    assertThat(response.getData().getCompanyName()).isEqualTo("示例公司");
   }
 
   static Stream<Arguments> feishuRoundCases() {

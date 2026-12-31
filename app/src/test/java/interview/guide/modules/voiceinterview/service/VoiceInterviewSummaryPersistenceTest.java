@@ -1,6 +1,5 @@
 package interview.guide.modules.voiceinterview.service;
 
-import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProducer;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
@@ -40,8 +39,6 @@ class VoiceInterviewSummaryPersistenceTest {
   private VoiceInterviewProperties properties;
   @Mock
   private VoiceEvaluateStreamProducer evaluateStreamProducer;
-  @Mock
-  private LlmProviderRegistry llmProviderRegistry;
 
   private VoiceInterviewService service;
 
@@ -53,8 +50,7 @@ class VoiceInterviewSummaryPersistenceTest {
         evaluationRepository,
         redissonClient,
         properties,
-        evaluateStreamProducer,
-        llmProviderRegistry
+        evaluateStreamProducer
     );
   }
 
@@ -72,7 +68,7 @@ class VoiceInterviewSummaryPersistenceTest {
         42L, VoiceInterviewMessageEntity.MESSAGE_TYPE_SUMMARY))
         .thenReturn(List.of(dialogue));
 
-    List<VoiceInterviewMessageEntity> result = service.getConversationHistory("42");
+    List<VoiceInterviewMessageEntity> result = service.getConversationHistory(42L);
 
     assertThat(result).containsExactly(dialogue);
   }
@@ -94,7 +90,7 @@ class VoiceInterviewSummaryPersistenceTest {
         .thenReturn(Optional.of(existing));
 
     existing.setSummaryCoveredSequenceNum(6);
-    service.saveSummaryRow("42", "新摘要", 10);
+    service.saveSummaryRow(42L, "新摘要", 10);
 
     assertThat(existing.getAiGeneratedText()).isEqualTo("新摘要");
     // 真实边界写入新字段；负 sequenceNum 仅保留排序语义不再编码轮数

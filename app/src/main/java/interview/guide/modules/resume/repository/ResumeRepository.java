@@ -47,7 +47,7 @@ public interface ResumeRepository extends JpaRepository<ResumeEntity, Long> {
       ), counts AS (
           SELECT s.resumeId AS resumeId, count(s.id) AS interviewCount
           FROM InterviewSessionEntity s
-          WHERE s.resume.userId = :userId
+          WHERE s.userId = :userId AND s.resume.userId = :userId
           GROUP BY s.resumeId
       )
       SELECT new interview.guide.modules.resume.model.ResumeListItemDTO(

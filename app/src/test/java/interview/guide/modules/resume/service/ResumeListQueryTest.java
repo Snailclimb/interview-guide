@@ -96,8 +96,8 @@ class ResumeListQueryTest {
                (1, '2026-12-01 08:00:00', 99), (3, '2026-12-03 08:00:00', 55)
         """);
     jdbc.update("""
-        INSERT INTO interview_sessions (session_id, resume_id, created_at)
-        VALUES ('a', 1, CURRENT_TIMESTAMP), ('b', 1, CURRENT_TIMESTAMP), ('c', 3, CURRENT_TIMESTAMP)
+        INSERT INTO interview_sessions (session_id, resume_id, user_id, created_at)
+        VALUES ('a', 1, 1, CURRENT_TIMESTAMP), ('b', 1, 1, CURRENT_TIMESTAMP), ('c', 3, 2, CURRENT_TIMESTAMP)
         """);
 
     var items = loadInOneQuery(1L);

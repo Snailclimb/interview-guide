@@ -3,16 +3,18 @@ package interview.guide.modules.interview.service;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
-import interview.guide.infrastructure.redis.InterviewSessionCache;
 import interview.guide.infrastructure.redis.InterviewSessionCache.CachedSession;
+import interview.guide.infrastructure.redis.InterviewSessionCache;
 import interview.guide.infrastructure.redis.RedisService;
+import interview.guide.modules.auth.model.AccountPrincipal;
 import interview.guide.modules.interview.listener.EvaluateStreamProducer;
 import interview.guide.modules.interview.model.CreateInterviewRequest;
 import interview.guide.modules.interview.model.InterviewQuestionDTO;
-import interview.guide.modules.interview.model.InterviewSessionDTO;
 import interview.guide.modules.interview.model.InterviewSessionDTO.SessionStatus;
+import interview.guide.modules.interview.model.InterviewSessionDTO;
 import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.model.SubmitAnswerRequest;
+import interview.guide.modules.resume.model.ResumeEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,8 +23,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -30,6 +38,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -40,6 +50,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("文字面试的创建与进度一致性")
 class InterviewSessionIdempotencyTest {
 
+  @Mock private AccountPrincipal account;
   @Mock
   private InterviewQuestionService questionService;
   @Mock
@@ -82,8 +93,8 @@ class InterviewSessionIdempotencyTest {
   }
 
   @Test
-  @DisplayName("Redis 结果映射丢失后应从数据库恢复同一会话，不再次调用 LLM")
-  void restoresExistingSessionFromDatabaseWhenRedisMappingIsMissing() {
+  @DisplayName("相同账号和请求编号从数据库恢复同一会话，不再次调用 LLM")
+  void restoresExistingSessionByRequestId() {
     executeLockedOperation();
     String requestId = "request-20260803";
     String existingSessionId = "existing-session";
@@ -91,8 +102,9 @@ class InterviewSessionIdempotencyTest {
     InterviewSessionEntity entity = new InterviewSessionEntity();
     entity.setSessionId(existingSessionId);
     entity.setRequestId(requestId);
-    when(redisService.get("interview:create:result:" + requestId)).thenReturn(null);
-    when(persistenceService.findByRequestId(requestId)).thenReturn(Optional.of(entity));
+    when(account.getUserId()).thenReturn(1L);
+    when(persistenceService.ownsSession(1L, existingSessionId)).thenReturn(true);
+    when(persistenceService.findByRequestId(1L, requestId)).thenReturn(Optional.of(entity));
     CachedSession cached = new CachedSession(
         existingSessionId,
         "",
@@ -104,7 +116,7 @@ class InterviewSessionIdempotencyTest {
         SessionStatus.CREATED,
         objectMapper
     );
-    when(sessionCache.getSession(existingSessionId)).thenReturn(Optional.of(cached));
+    when(sessionCache.getSession(1L, existingSessionId)).thenReturn(Optional.of(cached));
     CreateInterviewRequest request = new CreateInterviewRequest(
         "",
         8,
@@ -118,31 +130,52 @@ class InterviewSessionIdempotencyTest {
         requestId
     );
 
-    InterviewSessionDTO result = service.createSession(request);
+    InterviewSessionDTO result = service.createSession(account, request, null);
 
     assertThat(result.sessionId()).isEqualTo(existingSessionId);
+    verify(redisService).executeWithLock(
+        eq("interview:create:1:" + requestId), anyLong(), anyLong(), any(), any());
     verify(questionService, never()).generateQuestionsBySkill(
         any(), anyString(), anyString(), any(), anyInt(), any(), any(), any());
+  }
+
+  @Test
+  @DisplayName("命中缓存时只校验归属，不重复读取同一会话")
+  void checksOwnedCacheHits() {
+    long userId = 2L;
+    long resumeId = 42L;
+    String sessionId = "cached-session";
+    var cached = new CachedSession(sessionId, "", resumeId, null, null,
+        List.of(), 0, SessionStatus.IN_PROGRESS, objectMapper);
+    when(sessionCache.getSession(userId, sessionId)).thenReturn(Optional.of(cached));
+    when(sessionCache.findUnfinishedSession(userId, resumeId)).thenReturn(Optional.of(cached));
+    when(persistenceService.ownsSession(userId, sessionId)).thenReturn(true);
+
+    assertThat(service.getSession(userId, sessionId).sessionId()).isEqualTo(sessionId);
+    assertThat(service.findUnfinishedSessionOrThrow(userId, resumeId).sessionId()).isEqualTo(sessionId);
+    verify(sessionCache).getSession(userId, sessionId);
   }
 
   @Test
   @DisplayName("网页直接提交第一题时，缓存一次写入正式回答、下一题号和进行中状态")
   void submitsFirstAnswerWithoutReadingOrSavingDraft() {
     executeLockedOperation();
+    long userId = 1L;
     var first = InterviewQuestionDTO.create(0, "什么是 JVM？", "Java", "Java");
     var second = InterviewQuestionDTO.create(1, "什么是 JIT？", "Java", "Java");
     var session = new CachedSession("sid", "", null, null, null, List.of(first, second),
         0, SessionStatus.CREATED, objectMapper);
-    when(sessionCache.getSession("sid")).thenReturn(Optional.of(session));
+    when(sessionCache.getSession(userId, "sid")).thenReturn(Optional.of(session));
+    when(persistenceService.ownsSession(userId, "sid")).thenReturn(true);
     var request = new SubmitAnswerRequest("sid", 0, "正式回答");
 
-    var response = service.submitAnswer(request);
+    var response = service.submitAnswer(userId, request);
 
     assertThat(response.currentIndex()).isEqualTo(1);
     var writes = inOrder(sessionCache, persistenceService);
-    writes.verify(sessionCache).invalidateProgress("sid");
-    writes.verify(persistenceService).submitAnswer(request, first, 1, false);
-    writes.verify(sessionCache).saveProgress(session, List.of(first.withAnswer("正式回答"), second),
+    writes.verify(sessionCache).invalidateProgress(userId, "sid");
+    writes.verify(persistenceService).saveAnswer(userId, request, first, 1, false);
+    writes.verify(sessionCache).saveProgress(userId, session, List.of(first.withAnswer("正式回答"), second),
         1, SessionStatus.IN_PROGRESS);
     verifyNoInteractions(evaluateStreamProducer);
   }
@@ -150,28 +183,149 @@ class InterviewSessionIdempotencyTest {
   @Test
   @DisplayName("恢复已有会话遇到锁超时时，返回原错误并保留原题单")
   void propagatesLockFailureWhenResumingExistingInterview() {
+    long userId = 1L;
     var existing = new InterviewSessionEntity();
     existing.setSessionId("sid");
-    when(persistenceService.findUnfinishedSession(7L)).thenReturn(Optional.of(existing));
+    when(persistenceService.findUnfinishedSession(userId, 7L)).thenReturn(Optional.of(existing));
     var failure = new BusinessException(ErrorCode.INTERNAL_ERROR, "获取锁失败");
     when(redisService.executeWithLock(anyString(), anyLong(), anyLong(), any(), any()))
         .thenThrow(failure);
     var request = new CreateInterviewRequest("", 3, 7L, false, "glm", "java-backend", "mid",
         null, null, null);
 
-    assertThatThrownBy(() -> service.createSession(request)).isSameAs(failure);
+    when(account.getUserId()).thenReturn(userId);
+    assertThatThrownBy(() -> service.createSession(account, request, null)).isSameAs(failure);
     verifyNoInteractions(questionService);
   }
 
   @Test
   @DisplayName("未传请求编号时，题单写库失败也不能创建仅存在于缓存的面试")
   void requiresDurableQuestionsWithoutRequestId() {
+    long userId = 2L;
+    var questions = List.of(InterviewQuestionDTO.create(0, "什么是 JVM？", "JVM", "JVM"));
     var request = new CreateInterviewRequest("", 2, null, true, "glm", "java-backend", "mid",
         null, null, null);
-    when(persistenceService.saveSession(anyString(), any(), anyInt(), any(), any(), any(), any()))
+    when(questionService.generateQuestionsBySkill(any(), anyString(), anyString(), any(), anyInt(), any(), any(), any()))
+        .thenReturn(questions);
+    when(persistenceService.saveSession(anyLong(), anyString(), any(), any(), any(), any(), any(), any(), any(), any()))
         .thenThrow(new IllegalStateException("模拟写库失败"));
 
-    assertThatThrownBy(() -> service.createSession(request)).isInstanceOf(BusinessException.class);
+    when(account.getUserId()).thenReturn(userId);
+    assertThatThrownBy(() -> service.createSession(account, request, null)).isInstanceOf(BusinessException.class);
     verifyNoInteractions(sessionCache);
+  }
+
+  @Test
+  @DisplayName("普通用户出题和保存时只用默认模型，简历正文取自数据库")
+  void usesOwnedResumeAndDefaultModel() {
+    when(account.getUserId()).thenReturn(2L);
+    var resume = new ResumeEntity();
+    resume.setId(7L);
+    resume.setUserId(2L);
+    resume.setResumeText("数据库正文");
+    var request = new CreateInterviewRequest("客户端正文", 3, 7L, true, "other", "java-backend",
+        "mid", null, null, null);
+    var session = service.createSession(account, request, resume);
+    assertThat(session.resumeText()).isEqualTo("数据库正文");
+    verify(questionService).generateQuestionsBySkill(null, "java-backend", "mid", "数据库正文",
+        3, List.of(), null, null);
+    verify(persistenceService).saveSession(2L, session.sessionId(), resume, List.of(), null,
+        "java-backend", "mid", null, null, null);
+  }
+
+  @Test
+  @DisplayName("管理员可使用选定的模型出题并保存到面试")
+  void keepsAdminProvider() {
+    when(account.getUserId()).thenReturn(1L);
+    when(account.isAdmin()).thenReturn(true);
+    var request = new CreateInterviewRequest("", 3, null, true, "glm", "java-backend",
+        "mid", null, null, null);
+    var session = service.createSession(account, request, null);
+    verify(questionService).generateQuestionsBySkill("glm", "java-backend", "mid", "",
+        3, List.of(), null, null);
+    verify(persistenceService).saveSession(1L, session.sessionId(), null, List.of(), "glm",
+        "java-backend", "mid", null, null, null);
+  }
+
+  @Test
+  @DisplayName("面试已删除但 Redis 仍有副本时，不能读取、暂存或生成报告")
+  void rejectsStaleSession() {
+    executeLockedOperation();
+    var stale = new CachedSession("sid", "原简历", null, null, null,
+        List.of(), 0, SessionStatus.COMPLETED, objectMapper);
+    when(sessionCache.getSession(2L, "sid")).thenReturn(Optional.of(stale));
+    when(sessionCache.findUnfinishedSession(2L, 7L)).thenReturn(Optional.of(stale));
+    assertThat(service.findUnfinishedSession(2L, 7L)).isEmpty();
+    assertThatThrownBy(() -> service.getSession(2L, "sid")).isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> service.saveAnswer(2L, new SubmitAnswerRequest("sid", 0, "答案")))
+        .isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> service.generateReport(2L, "sid")).isInstanceOf(BusinessException.class);
+    verifyNoInteractions(evaluationService, llmProviderRegistry);
+    verify(sessionCache, never()).saveProgress(any(), any(), any(), anyInt(), any());
+  }
+
+  @Test
+  @DisplayName("相同会话和简历编号的缓存、未完成映射和清理都按账号隔离")
+  void scopesSessionAndResumeKeysByOwner() {
+    var data = new HashMap<String, Object>();
+    doAnswer(call -> {
+      data.put(call.getArgument(0), call.getArgument(1));
+      return null;
+    }).when(redisService).set(anyString(), any(), any(Duration.class));
+    when(redisService.get(anyString())).thenAnswer(call -> data.get((String) call.getArgument(0)));
+    when(redisService.delete(anyString())).thenAnswer(call -> data.remove((String) call.getArgument(0)) != null);
+    var cache = new InterviewSessionCache(redisService, objectMapper);
+    cache.saveSession(1L, "same", "甲", 7L, null, null, List.of(), 0, SessionStatus.CREATED);
+    cache.saveSession(2L, "same", "乙", 7L, null, null, List.of(), 0, SessionStatus.CREATED);
+
+    assertThat(cache.findUnfinishedSession(1L, 7L).orElseThrow().getResumeText()).isEqualTo("甲");
+    verify(redisService).get("interview:session:1:same");
+    cache.deleteSession(1L, "same");
+    assertThat(cache.getSession(1L, "same")).isEmpty();
+    assertThat(cache.findUnfinishedSession(1L, 7L)).isEmpty();
+    assertThat(cache.findUnfinishedSession(2L, 7L).orElseThrow().getResumeText()).isEqualTo("乙");
+  }
+
+  @Test
+  @DisplayName("删除等待同一账号的草稿写入完成，清理后不会再回写缓存")
+  void serializesDraftAndDeletion() throws Exception {
+    var lock = new ReentrantLock();
+    var saving = new CountDownLatch(1);
+    var deleting = new CountDownLatch(1);
+    when(redisService.executeWithLock(eq("interview:progress:2:sid"), anyLong(), anyLong(), any(), any()))
+        .thenAnswer(call -> {
+          if (lock.isLocked()) {
+            deleting.countDown();
+          }
+          lock.lock();
+          try {
+            RedisService.LockedOperation<?> operation = call.getArgument(4);
+            return operation.execute();
+          } finally {
+            lock.unlock();
+          }
+        });
+    var question = InterviewQuestionDTO.create(0, "问题", "Java", "Java");
+    var cached = new CachedSession("sid", "", null, null, null, List.of(question),
+        0, SessionStatus.CREATED, objectMapper);
+    var request = new SubmitAnswerRequest("sid", 0, "草稿");
+    when(sessionCache.getSession(2L, "sid")).thenReturn(Optional.of(cached));
+    when(persistenceService.ownsSession(2L, "sid")).thenReturn(true);
+    doAnswer(call -> {
+      saving.countDown();
+      assertThat(deleting.await(5, TimeUnit.SECONDS)).isTrue();
+      return null;
+    }).when(persistenceService).saveAnswer(2L, request, question, 0, false);
+
+    var draft = CompletableFuture.runAsync(() -> service.saveAnswer(2L, request), Thread::startVirtualThread);
+    assertThat(saving.await(5, TimeUnit.SECONDS)).isTrue();
+    service.deleteSession(2L, "sid");
+    draft.get(5, TimeUnit.SECONDS);
+
+    var writes = inOrder(sessionCache, persistenceService);
+    writes.verify(sessionCache).saveProgress(2L, cached, List.of(question.withAnswer("草稿")), 0, SessionStatus.IN_PROGRESS);
+    writes.verify(persistenceService).deleteSessionBySessionId(2L, "sid");
+    writes.verify(sessionCache).deleteSession(2L, "sid");
+    verifyNoInteractions(evaluateStreamProducer);
   }
 }

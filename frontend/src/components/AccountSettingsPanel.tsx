@@ -197,7 +197,7 @@ export default function AccountSettingsPanel({ session, onNotify }: AccountSetti
           <div>
             <p className="font-medium">业务模块正在分阶段开放</p>
             <p className="mt-1 text-xs text-indigo-700/90 dark:text-indigo-300/90">
-              当前账号为普通用户（{session.username}），已开放「简历管理」与个人账号设置；模拟面试、日程、知识库等模块将在完成账号数据隔离后陆续向普通账号开放。
+              普通用户（{session.username}）可以管理自己的简历和面试日程，参加文字或语音面试并查看面试记录。知识库和模型配置暂时仅对管理员开放。
             </p>
           </div>
         </div>

@@ -1,9 +1,14 @@
 package interview.guide.modules.interview.service;
 
+import interview.guide.common.exception.BusinessException;
 import interview.guide.common.model.AsyncTaskStatus;
-import interview.guide.modules.interview.model.InterviewSessionEntity;
+import interview.guide.infrastructure.export.PdfExportService;
+import interview.guide.infrastructure.mapper.InterviewMapper;
+import interview.guide.modules.interview.model.InterviewQuestionDTO;
 import interview.guide.modules.interview.model.InterviewSessionEntity.SessionStatus;
+import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.model.SessionListItemDTO;
+import interview.guide.modules.interview.model.SubmitAnswerRequest;
 import interview.guide.modules.interview.repository.InterviewSessionRepository;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.repository.ResumeRepository;
@@ -33,6 +38,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @SpringBootTest(classes = InterviewSessionListPersistenceTest.Config.class,
     properties = "spring.datasource.url=jdbc:h2:mem:interview-session-list-items;DB_CLOSE_DELAY=-1")
@@ -57,6 +65,71 @@ class InterviewSessionListPersistenceTest {
   @MockitoBean private ObjectMapper objectMapper;
 
   private static final LocalDateTime CREATED_AT = LocalDateTime.of(2026, 6, 1, 10, 0);
+
+  @Test
+  @DisplayName("相同请求编号可由不同账号复用，列表、答题锁与删除均受账号限制")
+  void isolatesSessions() {
+    var mine = session("mine", null, 2, CREATED_AT);
+    mine.setRequestId("shared");
+    var other = new InterviewSessionEntity();
+    other.setUserId(2L);
+    other.setSessionId("other");
+    other.setRequestId("shared");
+    sessions.saveAndFlush(other);
+
+    assertThat(listItems()).extracting(SessionListItemDTO::sessionId).containsExactly("mine");
+    assertThat(service.findByRequestId(2L, "shared")).get()
+        .extracting(InterviewSessionEntity::getSessionId).isEqualTo("other");
+    assertThat(sessions.findByUserIdAndSessionIdForUpdate(1L, "other")).isEmpty();
+    assertThat(service.findOwnedSession(1L, "other")).isEmpty();
+    var detail = service.requireOwnedSession(1L, "mine");
+    entityManager.clear();
+    assertThat(detail.getAnswers()).isEmpty();
+    assertThatThrownBy(() -> service.deleteSessionBySessionId(1L, "other"))
+        .isInstanceOf(BusinessException.class);
+    assertThat(service.findOwnedSession(2L, "other")).isPresent();
+  }
+
+  @Test
+  @DisplayName("其他账号不能暂存、提交答案、查看详情或导出 PDF")
+  void rejectsForeignAnswersAndExport() {
+    session("private", null, 2, CREATED_AT);
+    var pdf = mock(PdfExportService.class);
+    var history = new InterviewHistoryService(service, pdf, objectMapper, mock(InterviewMapper.class));
+    var request = new SubmitAnswerRequest("private", 0, "无权写入");
+    var question = InterviewQuestionDTO.create(0, "问题", "Java", "Java");
+    assertThatThrownBy(() -> service.saveAnswer(2L, request, question, 0, false))
+        .isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> service.saveAnswer(2L, request, question, 1, false))
+        .isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> history.getInterviewDetail(2L, "private"))
+        .isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> history.exportInterviewPdf(2L, "private"))
+        .isInstanceOf(BusinessException.class);
+    verifyNoInteractions(pdf);
+    assertThat(service.findAnswersBySessionId(1L, "private")).isEmpty();
+  }
+
+  @Test
+  @DisplayName("暂存不推进题号，正式提交覆盖同一条答案并触发评估状态")
+  void submitsSavedDraft() {
+    session("draft", null, 1, CREATED_AT);
+    var question = InterviewQuestionDTO.create(0, "问题", "Java", "Java");
+    service.saveAnswer(1L, new SubmitAnswerRequest("draft", 0, "草稿"), question, 0, false);
+    entityManager.flush();
+    entityManager.clear();
+    assertThat(service.requireOwnedSession(1L, "draft").getCurrentQuestionIndex()).isZero();
+
+    service.saveAnswer(1L, new SubmitAnswerRequest("draft", 0, "提交"), question, 1, true);
+    entityManager.flush();
+    entityManager.clear();
+    var completed = service.requireOwnedSession(1L, "draft");
+    assertThat(completed.getAnswers()).singleElement().satisfies(answer ->
+        assertThat(answer.getUserAnswer()).isEqualTo("提交"));
+    assertThat(completed.getCurrentQuestionIndex()).isOne();
+    assertThat(completed.getStatus()).isEqualTo(SessionStatus.COMPLETED);
+    assertThat(completed.getEvaluateStatus()).isEqualTo(AsyncTaskStatus.PENDING);
+  }
 
   @Nested
   @DisplayName("列表内容")
@@ -150,7 +223,7 @@ class InterviewSessionListPersistenceTest {
     statistics.setStatisticsEnabled(true);
     statistics.clear();
 
-    List<SessionListItemDTO> items = service.findAllListItems();
+    List<SessionListItemDTO> items = service.findAllListItems(1L);
 
     assertThat(statistics.getPrepareStatementCount()).isOne();
     assertThat(statistics.getEntityLoadCount()).isZero();
@@ -168,6 +241,7 @@ class InterviewSessionListPersistenceTest {
   private InterviewSessionEntity session(String sessionId, ResumeEntity resume, Integer totalQuestions,
                                         LocalDateTime createdAt) {
     InterviewSessionEntity session = new InterviewSessionEntity();
+    session.setUserId(1L);
     session.setSessionId(sessionId);
     session.setSkillId("java-backend");
     session.setDifficulty("mid");

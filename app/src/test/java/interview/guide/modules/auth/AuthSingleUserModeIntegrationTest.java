@@ -80,6 +80,15 @@ class AuthSingleUserModeIntegrationTest {
   @Test
   @DisplayName("默认单人模式下免登录且免 CSRF 直接使用默认管理员身份访问业务接口")
   void allowsDirectAccessWithoutLoginOrCsrfInSingleUserMode() throws Exception {
+    mvc.perform(post("/api/interview-schedule").contentType("application/json").content("""
+            {"companyName":"单人测试","position":"后端","interviewTime":"2027-01-01T09:00:00"}
+            """))
+        .andExpect(jsonPath("$.code").value(200));
+    mvc.perform(get("/api/interview-schedule"))
+        .andExpect(jsonPath("$.data[0].companyName").value("单人测试"));
+    mvc.perform(get("/api/interview/sessions")).andExpect(status().isOk());
+    mvc.perform(get("/api/voice-interview/sessions")).andExpect(status().isOk());
+
     mvc.perform(get("/api/auth/config"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value(200))

@@ -47,18 +47,18 @@ function UploadPageWrapper() {
 }
 
 // 历史记录列表包装器
-function HistoryListWrapper({ canInterview = true }: { canInterview?: boolean }) {
+function HistoryListWrapper() {
   const navigate = useNavigate();
 
   const handleSelectResume = (id: number) => {
     navigate(`/history/${id}`);
   };
 
-  return <HistoryList onSelectResume={handleSelectResume} canInterview={canInterview} />;
+  return <HistoryList onSelectResume={handleSelectResume} />;
 }
 
 // 简历详情包装器
-function ResumeDetailWrapper({ canInterview = true }: { canInterview?: boolean }) {
+function ResumeDetailWrapper() {
   const { resumeId } = useParams<{ resumeId: string }>();
   const navigate = useNavigate();
   const { openInterviewModalWithResume } = useOutletContext<{ openInterviewModalWithResume: (resumeId: number) => void }>();
@@ -79,7 +79,7 @@ function ResumeDetailWrapper({ canInterview = true }: { canInterview?: boolean }
     <ResumeDetailPage
       resumeId={parseInt(resumeId, 10)}
       onBack={handleBack}
-      onStartInterview={canInterview ? handleStartInterview : undefined}
+      onStartInterview={handleStartInterview}
     />
   );
 }
@@ -311,29 +311,7 @@ function App() {
     );
   }
 
-  if (authConfig.authEnabled && session && !session.admin) {
-    return (
-      <BrowserRouter>
-        <Suspense fallback={<Loading />}>
-          <Routes>
-            <Route path="/" element={<Layout authEnabled session={session} onLogout={handleLogout} />}>
-              <Route index element={<Navigate to="/history" replace />} />
-              <Route path="upload" element={<UploadPageWrapper />} />
-              <Route path="history" element={<HistoryListWrapper canInterview={false} />} />
-              <Route path="history/:resumeId" element={<ResumeDetailWrapper canInterview={false} />} />
-              <Route
-                path="settings"
-                element={<SettingsPage authEnabled session={session} />}
-              />
-              <Route path="*" element={<Navigate to="/history" replace />} />
-            </Route>
-            <Route path={ROUTES.login} element={<Navigate to="/history" replace />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-    );
-  }
-
+  const canUseKnowledgeBase = !authConfig.authEnabled || session?.admin;
   return (
     <BrowserRouter>
       <Suspense fallback={<Loading />}>
@@ -388,19 +366,6 @@ function App() {
             {/* 语音面试评估报告 */}
             <Route path="voice-interview/:sessionId/evaluation" element={<VoiceInterviewEvaluationPage />} />
 
-            {/* 知识库管理 */}
-            <Route path="knowledgebase" element={<KnowledgeBaseManagePageWrapper />} />
-
-            {/* 知识库面试 */}
-            <Route path="knowledgebase-interview" element={<KnowledgeBaseInterviewPage />} />
-            <Route path="knowledgebase-interview/:knowledgeBaseId/questions" element={<KnowledgeBaseInterviewQuestionsPage />} />
-            <Route path="knowledgebase-interview/:knowledgeBaseId/interviews" element={<KnowledgeBaseInterviewHistoryWrapper />} />
-            <Route path="knowledgebase-interview/:knowledgeBaseId/interviews/:sessionId" element={<InterviewDetailPageWrapper />} />
-            <Route path="knowledgebase-interview/:sessionId" element={<KnowledgeBaseInterviewSessionPage />} />
-
-            {/* 知识库上传 */}
-            <Route path="knowledgebase/upload" element={<KnowledgeBaseUploadPageWrapper />} />
-
             {/* 面试日程管理 */}
             <Route path="interview-schedule" element={<InterviewSchedulePage />} />
 
@@ -410,8 +375,27 @@ function App() {
               element={<SettingsPage authEnabled={authConfig.authEnabled} session={session ?? null} />}
             />
 
-            {/* 问答助手（知识库聊天） */}
-            <Route path="knowledgebase/chat" element={<KnowledgeBaseQueryPageWrapper />} />
+            {canUseKnowledgeBase ? (
+              <>
+                {/* 知识库管理 */}
+                <Route path="knowledgebase" element={<KnowledgeBaseManagePageWrapper />} />
+
+                {/* 知识库面试 */}
+                <Route path="knowledgebase-interview" element={<KnowledgeBaseInterviewPage />} />
+                <Route path="knowledgebase-interview/:knowledgeBaseId/questions" element={<KnowledgeBaseInterviewQuestionsPage />} />
+                <Route path="knowledgebase-interview/:knowledgeBaseId/interviews" element={<KnowledgeBaseInterviewHistoryWrapper />} />
+                <Route path="knowledgebase-interview/:knowledgeBaseId/interviews/:sessionId" element={<InterviewDetailPageWrapper />} />
+                <Route path="knowledgebase-interview/:sessionId" element={<KnowledgeBaseInterviewSessionPage />} />
+
+                {/* 知识库上传 */}
+                <Route path="knowledgebase/upload" element={<KnowledgeBaseUploadPageWrapper />} />
+
+                {/* 问答助手（知识库聊天） */}
+                <Route path="knowledgebase/chat" element={<KnowledgeBaseQueryPageWrapper />} />
+              </>
+            ) : (
+              <Route path="*" element={<Navigate to="/history" replace />} />
+            )}
           </Route>
 
         </Routes>

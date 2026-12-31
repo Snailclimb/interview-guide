@@ -30,9 +30,6 @@ class AnswerEvaluationServiceTest {
   private UnifiedEvaluationService unifiedEvaluationService;
 
   @Mock
-  private InterviewPersistenceService persistenceService;
-
-  @Mock
   private InterviewSkillService skillService;
 
   @Test
@@ -40,7 +37,6 @@ class AnswerEvaluationServiceTest {
   void shouldSkipSkillReferenceWhenQuestionsHaveReferences() {
     AnswerEvaluationService service = new AnswerEvaluationService(
         unifiedEvaluationService,
-        persistenceService,
         skillService
     );
     InterviewQuestionDTO question = InterviewQuestionDTO.fromQuestionBank(
@@ -58,20 +54,31 @@ class AnswerEvaluationServiceTest {
         nullable(ChatClient.class), eq("session1"), any(), eq("简历"), any()
     )).thenReturn(report());
 
-    InterviewReportDTO actual = service.evaluateInterview(null, "session1", "简历", List.of(question));
+    InterviewReportDTO actual = service.evaluateInterview(null, "session1", "简历", List.of(question), "java-backend");
 
     ArgumentCaptor<String> referenceCaptor = ArgumentCaptor.forClass(String.class);
     verify(unifiedEvaluationService).evaluate(
         nullable(ChatClient.class), eq("session1"), any(), eq("简历"), referenceCaptor.capture()
     );
     verify(skillService, never()).buildEvaluationReferenceSectionSafe(any());
-    verify(persistenceService, never()).findBySessionId(any());
     assertThat(referenceCaptor.getValue())
         .contains("参考答案")
         .contains("评分要点")
         .contains("评分规则")
         .doesNotContain("来源片段");
     assertThat(actual.referenceAnswers().getFirst().referenceAnswer()).isEqualTo("参考答案");
+  }
+
+  @Test
+  @DisplayName("普通面试直接用已校验会话的技能生成评分依据")
+  void usesSessionSkill() {
+    var service = new AnswerEvaluationService(unifiedEvaluationService, skillService);
+    var question = InterviewQuestionDTO.create(0, "问题", "Java", "Java");
+    when(skillService.buildEvaluationReferenceSectionSafe("java-backend")).thenReturn("评分依据");
+    when(unifiedEvaluationService.evaluate(nullable(ChatClient.class), eq("sid"), any(), eq(""), eq("评分依据"))).thenReturn(report());
+
+    service.evaluateInterview(null, "sid", "", List.of(question), "java-backend");
+    verify(skillService).buildEvaluationReferenceSectionSafe("java-backend");
   }
 
   private EvaluationReport report() {

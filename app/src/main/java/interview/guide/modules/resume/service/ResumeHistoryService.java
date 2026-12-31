@@ -61,7 +61,7 @@ public class ResumeHistoryService {
 
         // 使用 InterviewMapper 转换面试历史
         List<InterviewHistoryItemDTO> interviewHistory = interviewMapper.toInterviewHistoryList(
-            interviewPersistenceService.findByResumeId(id)
+            interviewPersistenceService.findByResumeId(userId, id)
         );
 
         return new ResumeDetailDTO(

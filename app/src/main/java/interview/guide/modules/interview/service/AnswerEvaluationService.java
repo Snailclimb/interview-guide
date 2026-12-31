@@ -12,6 +12,7 @@ import interview.guide.modules.interview.model.InterviewReportDTO.CategoryScore;
 import interview.guide.modules.interview.model.InterviewReportDTO.QuestionEvaluation;
 import interview.guide.modules.interview.model.InterviewReportDTO.ReferenceAnswer;
 import interview.guide.modules.interview.skill.InterviewSkillService;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -24,27 +25,19 @@ import java.util.List;
  * 职责：DTO 适配器，将 InterviewQuestionDTO 转为通用 QaRecord，调用 UnifiedEvaluationService
  */
 @Service
+@RequiredArgsConstructor
 public class AnswerEvaluationService {
 
     private static final Logger log = LoggerFactory.getLogger(AnswerEvaluationService.class);
 
     private final UnifiedEvaluationService unifiedEvaluationService;
-    private final InterviewPersistenceService persistenceService;
     private final InterviewSkillService skillService;
-
-    public AnswerEvaluationService(UnifiedEvaluationService unifiedEvaluationService,
-                                   InterviewPersistenceService persistenceService,
-                                   InterviewSkillService skillService) {
-        this.unifiedEvaluationService = unifiedEvaluationService;
-        this.persistenceService = persistenceService;
-        this.skillService = skillService;
-    }
 
     /**
      * 评估完整面试并生成报告
      */
     public InterviewReportDTO evaluateInterview(ChatClient chatClient, String sessionId, String resumeText,
-                                                 List<InterviewQuestionDTO> questions) {
+                                                 List<InterviewQuestionDTO> questions, String skillId) {
         log.info("开始评估面试: {}, 共{}题", sessionId, questions.size());
 
         try {
@@ -56,11 +49,7 @@ public class AnswerEvaluationService {
 
             String referenceContext = buildQuestionReferenceContext(questions);
             if (referenceContext.isBlank()) {
-                referenceContext = skillService.buildEvaluationReferenceSectionSafe(
-                    persistenceService.findBySessionId(sessionId)
-                        .map(s -> s.getSkillId())
-                        .orElse(null)
-                );
+                referenceContext = skillService.buildEvaluationReferenceSectionSafe(skillId);
             }
 
             // 调用通用评估服务
