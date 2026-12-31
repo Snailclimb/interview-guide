@@ -81,6 +81,26 @@ class AccountServiceTest {
     }
 
     @Test
+    @DisplayName("切回单人模式时沿用原管理员身份，清除主体凭据并保留数据库密码")
+    void preservesExistingAdminWithoutRetainingCredentials() {
+      var admin = adminEntity();
+      admin.setUsername("owner");
+      admin.setPasswordHash("existing-hash");
+      admin.setSessionVersion(7L);
+      when(accounts.findById(1L)).thenReturn(Optional.of(admin));
+
+      var principal = accountService.configureAdmin(new AuthProperties());
+
+      assertThat(principal.getUserId()).isEqualTo(1L);
+      assertThat(principal.getUsername()).isEqualTo("owner");
+      assertThat(principal.isAdmin()).isTrue();
+      assertThat(principal.getSessionVersion()).isEqualTo(7L);
+      assertThat(principal.getPassword()).isNull();
+      assertThat(admin.getPasswordHash()).isEqualTo("existing-hash");
+      verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
     @DisplayName("多账号模式下管理员密码少于 8 位时启动配置失败")
     void rejectsAdminPasswordShorterThanEightChars() {
       var admin = adminEntity();

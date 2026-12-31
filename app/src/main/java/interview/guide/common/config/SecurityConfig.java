@@ -64,9 +64,7 @@ public class SecurityConfig {
   }
 
   @Bean
-  AuthenticationManager authenticationManager(
-      AccountService accounts, AuthProperties properties, PasswordEncoder encoder) {
-    accounts.configureAdmin(properties);
+  AuthenticationManager authenticationManager(AccountService accounts, PasswordEncoder encoder) {
     var provider = new DaoAuthenticationProvider(accounts);
     provider.setPasswordEncoder(encoder);
     return new ProviderManager(provider);
@@ -98,13 +96,14 @@ public class SecurityConfig {
       SecurityContextRepository contexts,
       HttpSessionCsrfTokenRepository csrfTokens,
       ObjectMapper mapper) throws Exception {
+    AccountPrincipal admin = accounts.configureAdmin(properties);
     if (!properties.isEnabled()) {
       return http
           .cors(Customizer.withDefaults())
           .csrf(AbstractHttpConfigurer::disable)
           .requestCache(AbstractHttpConfigurer::disable)
           .addFilterBefore(
-              singleUserAuthenticationFilter(accounts), AnonymousAuthenticationFilter.class)
+              singleUserAuthenticationFilter(admin), AnonymousAuthenticationFilter.class)
           .authorizeHttpRequests(auth -> auth
               .requestMatchers("/api/auth/users", "/api/auth/users/**", "/api/auth/password")
               .denyAll()
@@ -157,14 +156,13 @@ public class SecurityConfig {
         .build();
   }
 
-  private static OncePerRequestFilter singleUserAuthenticationFilter(AccountService accounts) {
+  private static OncePerRequestFilter singleUserAuthenticationFilter(AccountPrincipal principal) {
     return new OncePerRequestFilter() {
       @Override
       protected void doFilterInternal(
           HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
           throws ServletException, IOException {
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
-          AccountPrincipal principal = accounts.getSingleUserPrincipal();
           var auth = UsernamePasswordAuthenticationToken.authenticated(
               principal, null, principal.getAuthorities());
           var context = SecurityContextHolder.createEmptyContext();

@@ -5,6 +5,9 @@ import interview.guide.modules.auth.model.RegisterRequest;
 import interview.guide.modules.auth.model.UserAccountEntity;
 import interview.guide.modules.auth.model.AccountRole;
 import interview.guide.modules.auth.repository.UserAccountRepository;
+import jakarta.persistence.EntityManagerFactory;
+import org.assertj.core.api.SoftAssertions;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -49,6 +52,32 @@ class AuthSingleUserModeIntegrationTest {
   @BeforeEach
   void setUp() {
     mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+  }
+
+  @Test
+  @DisplayName("单人模式连续请求不查询管理员，简历列表只执行一条业务 SQL")
+  void skipsAccountQueriesInSingleUserMode(@Autowired EntityManagerFactory factory) throws Exception {
+    var stats = factory.unwrap(SessionFactory.class).getStatistics();
+    boolean enabled = stats.isStatisticsEnabled();
+    stats.setStatisticsEnabled(true);
+    try {
+      long before = stats.getPrepareStatementCount();
+      mvc.perform(get("/api/auth/config")).andExpect(status().isOk());
+      mvc.perform(get("/api/auth/session")).andExpect(jsonPath("$.data.id").value(1));
+      mvc.perform(get("/api/auth/session")).andExpect(jsonPath("$.data.admin").value(true));
+      mvc.perform(get("/api/test-admin-resource")).andExpect(jsonPath("$.data").value("1:admin"));
+      mvc.perform(post("/api/test-admin-resource")).andExpect(jsonPath("$.data").value("posted:1"));
+      long afterAuth = stats.getPrepareStatementCount();
+
+      mvc.perform(get("/api/resumes")).andExpect(jsonPath("$.code").value(200));
+      long afterList = stats.getPrepareStatementCount();
+      SoftAssertions.assertSoftly(softly -> {
+        softly.assertThat(afterAuth - before).as("连续请求的认证 SQL 数").isZero();
+        softly.assertThat(afterList - afterAuth).as("简历列表请求的 SQL 数").isEqualTo(1);
+      });
+    } finally {
+      stats.setStatisticsEnabled(enabled);
+    }
   }
 
   @Test

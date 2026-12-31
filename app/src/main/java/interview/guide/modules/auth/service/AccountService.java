@@ -37,7 +37,7 @@ public class AccountService implements UserDetailsService {
   private final TransactionalExecutor transactions;
 
   @Transactional
-  public void configureAdmin(AuthProperties properties) {
+  public AccountPrincipal configureAdmin(AuthProperties properties) {
     if (properties.isEnabled() && !properties.hasCredentials()) {
       throw new IllegalStateException("多账号模式必须配置 APP_AUTH_PASSWORD，密码不能为空或全为空白");
     }
@@ -52,10 +52,17 @@ public class AccountService implements UserDetailsService {
       throw new IllegalStateException("缺少管理员数据，请检查 Flyway 迁移");
     }
     admin.setEnabled(true);
-    if (!properties.isEnabled()) {
-      return;
+    if (properties.isEnabled()) {
+      configureAdminCredentials(admin, properties);
     }
 
+    // 仅保留启动时确认的身份信息，不让单人模式的过滤器持有密码哈希。
+    var principal = new AccountPrincipal(admin);
+    principal.eraseCredentials();
+    return principal;
+  }
+
+  private void configureAdminCredentials(UserAccountEntity admin, AuthProperties properties) {
     String username = properties.getUsername();
     String password = properties.getPassword();
     if (username == null || username.isBlank() || !username.equals(username.strip())
@@ -71,19 +78,6 @@ public class AccountService implements UserDetailsService {
     if (admin.getPasswordHash() == null || !passwordEncoder.matches(password, admin.getPasswordHash())) {
       admin.setPasswordHash(passwordEncoder.encode(password));
     }
-  }
-
-  @Transactional(readOnly = true)
-  public AccountPrincipal getSingleUserPrincipal() {
-    var admin = accounts.findById(ADMIN_ID).orElseGet(() -> {
-      var fallback = new UserAccountEntity();
-      fallback.setId(ADMIN_ID);
-      fallback.setUsername("admin");
-      fallback.setRole(AccountRole.ADMIN);
-      fallback.setEnabled(true);
-      return fallback;
-    });
-    return new AccountPrincipal(admin);
   }
 
   @Transactional(readOnly = true)
