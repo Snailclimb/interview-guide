@@ -39,3 +39,48 @@ test('没有限定方向的知识库面试显示为全部方向', () => {
   assert.equal(getKnowledgeBaseInterviewCategoryLabel(''), '全部方向');
   assert.equal(getKnowledgeBaseInterviewCategoryLabel('操作系统'), '操作系统');
 });
+
+test('已完成但无分数的语音面试计入完成数，不作为 0 分拉低平均分', () => {
+  const mixedItems = [
+    { status: 'EVALUATED', evaluateStatus: 'COMPLETED', overallScore: 80 },
+    { status: 'EVALUATED', evaluateStatus: 'COMPLETED', overallScore: 90 },
+    { status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: null },
+  ];
+
+  const stats = calculateInterviewStats(mixedItems, mixedItems, false);
+
+  assert.deepEqual(stats, {
+    totalCount: 3,
+    completedCount: 3,
+    averageScore: 85,
+  });
+});
+
+test('所有已完成面试均无数字分数时平均分返回 0', () => {
+  const voiceOnly = [
+    { status: 'COMPLETED', evaluateStatus: 'COMPLETED', overallScore: null },
+  ];
+
+  const stats = calculateInterviewStats(voiceOnly, voiceOnly, false);
+
+  assert.deepEqual(stats, {
+    totalCount: 1,
+    completedCount: 1,
+    averageScore: 0,
+  });
+});
+
+test('显式为 0 分的已完成面试仍正常计入平均分', () => {
+  const itemsWithZero = [
+    { status: 'EVALUATED', evaluateStatus: 'COMPLETED', overallScore: 80 },
+    { status: 'EVALUATED', evaluateStatus: 'COMPLETED', overallScore: 0 },
+  ];
+
+  const stats = calculateInterviewStats(itemsWithZero, itemsWithZero, false);
+
+  assert.deepEqual(stats, {
+    totalCount: 2,
+    completedCount: 2,
+    averageScore: 40,
+  });
+});
