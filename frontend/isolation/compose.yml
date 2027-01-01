@@ -1,0 +1,33 @@
+# 仅供 run.sh 使用。每次运行分配独立的项目、匿名卷和宿主机端口。
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${ISOLATION_DB_PASSWORD:?}
+      POSTGRES_DB: isolation
+    ports: ["127.0.0.1::5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "isolation"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1::6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  rustfs:
+    image: rustfs/rustfs:1.0.0-rc.6
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${ISOLATION_ACCESS_KEY:?}
+      RUSTFS_SECRET_KEY: ${ISOLATION_SECRET_KEY:?}
+      RUSTFS_RPC_SECRET: ${ISOLATION_RPC_SECRET:?}
+    ports: ["127.0.0.1::9000"]
+    healthcheck:
+      test: ["CMD", "/usr/bin/curl", "--fail", "--silent", "http://localhost:9000/health/ready"]
+      interval: 2s
+      retries: 45

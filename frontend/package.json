@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "test:e2e:isolation": "bash isolation/run.sh",
     "test:e2e:auth": "playwright test e2e/auth-config.spec.ts e2e/auth-session.spec.ts",
     "test:voice-url": "node --test src/utils/voiceWebSocketUrl.test.ts",
     "test:e2e:voice": "playwright test e2e/voice-interview.spec.ts e2e/voice-connection.spec.ts",
@@ -44,6 +45,7 @@
     "@types/react-big-calendar": "^1.16.3",
     "@types/react-dom": "^18.3.1",
     "@types/react-syntax-highlighter": "^15.5.13",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.23",
     "postcss": "^8.5.6",
@@ -51,7 +53,8 @@
     "typescript": "~5.6.2",
     "vite": "^5.4.10",
     "vite-plugin-top-level-await": "^1.6.0",
-    "vite-plugin-wasm": "^3.6.0"
+    "vite-plugin-wasm": "^3.6.0",
+    "ws": "^8.23.4"
   },
   "packageManager": "pnpm@10.26.2+sha512.0e308ff2005fc7410366f154f625f6631ab2b16b1d2e70238444dd6ae9d630a8482d92a451144debc492416896ed16f7b114a86ec68b8404b2443869e68ffda6"
 }
