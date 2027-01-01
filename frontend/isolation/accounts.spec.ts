@@ -71,13 +71,15 @@ test('真实账号之间隔离简历、日程、文字与语音面试，管理�
 
   const item = await a.call('POST', schedules, schedule);
   const event = schedules + '/' + item.id;
+  // 创建响应可能保留纳秒，PostgreSQL 持久化到微秒。两次都从详情接口读回后比较完整记录。
+  const savedSchedule = await a.get(event);
   const create = { skillId, questionCount: 3, resumeId, requestId: randomUUID() };
   const session = await a.call('POST', texts, create);
   const text = texts + '/' + session.sessionId;
   const voiceSession = await a.call('POST', voices, { ...voiceConfig, resumeId });
   const voice = voices + '/' + voiceSession.sessionId;
   await test.step('确认本人读写正常，B 和管理员的私人列表为空', async () => {
-    expect(await a.get(event)).toMatchObject(schedule);
+    expect(savedSchedule).toMatchObject({ ...schedule, id: item.id, status: 'PENDING' });
     expect((await a.get(texts + '/unfinished/' + resumeId)).sessionId).toBe(session.sessionId);
     expect((await a.get(text + '/question')).completed).toBe(false);
     await a.call('PUT', text + '/answers', answer);
@@ -123,7 +125,7 @@ test('真实账号之间隔离简历、日程、文字与语音面试，管理�
   await test.step('A 重登后原数据完好，可以继续答题、提前交卷和导出报告', async () => {
     await a.call('POST', '/api/auth/logout');
     await a.authenticate('login');
-    expect(await a.get(event)).toEqual(item);
+    expect(await a.get(event)).toEqual(savedSchedule);
     expect((await a.get(resume + '/detail')).filename).toBe('alice.txt');
     expect((await a.get(voice)).status).toBe('IN_PROGRESS');
     expect((await a.get(text)).questions[0].userAnswer).toBe(answer.answer);
