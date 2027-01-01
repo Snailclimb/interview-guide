@@ -156,6 +156,7 @@ class AuthIntegrationTest {
         .andExpect(jsonPath("$.data.registrationEnabled").value(true));
 
     mvc.perform(get(SESSION_PATH)).andExpect(status().isUnauthorized());
+    mvc.perform(get(RESUME_PATH + "/statistics")).andExpect(status().isUnauthorized());
     mvc.perform(get(USERS_PATH)).andExpect(status().isUnauthorized());
     mvc.perform(get(ADMIN_RESOURCE_PATH))
         .andExpect(status().isUnauthorized())
@@ -567,6 +568,16 @@ class AuthIntegrationTest {
     assertThat(uploadResume(aliceSession, aliceCsrf, "renamed.txt", true)).isEqualTo(aliceResumeId);
     long bobResumeId = uploadResume(bobSession, bobCsrf, "bob.txt", false);
     assertThat(bobResumeId).isNotEqualTo(aliceResumeId);
+
+    mvc.perform(get(RESUME_PATH + "/statistics").session(aliceSession))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value(200))
+        .andExpect(jsonPath("$.data.totalCount").value(1))
+        .andExpect(jsonPath("$.data.totalInterviewCount").value(0))
+        .andExpect(jsonPath("$.data.totalAccessCount").value(2));
+    mvc.perform(get(RESUME_PATH + "/statistics").session(bobSession))
+        .andExpect(jsonPath("$.data.totalCount").value(1))
+        .andExpect(jsonPath("$.data.totalAccessCount").value(1));
 
     mvc.perform(get(RESUME_PATH).session(aliceSession))
         .andExpect(status().isOk())

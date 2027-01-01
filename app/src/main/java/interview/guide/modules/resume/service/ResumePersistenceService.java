@@ -7,6 +7,7 @@ import interview.guide.modules.interview.model.ResumeAnalysisResponse;
 import interview.guide.modules.resume.model.ResumeAnalysisEntity;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
+import interview.guide.modules.resume.model.ResumeStatsDTO;
 import interview.guide.modules.resume.repository.ResumeAnalysisRepository;
 import interview.guide.modules.resume.repository.ResumeRepository;
 import lombok.RequiredArgsConstructor;
@@ -143,6 +144,11 @@ public class ResumePersistenceService {
     @Transactional(readOnly = true)
     public List<ResumeListItemDTO> findAllListItems(Long userId) {
         return resumeRepository.findAllListItems(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public ResumeStatsDTO getStatistics(Long userId) {
+        return resumeRepository.aggregateStatistics(userId);
     }
     
     /**

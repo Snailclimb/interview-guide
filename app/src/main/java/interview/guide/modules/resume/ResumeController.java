@@ -5,6 +5,7 @@ import interview.guide.common.result.Result;
 import interview.guide.modules.auth.model.AccountPrincipal;
 import interview.guide.modules.resume.model.ResumeDetailDTO;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
+import interview.guide.modules.resume.model.ResumeStatsDTO;
 import interview.guide.modules.resume.service.ResumeDeleteService;
 import interview.guide.modules.resume.service.ResumeHistoryService;
 import interview.guide.modules.resume.service.ResumeUploadService;
@@ -66,6 +67,11 @@ public class ResumeController {
     public Result<List<ResumeListItemDTO>> getAllResumes(@AuthenticationPrincipal AccountPrincipal account) {
         List<ResumeListItemDTO> resumes = historyService.getAllResumes(account.getUserId());
         return Result.success(resumes);
+    }
+
+    @GetMapping("/api/resumes/statistics")
+    public Result<ResumeStatsDTO> getStatistics(@AuthenticationPrincipal AccountPrincipal account) {
+        return Result.success(historyService.getStatistics(account.getUserId()));
     }
 
     /**

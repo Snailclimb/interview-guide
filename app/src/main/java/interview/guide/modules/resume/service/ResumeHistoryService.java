@@ -12,6 +12,7 @@ import interview.guide.modules.resume.model.ResumeAnalysisEntity;
 import interview.guide.modules.resume.model.ResumeDetailDTO;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
+import interview.guide.modules.resume.model.ResumeStatsDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,10 @@ public class ResumeHistoryService {
      */
     public List<ResumeListItemDTO> getAllResumes(Long userId) {
         return resumePersistenceService.findAllListItems(userId);
+    }
+
+    public ResumeStatsDTO getStatistics(Long userId) {
+        return resumePersistenceService.getStatistics(userId);
     }
 
     /**

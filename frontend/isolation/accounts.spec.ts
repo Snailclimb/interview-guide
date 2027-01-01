@@ -3,6 +3,8 @@ import WebSocket from 'ws';
 import { randomUUID } from 'node:crypto';
 import { Account, connectVoice, resumes, schedules, texts, voices, voiceConfig } from './account';
 
+const statistics = resumes + '/statistics';
+const emptyStats = { totalCount: 0, totalInterviewCount: 0, totalAccessCount: 0 };
 const skillId = 'java-backend';
 const schedule = { companyName: '虚构甲公司', position: '开发工程师', interviewTime: '2035-01-05T09:00:00' };
 const answer = { questionIndex: 0, answer: '使用数据库事务保证一致性。' };
@@ -39,6 +41,7 @@ test('真实账号之间隔离简历、日程、文字与语音面试，管理�
     await b.authenticate();
     await root.authenticate('login');
     expect(a.id).not.toEqual(b.id);
+    expect(await a.get(statistics)).toEqual(emptyStats);
     await b.denied(403, [['GET', '/api/auth/users'], ['GET', '/api/knowledgebase/list'], ['GET', '/api/llm-provider/list']]);
     expect(await root.get('/api/knowledgebase/list')).toEqual([]);
     expect(await root.get('/api/auth/users')).toEqual(expect.arrayContaining([
@@ -83,6 +86,9 @@ test('真实账号之间隔离简历、日程、文字与语音面试，管理�
     expect((await a.get(texts + '/unfinished/' + resumeId)).sessionId).toBe(session.sessionId);
     expect((await a.get(text + '/question')).completed).toBe(false);
     await a.call('PUT', text + '/answers', answer);
+    expect(await a.get(statistics)).toEqual({ totalCount: 1, totalInterviewCount: 1, totalAccessCount: 2 });
+    expect(await b.get(statistics)).toEqual({ totalCount: 1, totalInterviewCount: 0, totalAccessCount: 1 });
+    expect(await root.get(statistics)).toEqual(emptyStats);
     expect((await a.get(voice)).status).toBe('IN_PROGRESS');
     for (const other of [b, root]) {
       for (const path of [schedules, texts, voices]) expect(await other.get(path), path).toEqual([]);
@@ -161,6 +167,8 @@ test('真实账号之间隔离简历、日程、文字与语音面试，管理�
 
   await test.step('删除本人的简历清理关联会话，B 的同内容简历保持可读', async () => {
     await a.call('DELETE', resume);
+    expect(await a.get(statistics)).toEqual(emptyStats);
+    expect(await b.get(statistics)).toEqual({ totalCount: 1, totalInterviewCount: 1, totalAccessCount: 1 });
     await a.denied(2001, [['GET', resume + '/detail']]);
     await a.denied(10001, [['GET', voice], ['GET', voice + '/messages']]);
     await a.denied(3001, [['GET', text], ['GET', text + '/report']]);

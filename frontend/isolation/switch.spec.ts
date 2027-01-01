@@ -46,8 +46,12 @@ test('跨标签退出和关闭语音连接的两种顺序都只暂停，重登�
 }) => {
   const a = new Account(context.request, 'voice_alice');
   await a.authenticate();
-  const session = await a.call('POST', voices, voiceConfig);
-  const second = await a.call('POST', voices, voiceConfig);
+  const session = await a.call('POST', voices, { skillId: voiceConfig.skillId });
+  expect(session).toMatchObject({ currentPhase: 'TECH', plannedDuration: 30, status: 'IN_PROGRESS' });
+  const second = await a.call('POST', voices, {
+    skillId: voiceConfig.skillId, introEnabled: null, techEnabled: false, plannedDuration: 15,
+  });
+  expect(second).toMatchObject({ currentPhase: 'PROJECT', plannedDuration: 15 });
   const path = voices + '/' + session.sessionId;
   const secondPath = voices + '/' + second.sessionId;
   const other = await context.newPage();

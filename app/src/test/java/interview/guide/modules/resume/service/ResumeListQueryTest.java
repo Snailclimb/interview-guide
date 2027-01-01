@@ -9,6 +9,7 @@ import interview.guide.modules.interview.repository.InterviewSessionRepository;
 import interview.guide.modules.interview.service.InterviewPersistenceService;
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
+import interview.guide.modules.resume.model.ResumeStatsDTO;
 import interview.guide.modules.resume.repository.ResumeRepository;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
@@ -62,6 +63,32 @@ class ResumeListQueryTest {
   @DisplayName("账号没有简历时一次查询返回空列表")
   void returnsEmptyListInOneQuery() {
     assertThat(loadInOneQuery(99L)).isEmpty();
+    assertThat(history.getStatistics(99L)).isEqualTo(new ResumeStatsDTO(0, 0, 0));
+  }
+
+  @Test
+  @DisplayName("简历统计一次查询，只统计双方同属当前账号的面试且不重复累加访问次数")
+  void aggregatesOwnedResumesAndInterviews() {
+    var jdbc = new JdbcTemplate(db);
+    jdbc.update("""
+        INSERT INTO resumes (id, user_id, file_hash, original_filename, uploaded_at,
+                             analyze_recovery_count, access_count)
+        VALUES (11, 11, 'a', 'a.txt', CURRENT_TIMESTAMP, 0, 5),
+               (12, 11, 'b', 'b.txt', CURRENT_TIMESTAMP, 0, NULL),
+               (13, 12, 'a', 'a.txt', CURRENT_TIMESTAMP, 0, 3)
+        """);
+    jdbc.update("""
+        INSERT INTO interview_sessions (session_id, resume_id, user_id, created_at)
+        VALUES ('first', 11, 11, CURRENT_TIMESTAMP), ('second', 11, 11, CURRENT_TIMESTAMP),
+               ('other', 13, 12, CURRENT_TIMESTAMP), ('unlinked', NULL, 11, CURRENT_TIMESTAMP),
+               ('mismatch', 11, 12, CURRENT_TIMESTAMP)
+        """);
+
+    var stats = factory.unwrap(SessionFactory.class).getStatistics();
+    long before = stats.getPrepareStatementCount();
+    assertThat(history.getStatistics(11L)).isEqualTo(new ResumeStatsDTO(2, 2, 5));
+    assertThat(stats.getPrepareStatementCount() - before).isOne();
+    assertThat(history.getStatistics(12L)).isEqualTo(new ResumeStatsDTO(1, 1, 3));
   }
 
   @Test

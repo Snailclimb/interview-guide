@@ -2,6 +2,7 @@ package interview.guide.modules.resume.repository;
 
 import interview.guide.modules.resume.model.ResumeEntity;
 import interview.guide.modules.resume.model.ResumeListItemDTO;
+import interview.guide.modules.resume.model.ResumeStatsDTO;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import java.util.List;
@@ -61,6 +62,18 @@ public interface ResumeRepository extends JpaRepository<ResumeEntity, Long> {
       ORDER BY r.uploadedAt DESC, r.id DESC
       """)
   List<ResumeListItemDTO> findAllListItems(@Param("userId") Long userId);
+
+  // 面试单独计数，避免同一简历关联多场面试时重复累加访问次数。
+  @Query("""
+      SELECT new interview.guide.modules.resume.model.ResumeStatsDTO(
+          count(r.id),
+          (SELECT count(s.id) FROM InterviewSessionEntity s
+           WHERE s.userId = :userId AND s.resume.userId = :userId),
+          coalesce(sum(r.accessCount), 0L))
+      FROM ResumeEntity r
+      WHERE r.userId = :userId
+      """)
+  ResumeStatsDTO aggregateStatistics(@Param("userId") Long userId);
 
     @Modifying
     @Query("UPDATE ResumeEntity r SET r.accessCount = coalesce(r.accessCount, 0) + 1, r.lastAccessedAt = :now "
