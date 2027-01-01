@@ -81,6 +81,7 @@ export interface SessionMeta {
   updatedAt: string;
   actualDuration?: number;
   messageCount: number;
+  overallScore: number | null;
   evaluateStatus?: string;
   evaluateError?: string;
 }

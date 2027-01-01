@@ -44,8 +44,12 @@ import interview.guide.modules.resume.service.ResumeHistoryService;
 import interview.guide.modules.resume.service.ResumeParseService;
 import interview.guide.modules.resume.service.ResumePersistenceService;
 import interview.guide.modules.resume.service.ResumeUploadService;
+import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.controller.VoiceInterviewController;
 import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProducer;
+import interview.guide.modules.voiceinterview.repository.VoiceInterviewEvaluationRepository;
+import interview.guide.modules.voiceinterview.repository.VoiceInterviewMessageRepository;
+import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewEvaluationService;
 import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import jakarta.persistence.EntityManagerFactory;
@@ -57,6 +61,7 @@ import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -891,8 +896,11 @@ class AuthIntegrationTest {
     }
 
     @Bean
-    VoiceInterviewService voiceInterviewService() {
-      return mock(VoiceInterviewService.class);
+    VoiceInterviewService voiceInterviewService(ResumePersistenceService resumes) {
+      return new VoiceInterviewService(mock(VoiceInterviewSessionRepository.class),
+          mock(VoiceInterviewMessageRepository.class), mock(VoiceInterviewEvaluationRepository.class),
+          mock(RedissonClient.class), new VoiceInterviewProperties(),
+          mock(VoiceEvaluateStreamProducer.class), resumes);
     }
 
     @Bean

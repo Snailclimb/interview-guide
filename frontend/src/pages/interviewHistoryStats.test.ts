@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   calculateInterviewStats,
+  toVoiceHistoryItem,
   getKnowledgeBaseInterviewCategoryLabel,
 } from './interviewHistoryStats.ts';
 
@@ -82,5 +83,26 @@ test('显式为 0 分的已完成面试仍正常计入平均分', () => {
     totalCount: 2,
     completedCount: 2,
     averageScore: 40,
+  });
+});
+
+test('语音历史映射保留实际分数，零分计入平均分而空分不计', () => {
+  const voice = [42, 0, null].map((overallScore, sessionId) => toVoiceHistoryItem({
+    sessionId,
+    roleType: 'java',
+    messageCount: 1,
+    status: 'COMPLETED',
+    currentPhase: 'COMPLETED',
+    evaluateStatus: 'COMPLETED',
+    createdAt: '2027-01-01',
+    updatedAt: '2027-01-01',
+    overallScore,
+  }));
+  assert.deepEqual(voice.map(item => item.overallScore), [42, 0, null]);
+  const interviews = [...voice, allItems[2]];
+  assert.deepEqual(calculateInterviewStats(interviews, interviews, false), {
+    totalCount: 4,
+    completedCount: 4,
+    averageScore: 41,
   });
 });

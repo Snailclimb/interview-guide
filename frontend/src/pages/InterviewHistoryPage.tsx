@@ -4,7 +4,7 @@ import {AnimatePresence, motion} from 'framer-motion';
 import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts';
 import {historyApi} from '../api/history';
 import {interviewApi, type TextSessionMeta} from '../api/interview';
-import {voiceInterviewApi, SessionMeta} from '../api/voiceInterview';
+import {voiceInterviewApi} from '../api/voiceInterview';
 import {formatDate, formatDateOnly} from '../utils/date';
 import {getScoreProgressColor} from '../utils/score';
 import {
@@ -12,6 +12,7 @@ import {
   getKnowledgeBaseInterviewCategoryLabel,
   isCompletedStatus,
   isEvaluateCompleted,
+  toVoiceHistoryItem,
 } from './interviewHistoryStats.ts';
 import {
   getVoiceEvaluationPresentation,
@@ -315,20 +316,7 @@ export default function InterviewHistoryPage({
   async function loadVoiceInterviews(): Promise<UnifiedInterviewItem[]> {
     try {
       const sessions = await voiceInterviewApi.getAllSessions();
-      return sessions.map((session: SessionMeta) => ({
-        id: `voice-${session.sessionId}`,
-        type: 'voice' as const,
-        title: session.roleType,
-        sessionId: String(session.sessionId),
-        status: session.status,
-        evaluateStatus: session.evaluateStatus,
-        evaluateError: session.evaluateError,
-        evaluateStatusUpdatedAt: session.updatedAt,
-        overallScore: null,
-        actualDuration: session.actualDuration,
-        createdAt: session.createdAt,
-        voiceSessionId: session.sessionId,
-      }));
+      return sessions.map(toVoiceHistoryItem);
     } catch {
       return [];
     }

@@ -5,6 +5,7 @@ import interview.guide.infrastructure.file.FileStorageService;
 import interview.guide.modules.interview.service.InterviewPersistenceService;
 import interview.guide.modules.interview.service.InterviewSessionService;
 import interview.guide.modules.resume.model.ResumeEntity;
+import interview.guide.modules.voiceinterview.service.VoiceInterviewService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ public class ResumeDeleteService {
     private final InterviewPersistenceService interviewPersistenceService;
     private final InterviewSessionService interviewSessionService;
     private final FileStorageService storageService;
+    private final VoiceInterviewService voiceInterviewService;
     private final TransactionalExecutor transactionalExecutor;
     
     /**
@@ -36,7 +38,8 @@ public class ResumeDeleteService {
         log.info("收到删除简历请求: id={}", id);
 
         DeletedResume deleted = transactionalExecutor.call(() -> {
-            ResumeEntity resume = persistenceService.requireOwnedResume(userId, id);
+            ResumeEntity resume = persistenceService.requireOwnedResumeForUpdate(userId, id);
+            voiceInterviewService.deleteSessionsByResumeId(userId, id);
             List<String> sessionIds = interviewPersistenceService.deleteSessionsByResumeId(userId, id);
             persistenceService.deleteResume(userId, id);
             return new DeletedResume(resume.getStorageKey(), sessionIds);

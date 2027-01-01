@@ -2,6 +2,7 @@ package interview.guide.modules.voiceinterview.service;
 
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.evaluation.UnifiedEvaluationService;
+import interview.guide.common.transaction.TransactionalExecutor;
 import interview.guide.modules.interview.skill.InterviewSkillService;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewEvaluationEntity;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.ObjectMapper;
 
@@ -22,6 +24,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,8 +52,23 @@ class VoiceInterviewEvaluationServiceTest {
     @Mock
     private InterviewSkillService skillService;
 
+    @Spy
+    private TransactionalExecutor transactions;
+
     @InjectMocks
     private VoiceInterviewEvaluationService evaluationService;
+
+    @Test
+    @DisplayName("评估期间删除语音会话，迟到的评估不能写回")
+    void discardsEvaluationWhenSessionDisappears() {
+        var session = VoiceInterviewSessionEntity.builder().id(1L).build();
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(session));
+        when(sessionRepository.findByIdForUpdate(1L)).thenReturn(Optional.empty());
+
+        evaluationService.generateEvaluation(1L);
+
+        verifyNoInteractions(evaluationRepository);
+    }
 
     @Test
     @DisplayName("没有有效对话时应显示暂无评分而不是零分")
@@ -60,9 +78,11 @@ class VoiceInterviewEvaluationServiceTest {
             .roleType("Java 后端开发")
             .startTime(LocalDateTime.now())
             .build();
+        when(sessionRepository.findById(1L)).thenReturn(Optional.of(session));
+        when(sessionRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(session));
         when(evaluationRepository.findBySessionId(1L)).thenReturn(Optional.empty());
 
-        evaluationService.saveEmptyEvaluationTransactional(1L, session);
+        evaluationService.generateEvaluation(1L);
 
         ArgumentCaptor<VoiceInterviewEvaluationEntity> captor =
             ArgumentCaptor.forClass(VoiceInterviewEvaluationEntity.class);

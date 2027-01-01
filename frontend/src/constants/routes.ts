@@ -2,6 +2,7 @@ export const ROUTES = {
   login: '/login',
   settings: '/settings',
   interview: '/interview',
+  interviewHub: '/interview-hub',
   interviewCreate: (requestId: string) => `/interview/create/${requestId}`,
   interviewSession: (sessionId: string) => `/interview/session/${sessionId}`,
   resumeUpload: '/upload',

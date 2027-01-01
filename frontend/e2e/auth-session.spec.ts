@@ -127,3 +127,40 @@ test('不支持 BroadcastChannel 时，改密通知也能中止其他标签页�
     release();
   }
 });
+
+for (const mode of ['文字', '语音']) {
+  test(`换号后退到${mode}创建页不会代新账号再次发起面试`, async ({ page, context }) => {
+    await mockAccounts(context);
+    const owners: string[] = [];
+    await page.route('**/api/interview/skills', route => success(route, []));
+    await page.route('**/api/interview/skills/parse-jd', route =>
+      success(route, [{ key: 'JAVA', label: 'Java', priority: 'CORE' }]));
+    await page.route('**/api/*/sessions', route => {
+      const req = route.request();
+      if (req.method() === 'GET') return success(route, []);
+      owners.push(req.headers()['x-expected-user-id']);
+      return route.fulfill({ json: { code: 500, message: '模拟创建失败' } });
+    });
+
+    await page.goto('/interview-hub');
+    if (mode === '文字') {
+      await page.getByRole('button', { name: '自定义 JD' }).click();
+      await page.locator('textarea').fill('仅属于 Alice 的虚构订单平台 Java 后端研发岗位。'.repeat(3));
+      await page.getByRole('button', { name: '解析面试方向' }).click();
+    } else {
+      await page.getByRole('button', { name: /^语音面试/ }).click();
+    }
+    await page.getByRole('button', { name: `开始${mode}面试` }).click();
+    await expect.poll(() => owners).toEqual(['2']);
+    await page.getByRole('navigation').getByText('简历管理', { exact: true }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    await page.getByRole('button', { name: '退出登录' }).click();
+    await page.getByLabel('账号', { exact: true }).fill('bob');
+    await page.getByLabel('密码', { exact: true }).fill('Pass1234');
+    await page.getByRole('button', { name: '登录', exact: true }).click();
+    await expect(page.getByTitle('bob')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/interview-hub$/);
+    expect(owners).toEqual(['2']);
+  });
+}

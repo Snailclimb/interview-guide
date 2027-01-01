@@ -191,6 +191,13 @@ public class ResumePersistenceService {
             .orElseThrow(() -> new BusinessException(ErrorCode.RESUME_NOT_FOUND));
     }
     
+    /** 串行化删除与语音面试关联创建，避免校验通过后简历被并发删除。 */
+    public ResumeEntity requireOwnedResumeForUpdate(Long userId, Long id) {
+        return resumeRepository.findByIdForUpdate(id)
+            .filter(row -> userId.equals(row.getUserId()))
+            .orElseThrow(() -> new BusinessException(ErrorCode.RESUME_NOT_FOUND));
+    }
+
     /**
      * 删除简历及其所有关联数据
      * 包括：简历分析记录、面试会话（会自动删除面试答案）

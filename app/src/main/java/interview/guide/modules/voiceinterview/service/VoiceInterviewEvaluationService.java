@@ -6,6 +6,7 @@ import interview.guide.common.evaluation.QaRecord;
 import interview.guide.common.evaluation.UnifiedEvaluationService;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
+import interview.guide.common.transaction.TransactionalExecutor;
 import interview.guide.modules.interview.skill.InterviewSkillService;
 import interview.guide.modules.voiceinterview.dto.VoiceEvaluationDetailDTO;
 import interview.guide.modules.voiceinterview.dto.VoiceEvaluationDetailDTO.AnswerDetail;
@@ -19,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
@@ -44,6 +44,7 @@ public class VoiceInterviewEvaluationService {
     private final VoiceInterviewSessionRepository sessionRepository;
     private final ObjectMapper objectMapper;
     private final InterviewSkillService skillService;
+    private final TransactionalExecutor transactions;
 
     /**
      * 生成语音面试评估（由异步消费者调用）
@@ -60,7 +61,7 @@ public class VoiceInterviewEvaluationService {
 
             if (messages.isEmpty()) {
                 log.warn("语音面试会话无对话记录，生成空评估结果: sessionId={}", sessionId);
-                saveEmptyEvaluationTransactional(sessionId, session);
+                saveIfPresent(sessionId, () -> saveEmptyEvaluation(sessionId, session));
                 return;
             }
 
@@ -74,7 +75,7 @@ public class VoiceInterviewEvaluationService {
             EvaluationReport report = unifiedEvaluationService.evaluate(
                 chatClient, sessionIdStr, qaRecords, null, referenceContext);
 
-            saveEvaluationTransactional(sessionId, session, report);
+            saveIfPresent(sessionId, () -> saveEvaluation(sessionId, session, report));
 
         } catch (BusinessException e) {
             throw e;
@@ -161,9 +162,14 @@ public class VoiceInterviewEvaluationService {
         return "技术问题";
     }
 
-    @Transactional
-    public void saveEvaluationTransactional(Long sessionId, VoiceInterviewSessionEntity session,
-                                 EvaluationReport report) {
+    private void saveIfPresent(Long sessionId, Runnable save) {
+        // 评估期间简历或会话可能被删除，持锁复核后才允许写回。
+        transactions.run(() -> sessionRepository.findByIdForUpdate(sessionId)
+            .ifPresent(ignored -> save.run()));
+    }
+
+    private void saveEvaluation(Long sessionId, VoiceInterviewSessionEntity session,
+                                EvaluationReport report) {
         try {
             List<EvaluationReport.QuestionEvaluation> questionItems = report.questionDetails();
             List<EvaluationReport.ReferenceAnswer> refAnswerItems = report.referenceAnswers();
@@ -189,8 +195,7 @@ public class VoiceInterviewEvaluationService {
         }
     }
 
-    @Transactional
-    public void saveEmptyEvaluationTransactional(Long sessionId, VoiceInterviewSessionEntity session) {
+    private void saveEmptyEvaluation(Long sessionId, VoiceInterviewSessionEntity session) {
         try {
             VoiceInterviewEvaluationEntity entity = evaluationRepository.findBySessionId(sessionId)
                 .orElseGet(() -> VoiceInterviewEvaluationEntity.builder().sessionId(sessionId).build());

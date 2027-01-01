@@ -4,6 +4,7 @@ import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.constant.CommonConstants.InterviewDefaults;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
+import interview.guide.infrastructure.mapper.InterviewMapper;
 import interview.guide.infrastructure.redis.InterviewSessionCache.CachedSession;
 import interview.guide.infrastructure.redis.InterviewSessionCache;
 import interview.guide.infrastructure.redis.RedisService.LockedOperation;
@@ -29,6 +30,8 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -54,6 +57,7 @@ public class InterviewSessionService {
     private final EvaluateStreamProducer evaluateStreamProducer;
     private final LlmProviderRegistry llmProviderRegistry;
     private final RedisService redisService;
+    private final InterviewMapper interviewMapper;
 
     /**
      * 创建新的面试会话
@@ -254,27 +258,29 @@ public class InterviewSessionService {
             TimeUnit.SECONDS, operation);
     }
 
+    private List<InterviewQuestionDTO> loadQuestionsWithAnswers(Long userId, InterviewSessionEntity entity) {
+        List<InterviewQuestionDTO> questions = objectMapper.readValue(
+            entity.getQuestionsJson(),
+            new TypeReference<>() {}
+        );
+
+        List<InterviewAnswerEntity> answers = persistenceService.findAnswersBySessionId(userId, entity.getSessionId());
+        for (InterviewAnswerEntity answer : answers) {
+            int index = answer.getQuestionIndex();
+            if (index >= 0 && index < questions.size()) {
+                InterviewQuestionDTO question = questions.get(index);
+                questions.set(index, question.withAnswer(answer.getUserAnswer()));
+            }
+        }
+        return questions;
+    }
+
     /**
      * 从实体恢复会话并缓存到 Redis
      */
     private CachedSession restoreSessionFromEntity(Long userId, InterviewSessionEntity entity) {
         try {
-            // 解析问题列表
-            List<InterviewQuestionDTO> questions = objectMapper.readValue(
-                entity.getQuestionsJson(),
-                new TypeReference<>() {}
-            );
-
-            // 恢复已保存的答案
-            List<InterviewAnswerEntity> answers = persistenceService.findAnswersBySessionId(userId, entity.getSessionId());
-            for (InterviewAnswerEntity answer : answers) {
-                int index = answer.getQuestionIndex();
-                if (index >= 0 && index < questions.size()) {
-                    InterviewQuestionDTO question = questions.get(index);
-                    questions.set(index, question.withAnswer(answer.getUserAnswer()));
-                }
-            }
-
+            var questions = loadQuestionsWithAnswers(userId, entity);
             SessionStatus status = convertStatus(entity.getStatus());
 
             // 保存到 Redis 缓存
@@ -308,10 +314,7 @@ public class InterviewSessionService {
     public Map<String, Object> getCurrentQuestionResponse(Long userId, String sessionId) {
         InterviewQuestionDTO question = getCurrentQuestion(userId, sessionId);
         if (question == null) {
-            return Map.of(
-                "completed", true,
-                "message", "所有问题已回答完毕"
-            );
+            return Map.of("completed", true, "message", "面试已结束");
         }
         return Map.of(
             "completed", false,
@@ -328,6 +331,10 @@ public class InterviewSessionService {
 
     private InterviewQuestionDTO readCurrentQuestion(Long userId, String sessionId) {
         CachedSession session = getOrRestoreSession(userId, sessionId);
+        // 提前交卷保留真实答题进度，题号可能仍指向未答题。
+        if (!isUnfinished(session.getStatus())) {
+            return null;
+        }
         List<InterviewQuestionDTO> questions = session.getQuestions(objectMapper);
 
         if (session.getCurrentIndex() >= questions.size()) {
@@ -452,35 +459,61 @@ public class InterviewSessionService {
     }
 
     /**
-     * 生成评估报告
+     * 报告请求和 Stream 消费共用可续期的评估锁。拿到锁后再查库，避免等待期间读取旧快照。
+     * 与进度锁分开，模型调用不阻塞答题状态查询，也不占用数据库事务。
      */
     public InterviewReportDTO generateReport(Long userId, String sessionId) {
-        CachedSession session = getOrRestoreSession(userId, sessionId);
+        return redisService.executeWithLock("interview:evaluate:" + userId + ":" + sessionId,
+            180, -1, TimeUnit.SECONDS, () -> loadOrGenerateReport(userId, sessionId));
+    }
 
-        if (session.getStatus() != SessionStatus.COMPLETED && session.getStatus() != SessionStatus.EVALUATED) {
+    private InterviewReportDTO loadOrGenerateReport(Long userId, String sessionId) {
+        var entity = persistenceService.findOwnedSession(userId, sessionId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND));
+        if (entity.getStatus() == InterviewSessionEntity.SessionStatus.EVALUATED) {
+            return readSavedReport(entity);
+        }
+        if (entity.getStatus() != InterviewSessionEntity.SessionStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.INTERVIEW_NOT_COMPLETED, "面试尚未完成，无法生成报告");
         }
 
-        log.info("生成面试报告: {}", sessionId);
-
-        List<InterviewQuestionDTO> questions = session.getQuestions(objectMapper);
-
-        // 获取 LLM 客户端
-        var entity = persistenceService.findOwnedSession(userId, sessionId)
-            .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND));
+        var questions = loadQuestionsWithAnswers(userId, entity);
+        // 未关联简历时，创建请求直接提交的正文只保存在该账号的会话缓存中。
+        String resumeText = entity.getResume() != null
+            ? entity.getResume().getResumeText()
+            : sessionCache.getSession(userId, sessionId).map(CachedSession::getResumeText).orElse("");
         ChatClient chatClient = llmProviderRegistry.getChatClientOrDefault(entity.getLlmProvider());
-
         InterviewReportDTO report = evaluationService.evaluateInterview(
-            chatClient,
-            sessionId,
-            session.getResumeText(),
-            questions,
-            entity.getSkillId()
-        );
+            chatClient, sessionId, resumeText, questions, entity.getSkillId());
 
         persistenceService.saveReport(userId, sessionId, report);
-        sessionCache.updateSessionStatus(userId, sessionId, SessionStatus.EVALUATED);
+        try {
+            sessionCache.updateSessionStatus(userId, sessionId, SessionStatus.EVALUATED);
+        } catch (Exception e) {
+            log.warn("面试报告已落库，缓存更新失败: sessionId={}", sessionId, e);
+        }
         return report;
+    }
+
+    private InterviewReportDTO readSavedReport(InterviewSessionEntity session) {
+        var answers = persistenceService.findAnswersBySessionId(session.getUserId(), session.getSessionId());
+        var details = interviewMapper.toQuestionEvaluations(answers);
+        // 与 UnifiedEvaluationService 保持相同的题号顺序、类别分组和均分取整规则。
+        var scores = new HashMap<String, IntSummaryStatistics>();
+        for (var detail : details) {
+            scores.computeIfAbsent(detail.category(), key -> new IntSummaryStatistics()).accept(detail.score());
+        }
+        var categories = scores.entrySet().stream().map(entry -> new InterviewReportDTO.CategoryScore(
+            entry.getKey(), (int) entry.getValue().getAverage(), (int) entry.getValue().getCount())).toList();
+        return new InterviewReportDTO(session.getSessionId(), details.size(), session.getOverallScore(),
+            categories, details, session.getOverallFeedback(),
+            readList(session.getStrengthsJson(), new TypeReference<>() {}),
+            readList(session.getImprovementsJson(), new TypeReference<>() {}),
+            readList(session.getReferenceAnswersJson(), new TypeReference<>() {}));
+    }
+
+    private <T> List<T> readList(String json, TypeReference<List<T>> type) {
+        return json == null ? List.of() : objectMapper.readValue(json, type);
     }
 
     public void deleteSession(Long userId, String sessionId) {

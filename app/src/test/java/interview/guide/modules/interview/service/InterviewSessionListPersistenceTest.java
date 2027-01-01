@@ -5,6 +5,7 @@ import interview.guide.common.model.AsyncTaskStatus;
 import interview.guide.infrastructure.export.PdfExportService;
 import interview.guide.infrastructure.mapper.InterviewMapper;
 import interview.guide.modules.interview.model.InterviewQuestionDTO;
+import interview.guide.modules.interview.model.InterviewReportDTO;
 import interview.guide.modules.interview.model.InterviewSessionEntity.SessionStatus;
 import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.model.SessionListItemDTO;
@@ -108,6 +109,59 @@ class InterviewSessionListPersistenceTest {
         .isInstanceOf(BusinessException.class);
     verifyNoInteractions(pdf);
     assertThat(service.findAnswersBySessionId(1L, "private")).isEmpty();
+  }
+
+  @Test
+  @DisplayName("旧数据已评估但仍标记处理中，列表和详情均展示完成，未评估的保持原状")
+  void normalizesStaleProcessingOnlyAfterEvaluation() {
+    var row = session("legacy", null, 1, CREATED_AT);
+    row.setStatus(SessionStatus.EVALUATED);
+    row.setEvaluateStatus(AsyncTaskStatus.PROCESSING);
+    row.setEvaluateError("上次重试");
+    row.setOverallScore(84);
+    var running = session("running", null, 1, CREATED_AT.minusMinutes(1));
+    running.setStatus(SessionStatus.COMPLETED);
+    running.setEvaluateStatus(AsyncTaskStatus.PROCESSING);
+
+    var items = listItems();
+    assertThat(items).extracting(SessionListItemDTO::evaluateStatus)
+        .containsExactly(AsyncTaskStatus.COMPLETED, AsyncTaskStatus.PROCESSING);
+    assertThat(items.getFirst().evaluateError()).isNull();
+    var detail = service.requireOwnedSession(1L, "legacy");
+    assertThat(detail.getEvaluateStatus()).isEqualTo(AsyncTaskStatus.COMPLETED);
+    assertThat(detail.getEvaluateError()).isNull();
+  }
+
+  @Test
+  @DisplayName("报告和评估完成状态同时落库，保留原来的交卷时间")
+  void savesEvaluationStateWithReport() {
+    var row = session("graded", null, 1, CREATED_AT);
+    row.setStatus(SessionStatus.COMPLETED);
+    row.setCompletedAt(CREATED_AT.plusMinutes(1));
+    row.setEvaluateStatus(AsyncTaskStatus.PROCESSING);
+    row.setEvaluateError("上次失败");
+    var report = new InterviewReportDTO("graded", 1, 84, List.of(),
+        List.of(new InterviewReportDTO.QuestionEvaluation(0, "问题", "Java", null, 84, "反馈")),
+        "总评", List.of(), List.of(), List.of());
+
+    service.saveReport(1L, "graded", report);
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(entityManager.createQuery("""
+        select s.evaluateStatus from InterviewSessionEntity s where s.sessionId = 'graded'
+        """, AsyncTaskStatus.class).getSingleResult()).isEqualTo(AsyncTaskStatus.COMPLETED);
+    var result = service.requireOwnedSession(1L, "graded");
+    assertThat(result.getOverallScore()).isEqualTo(84);
+    assertThat(result.getStatus()).isEqualTo(SessionStatus.EVALUATED);
+    assertThat(result.getEvaluateStatus()).isEqualTo(AsyncTaskStatus.COMPLETED);
+    assertThat(result.getEvaluateError()).isNull();
+    assertThat(result.getCompletedAt()).isEqualTo(CREATED_AT.plusMinutes(1));
+    assertThat(service.updatePendingEvaluation("graded", AsyncTaskStatus.PROCESSING, null)).isFalse();
+    assertThat(service.updatePendingEvaluation("graded", AsyncTaskStatus.FAILED, "迟到的失败")).isFalse();
+    entityManager.clear();
+    assertThat(service.requireOwnedSession(1L, "graded").getEvaluateStatus())
+        .isEqualTo(AsyncTaskStatus.COMPLETED);
   }
 
   @Test

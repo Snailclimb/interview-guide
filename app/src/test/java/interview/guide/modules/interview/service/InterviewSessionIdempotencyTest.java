@@ -3,13 +3,17 @@ package interview.guide.modules.interview.service;
 import interview.guide.common.ai.LlmProviderRegistry;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
+import interview.guide.common.model.AsyncTaskStatus;
+import interview.guide.infrastructure.mapper.InterviewMapper;
 import interview.guide.infrastructure.redis.InterviewSessionCache.CachedSession;
 import interview.guide.infrastructure.redis.InterviewSessionCache;
 import interview.guide.infrastructure.redis.RedisService;
 import interview.guide.modules.auth.model.AccountPrincipal;
 import interview.guide.modules.interview.listener.EvaluateStreamProducer;
 import interview.guide.modules.interview.model.CreateInterviewRequest;
+import interview.guide.modules.interview.model.InterviewAnswerEntity;
 import interview.guide.modules.interview.model.InterviewQuestionDTO;
+import interview.guide.modules.interview.model.InterviewReportDTO;
 import interview.guide.modules.interview.model.InterviewSessionDTO.SessionStatus;
 import interview.guide.modules.interview.model.InterviewSessionDTO;
 import interview.guide.modules.interview.model.InterviewSessionEntity;
@@ -19,6 +23,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.BeanUtils;
@@ -70,6 +78,7 @@ class InterviewSessionIdempotencyTest {
   private RedisService redisService;
 
   private ObjectMapper objectMapper;
+  private final InterviewMapper interviewMapper = Mappers.getMapper(InterviewMapper.class);
   private InterviewSessionService service;
 
   @BeforeEach
@@ -83,7 +92,8 @@ class InterviewSessionIdempotencyTest {
         objectMapper,
         evaluateStreamProducer,
         llmProviderRegistry,
-        redisService
+        redisService,
+        interviewMapper
     );
   }
 
@@ -183,6 +193,126 @@ class InterviewSessionIdempotencyTest {
     verifyNoInteractions(evaluateStreamProducer);
   }
 
+  @ParameterizedTest
+  @EnumSource(value = SessionStatus.class, names = {"COMPLETED", "EVALUATED"})
+  @DisplayName("提前交卷后命中缓存时不再返回下一道题")
+  void hidesQuestionsAfterEarlySubmission(SessionStatus status) {
+    executeLockedOperation();
+    var questions = List.of(InterviewQuestionDTO.create(0, "已答", "Java", "Java"),
+        InterviewQuestionDTO.create(1, "未答", "Java", "Java"));
+    var cached = new CachedSession("sid", "", null, null, null, questions, 1, status, objectMapper);
+    when(sessionCache.getSession(2L, "sid")).thenReturn(Optional.of(cached));
+    when(persistenceService.ownsSession(2L, "sid")).thenReturn(true);
+
+    assertThat(service.getCurrentQuestionResponse(2L, "sid"))
+        .containsEntry("completed", true).doesNotContainKey("question");
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  @DisplayName("评估优先使用关联简历，未关联时只从本人的会话缓存读取正文")
+  void evaluatesWithOwnedResumeText(boolean linked) {
+    executeLockedOperation();
+    var row = new InterviewSessionEntity();
+    row.setUserId(2L);
+    row.setSessionId("sid");
+    row.setStatus(InterviewSessionEntity.SessionStatus.COMPLETED);
+    row.setQuestionsJson("[]");
+    when(persistenceService.findOwnedSession(2L, "sid")).thenReturn(Optional.of(row));
+    if (linked) {
+      var resume = new ResumeEntity();
+      resume.setUserId(2L);
+      resume.setResumeText("关联简历正文");
+      row.setResume(resume);
+    } else {
+      var cached = new CachedSession("sid", "仅随请求提交的正文", null, null, null,
+          List.of(), 0, SessionStatus.COMPLETED, objectMapper);
+      when(sessionCache.getSession(2L, "sid")).thenReturn(Optional.of(cached));
+    }
+
+    service.generateReport(2L, "sid");
+
+    verify(evaluationService).evaluateInterview(any(), eq("sid"),
+        eq(linked ? "关联简历正文" : "仅随请求提交的正文"), any(), any());
+  }
+
+  @Test
+  @DisplayName("交卷后两次并发评估只有一次调用模型，后取得锁的请求复用已保存的报告")
+  void serializesConcurrentEvaluation() throws Exception {
+    var evaluating = new CountDownLatch(1);
+    var waiting = simulateContendedLock("interview:evaluate:2:sid");
+    var row = new InterviewSessionEntity();
+    row.setUserId(2L);
+    row.setSessionId("sid");
+    row.setStatus(InterviewSessionEntity.SessionStatus.COMPLETED);
+    row.setQuestionsJson("[]");
+    when(persistenceService.findOwnedSession(2L, "sid")).thenReturn(Optional.of(row));
+    var report = new InterviewReportDTO("sid", 0, 0, List.of(), List.of(), "总评",
+        List.of(), List.of(), List.of());
+    when(evaluationService.evaluateInterview(any(), eq("sid"), any(), any(), any()))
+        .thenAnswer(call -> {
+          evaluating.countDown();
+          assertThat(waiting.await(5, TimeUnit.SECONDS)).isTrue();
+          return report;
+        });
+    doAnswer(call -> {
+      row.setStatus(InterviewSessionEntity.SessionStatus.EVALUATED);
+      row.setOverallScore(0);
+      row.setOverallFeedback("总评");
+      return null;
+    }).when(persistenceService).saveReport(2L, "sid", report);
+
+    var first = CompletableFuture.supplyAsync(() -> service.generateReport(2L, "sid"),
+        Thread::startVirtualThread);
+    assertThat(evaluating.await(5, TimeUnit.SECONDS)).isTrue();
+    assertThat(service.generateReport(2L, "sid")).isEqualTo(report);
+    assertThat(first.get(5, TimeUnit.SECONDS)).isEqualTo(report);
+    verify(evaluationService).evaluateInterview(any(), eq("sid"), any(), any(), any());
+    verify(persistenceService).saveReport(2L, "sid", report);
+  }
+
+  @Test
+  @DisplayName("异步评估已经完成时，直接读取持久化报告，不再调用模型")
+  void readsSavedReportAfterAsyncEvaluation() {
+    executeLockedOperation();
+    var row = new InterviewSessionEntity();
+    row.setUserId(2L);
+    row.setSessionId("sid");
+    row.setStatus(InterviewSessionEntity.SessionStatus.EVALUATED);
+    row.setEvaluateStatus(AsyncTaskStatus.COMPLETED);
+    row.setTotalQuestions(2);
+    row.setOverallScore(84);
+    row.setOverallFeedback("反馈");
+    row.setStrengthsJson("[\"表达\"]");
+    row.setImprovementsJson("[]");
+    var ref = new InterviewReportDTO.ReferenceAnswer(0, "问题", "参考", List.of("关键点"));
+    row.setReferenceAnswersJson(objectMapper.writeValueAsString(List.of(ref)));
+    var answer = new InterviewAnswerEntity();
+    answer.setQuestionIndex(0);
+    answer.setQuestion("问题");
+    answer.setCategory("Java");
+    answer.setUserAnswer("回答");
+    answer.setScore(84);
+    answer.setFeedback("正确");
+    var next = new InterviewAnswerEntity();
+    next.setQuestionIndex(1);
+    next.setCategory("Java");
+    next.setScore(85);
+    next.setUserAnswer("回答二");
+    when(persistenceService.findOwnedSession(2L, "sid")).thenReturn(Optional.of(row));
+    when(persistenceService.findAnswersBySessionId(2L, "sid")).thenReturn(List.of(answer, next));
+
+    var result = service.generateReport(2L, "sid");
+
+    assertThat(result.overallScore()).isEqualTo(84);
+    assertThat(result.strengths()).containsExactly("表达");
+    assertThat(result.categoryScores()).containsExactly(new InterviewReportDTO.CategoryScore("Java", 84, 2));
+    assertThat(result.questionDetails()).extracting(InterviewReportDTO.QuestionEvaluation::userAnswer)
+        .containsExactly("回答", "回答二");
+    assertThat(result.referenceAnswers()).containsExactly(ref);
+    verifyNoInteractions(evaluationService, llmProviderRegistry);
+  }
+
   @Test
   @DisplayName("提前交卷后缓存回写失败，重读从数据库恢复已完成状态，重复交卷不再入队")
   void restoresEarlySubmissionAfterCacheWriteFailure() {
@@ -190,7 +320,8 @@ class InterviewSessionIdempotencyTest {
     var failNextWrite = new AtomicBoolean();
     var cache = inMemoryCache(failNextWrite);
     var subject = new InterviewSessionService(questionService, evaluationService,
-        persistenceService, cache, objectMapper, evaluateStreamProducer, llmProviderRegistry, redisService);
+        persistenceService, cache, objectMapper, evaluateStreamProducer, llmProviderRegistry, redisService,
+        interviewMapper);
     var questions = List.of(InterviewQuestionDTO.create(0, "什么是 JVM？", "Java", "Java"));
     cache.saveSession(2L, "sid", "", 7L, null, null, questions, 0, SessionStatus.IN_PROGRESS);
     when(persistenceService.ownsSession(2L, "sid")).thenReturn(true);
@@ -213,6 +344,8 @@ class InterviewSessionIdempotencyTest {
     row.setQuestionsJson(objectMapper.writeValueAsString(questions));
     row.setStatus(InterviewSessionEntity.SessionStatus.COMPLETED);
     when(persistenceService.findOwnedSession(2L, "sid")).thenReturn(Optional.of(row));
+    assertThat(subject.getCurrentQuestionResponse(2L, "sid"))
+        .containsEntry("completed", true).doesNotContainKey("question");
     assertThat(subject.getSession(2L, "sid").status()).isEqualTo(SessionStatus.COMPLETED);
     assertThatThrownBy(() -> subject.completeInterview(2L, "sid"))
         .isInstanceOfSatisfying(BusinessException.class, error ->
@@ -360,16 +493,13 @@ class InterviewSessionIdempotencyTest {
     assertThat(cache.findUnfinishedSession(2L, 7L).orElseThrow().getResumeText()).isEqualTo("乙");
   }
 
-  @Test
-  @DisplayName("删除等待同一账号的草稿写入完成，清理后不会再回写缓存")
-  void serializesDraftAndDeletion() throws Exception {
+  private CountDownLatch simulateContendedLock(String key) {
     var lock = new ReentrantLock();
-    var saving = new CountDownLatch(1);
-    var deleting = new CountDownLatch(1);
-    when(redisService.executeWithLock(eq("interview:progress:2:sid"), anyLong(), anyLong(), any(), any()))
+    var waiting = new CountDownLatch(1);
+    when(redisService.executeWithLock(eq(key), anyLong(), eq(-1L), eq(TimeUnit.SECONDS), any()))
         .thenAnswer(call -> {
           if (lock.isLocked()) {
-            deleting.countDown();
+            waiting.countDown();
           }
           lock.lock();
           try {
@@ -379,6 +509,14 @@ class InterviewSessionIdempotencyTest {
             lock.unlock();
           }
         });
+    return waiting;
+  }
+
+  @Test
+  @DisplayName("删除等待同一账号的草稿写入完成，清理后不会再回写缓存")
+  void serializesDraftAndDeletion() throws Exception {
+    var saving = new CountDownLatch(1);
+    var deleting = simulateContendedLock("interview:progress:2:sid");
     var question = InterviewQuestionDTO.create(0, "问题", "Java", "Java");
     var cached = new CachedSession("sid", "", null, null, null, List.of(question),
         0, SessionStatus.CREATED, objectMapper);

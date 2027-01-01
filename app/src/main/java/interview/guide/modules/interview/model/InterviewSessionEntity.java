@@ -290,8 +290,13 @@ public class InterviewSessionEntity {
         this.completedAt = completedAt;
     }
 
+    // 旧版并发生成报告时，已评估的会话可能残留 PROCESSING。兼容历史行，不改写用户数据。
+    static boolean hasStaleProcessing(SessionStatus status, AsyncTaskStatus evaluation) {
+        return status == SessionStatus.EVALUATED && evaluation == AsyncTaskStatus.PROCESSING;
+    }
+
     public AsyncTaskStatus getEvaluateStatus() {
-        return evaluateStatus;
+        return hasStaleProcessing(status, evaluateStatus) ? AsyncTaskStatus.COMPLETED : evaluateStatus;
     }
 
     public void setEvaluateStatus(AsyncTaskStatus evaluateStatus) {
@@ -299,7 +304,7 @@ public class InterviewSessionEntity {
     }
 
     public String getEvaluateError() {
-        return evaluateError;
+        return hasStaleProcessing(status, evaluateStatus) ? null : evaluateError;
     }
 
     public void setEvaluateError(String evaluateError) {

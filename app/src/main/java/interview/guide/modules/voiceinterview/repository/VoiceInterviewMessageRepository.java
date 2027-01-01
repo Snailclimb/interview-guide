@@ -2,6 +2,7 @@ package interview.guide.modules.voiceinterview.repository;
 
 import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Pageable;
@@ -64,7 +65,9 @@ public interface VoiceInterviewMessageRepository extends JpaRepository<VoiceInte
 
     long countBySessionIdAndMessageTypeNot(Long sessionId, String messageType);
 
-    void deleteBySessionId(Long sessionId);
+    @Modifying
+    @Query("DELETE FROM VoiceInterviewMessageEntity m WHERE m.sessionId IN :ids")
+    void deleteBySessionIds(@Param("ids") List<Long> ids);
 
     Optional<VoiceInterviewMessageEntity> findFirstBySessionIdAndMessageTypeOrderBySequenceNumAsc(
         Long sessionId, String messageType);

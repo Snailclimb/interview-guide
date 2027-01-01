@@ -24,6 +24,14 @@ public record SessionListItemDTO(
     LocalDateTime createdAt,
     LocalDateTime completedAt
 ) {
+    public SessionListItemDTO {
+        // JPQL 列表投影直接读取列值，不会调用实体的 getter。
+        if (InterviewSessionEntity.hasStaleProcessing(status, evaluateStatus)) {
+            evaluateStatus = AsyncTaskStatus.COMPLETED;
+            evaluateError = null;
+        }
+    }
+
     public static SessionListItemDTO from(InterviewSessionEntity e) {
         return new SessionListItemDTO(
             e.getSessionId(),

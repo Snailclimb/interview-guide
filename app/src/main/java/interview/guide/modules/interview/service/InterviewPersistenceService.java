@@ -139,28 +139,25 @@ public class InterviewPersistenceService {
         return session;
     }
 
-    /**
-     * 保存面试报告
-     */
+    @Transactional
+    public boolean updatePendingEvaluation(String sessionId, AsyncTaskStatus status, String error) {
+        return sessionRepository.updatePendingEvaluation(sessionId, status, error) == 1;
+    }
+
+    /** 报告、逐题评分和评估终态必须在同一事务中提交。 */
     @Transactional(rollbackFor = Exception.class)
     public void saveReport(Long userId, String sessionId, InterviewReportDTO report) {
         try {
-            Optional<InterviewSessionEntity> sessionOpt = sessionRepository.findByUserIdAndSessionId(userId, sessionId);
-            if (sessionOpt.isEmpty()) {
-                log.warn("会话不存在: {}", sessionId);
-                return;
-            }
-
-            InterviewSessionEntity session = sessionOpt.get();
+            var session = sessionRepository.findByUserIdAndSessionIdForUpdate(userId, sessionId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND));
             session.setOverallScore(report.overallScore());
             session.setOverallFeedback(report.overallFeedback());
             session.setStrengthsJson(objectMapper.writeValueAsString(report.strengths()));
             session.setImprovementsJson(objectMapper.writeValueAsString(report.improvements()));
             session.setReferenceAnswersJson(objectMapper.writeValueAsString(report.referenceAnswers()));
             session.setStatus(InterviewSessionEntity.SessionStatus.EVALUATED);
-            session.setCompletedAt(LocalDateTime.now());
-
-            sessionRepository.save(session);
+            session.setEvaluateStatus(AsyncTaskStatus.COMPLETED);
+            session.setEvaluateError(null);
 
             // 查询已存在的答案，建立索引
             List<InterviewAnswerEntity> existingAnswers = findAnswersBySessionId(userId, sessionId);

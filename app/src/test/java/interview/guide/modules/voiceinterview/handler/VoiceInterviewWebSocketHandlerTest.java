@@ -24,6 +24,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -170,6 +172,41 @@ class VoiceInterviewWebSocketHandlerTest {
     verify(sttService).stopTranscription(42L);
     assertThat(fieldMap("sessions")).doesNotContainKey(42L);
     assertThat(fieldMap("lastActivityTime")).doesNotContainKey(42L);
+    assertThat(fieldMap("pendingEnds")).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"logout", "revoked", "valid"})
+  @DisplayName("普通断开早于登录轮询，宽限期结束时只有原登录仍有效才自动交卷")
+  void rechecksLoginAfterDisconnect(String login) throws Exception {
+    auth.setEnabled(true);
+    handler = newHandler(new VoiceInterviewProperties());
+    var http = new MockHttpSession();
+    var principal = mock(AccountPrincipal.class);
+    lenient().when(principal.getUserId()).thenReturn(7L);
+    http.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+        new SecurityContextImpl(UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of())));
+    var socket = mock(WebSocketSession.class);
+    when(socket.getAttributes()).thenReturn(Map.of(
+        VoiceInterviewHandshakeInterceptor.HTTP_SESSION_ATTRIBUTE, http,
+        VoiceInterviewHandshakeInterceptor.USER_ID_ATTRIBUTE, 7L,
+        VoiceInterviewHandshakeInterceptor.SESSION_ID_ATTRIBUTE, 42L));
+    fieldMap("sessions").put(42L, socket);
+    handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
+    var pending = (Runnable) fieldMap("pendingEnds").get(42L);
+    if ("logout".equals(login)) http.invalidate();
+    long version = "revoked".equals(login) ? 1L : 0L;
+    when(interviewService.findSessionAccess(any()))
+        .thenReturn(Map.of(42L, new SessionAccess(42L, 7L, version)));
+
+    pending.run();
+    if ("valid".equals(login)) {
+      verify(interviewService).endSessionIfInProgress(eq(7L), eq(42L), any());
+      verify(interviewService, never()).pauseAfterDisconnect(anyLong(), anyLong(), any());
+    } else {
+      verify(interviewService).pauseAfterDisconnect(eq(7L), eq(42L), any());
+      verify(interviewService, never()).endSessionIfInProgress(anyLong(), anyLong(), any());
+    }
     assertThat(fieldMap("pendingEnds")).isEmpty();
   }
 

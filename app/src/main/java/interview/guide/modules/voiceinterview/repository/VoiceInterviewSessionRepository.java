@@ -30,6 +30,14 @@ public interface VoiceInterviewSessionRepository extends JpaRepository<VoiceInte
 
     boolean existsByIdAndUserId(Long sessionId, Long userId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT s FROM VoiceInterviewSessionEntity s
+        WHERE s.userId = :userId AND s.resumeId = :resumeId ORDER BY s.id
+        """)
+    List<VoiceInterviewSessionEntity> findByResumeForUpdate(
+        @Param("userId") Long userId, @Param("resumeId") Long resumeId);
+
     record SessionAccess(Long sessionId, Long userId, Long sessionVersion) {}
 
     // 单用户模式允许没有账号记录。多用户模式下，账号不存在或被禁用时版本号为空。

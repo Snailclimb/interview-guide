@@ -1,5 +1,6 @@
 package interview.guide.modules.interview.repository;
 
+import interview.guide.common.model.AsyncTaskStatus;
 import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.model.SessionListItemDTO;
 import interview.guide.modules.interview.model.InterviewSessionEntity.SessionStatus;
@@ -7,6 +8,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -41,11 +43,17 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
 
     Optional<InterviewSessionEntity> findByUserIdAndRequestId(Long userId, String requestId);
 
-    /**
-     * 根据会话ID查找（同时加载关联的简历）
-     */
-    @Query("SELECT s FROM InterviewSessionEntity s LEFT JOIN FETCH s.resume WHERE s.sessionId = :sessionId")
-    Optional<InterviewSessionEntity> findBySessionIdWithResume(@Param("sessionId") String sessionId);
+    @Query("SELECT s.userId FROM InterviewSessionEntity s WHERE s.sessionId = :sessionId")
+    Optional<Long> findOwnerIdBySessionId(@Param("sessionId") String sessionId);
+
+    // 只更新已交卷且尚未生成报告的会话。迟到的消费、重试或入队失败不能覆盖已保存的报告。
+    @Modifying
+    @Query("""
+        UPDATE InterviewSessionEntity s SET s.evaluateStatus = :status, s.evaluateError = :error
+        WHERE s.sessionId = :sessionId AND s.status = COMPLETED
+        """)
+    int updatePendingEvaluation(@Param("sessionId") String sessionId,
+                                @Param("status") AsyncTaskStatus status, @Param("error") String error);
     
     /**
      * 根据简历ID查找所有面试记录

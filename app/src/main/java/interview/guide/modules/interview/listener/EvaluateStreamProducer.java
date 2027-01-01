@@ -67,19 +67,7 @@ public class EvaluateStreamProducer extends AbstractStreamProducer<String> {
     @Override
     protected void onSendFailed(String sessionId, String error) {
         transactionalExecutor.runRequiresNew(
-            () -> updateEvaluateStatus(sessionId, AsyncTaskStatus.FAILED, truncateError(error)));
-    }
-
-    /**
-     * 更新评估状态
-     */
-    private void updateEvaluateStatus(String sessionId, AsyncTaskStatus status, String error) {
-        sessionRepository.findBySessionId(sessionId).ifPresent(session -> {
-            session.setEvaluateStatus(status);
-            if (error != null) {
-                session.setEvaluateError(error.length() > 500 ? error.substring(0, 500) : error);
-            }
-            sessionRepository.save(session);
-        });
+            () -> sessionRepository.updatePendingEvaluation(
+                sessionId, AsyncTaskStatus.FAILED, truncateError(error)));
     }
 }

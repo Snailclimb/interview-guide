@@ -1,27 +1,19 @@
 package interview.guide.modules.interview.listener;
 
 import interview.guide.common.async.AbstractStreamConsumer;
-import interview.guide.common.ai.LlmProviderRegistry;
+import interview.guide.common.exception.BusinessException;
+import interview.guide.common.exception.ErrorCode;
 import interview.guide.common.constant.AsyncTaskStreamConstants;
 import interview.guide.common.model.AsyncTaskStatus;
 import interview.guide.infrastructure.redis.RedisService;
-import interview.guide.modules.interview.model.InterviewAnswerEntity;
-import interview.guide.modules.interview.model.InterviewQuestionDTO;
-import interview.guide.modules.interview.model.InterviewReportDTO;
-import interview.guide.modules.interview.model.InterviewSessionEntity;
 import interview.guide.modules.interview.repository.InterviewSessionRepository;
-import interview.guide.modules.interview.service.AnswerEvaluationService;
+import interview.guide.modules.interview.service.InterviewSessionService;
 import interview.guide.modules.interview.service.InterviewPersistenceService;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.stream.StreamMessageId;
-import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * 面试评估 Stream 消费者
@@ -32,25 +24,19 @@ import java.util.Optional;
 public class EvaluateStreamConsumer extends AbstractStreamConsumer<EvaluateStreamConsumer.EvaluatePayload> {
 
     private final InterviewSessionRepository sessionRepository;
-    private final AnswerEvaluationService evaluationService;
+    private final InterviewSessionService sessionService;
     private final InterviewPersistenceService persistenceService;
-    private final ObjectMapper objectMapper;
-    private final LlmProviderRegistry llmProviderRegistry;
 
     public EvaluateStreamConsumer(
         RedisService redisService,
         InterviewSessionRepository sessionRepository,
-        AnswerEvaluationService evaluationService,
-        InterviewPersistenceService persistenceService,
-        ObjectMapper objectMapper,
-        LlmProviderRegistry llmProviderRegistry
+        InterviewSessionService sessionService,
+        InterviewPersistenceService persistenceService
     ) {
         super(redisService);
         this.sessionRepository = sessionRepository;
-        this.evaluationService = evaluationService;
+        this.sessionService = sessionService;
         this.persistenceService = persistenceService;
-        this.objectMapper = objectMapper;
-        this.llmProviderRegistry = llmProviderRegistry;
     }
 
     record EvaluatePayload(String sessionId) {}
@@ -96,59 +82,41 @@ public class EvaluateStreamConsumer extends AbstractStreamConsumer<EvaluateStrea
     }
 
     @Override
-    protected boolean shouldSkip(EvaluatePayload payload) {
-        return sessionRepository.findBySessionId(payload.sessionId())
-            .map(session -> session.getEvaluateStatus() == AsyncTaskStatus.COMPLETED)
-            .orElse(true);
+    protected void markProcessing(EvaluatePayload payload) {
+        // 在 tryMarkProcessing 中按会话状态条件更新。
     }
 
     @Override
-    protected void markProcessing(EvaluatePayload payload) {
-        updateEvaluateStatus(payload.sessionId(), AsyncTaskStatus.PROCESSING, null);
+    protected boolean tryMarkProcessing(EvaluatePayload payload) {
+        return persistenceService.updatePendingEvaluation(
+            payload.sessionId(), AsyncTaskStatus.PROCESSING, null);
     }
 
     @Override
     protected void processBusiness(EvaluatePayload payload) {
         String sessionId = payload.sessionId();
-        Optional<InterviewSessionEntity> sessionOpt = sessionRepository.findBySessionIdWithResume(sessionId);
-        if (sessionOpt.isEmpty()) {
-            log.warn("会话已被删除，跳过评估任务: sessionId={}", sessionId);
+        var owner = sessionRepository.findOwnerIdBySessionId(sessionId);
+        if (owner.isEmpty()) {
             return;
         }
-
-        InterviewSessionEntity session = sessionOpt.get();
-        List<InterviewQuestionDTO> questions = objectMapper.readValue(
-            session.getQuestionsJson(),
-            new TypeReference<>() {}
-        );
-
-        List<InterviewAnswerEntity> answers = persistenceService.findAnswersBySessionId(session.getUserId(), sessionId);
-        for (InterviewAnswerEntity answer : answers) {
-            int index = answer.getQuestionIndex();
-            if (index >= 0 && index < questions.size()) {
-                InterviewQuestionDTO question = questions.get(index);
-                questions.set(index, question.withAnswer(answer.getUserAnswer()));
+        try {
+            sessionService.generateReport(owner.get(), sessionId);
+        } catch (BusinessException e) {
+            if (!ErrorCode.INTERVIEW_SESSION_NOT_FOUND.getCode().equals(e.getCode())) {
+                throw e;
             }
+            log.info("评估期间会话已被删除，跳过任务: sessionId={}", sessionId);
         }
-
-        // 获取 LLM 客户端
-        String provider = session.getLlmProvider();
-        ChatClient chatClient = llmProviderRegistry.getChatClientOrDefault(provider);
-
-        String resumeText = session.getResume() != null ? session.getResume().getResumeText() : "";
-        InterviewReportDTO report = evaluationService.evaluateInterview(
-            chatClient, sessionId, resumeText, questions, session.getSkillId());
-        persistenceService.saveReport(session.getUserId(), sessionId, report);
     }
 
     @Override
     protected void markCompleted(EvaluatePayload payload) {
-        updateEvaluateStatus(payload.sessionId(), AsyncTaskStatus.COMPLETED, null);
+        // 保存报告的事务已写入 COMPLETED。
     }
 
     @Override
     protected void markFailed(EvaluatePayload payload, String error) {
-        updateEvaluateStatus(payload.sessionId(), AsyncTaskStatus.FAILED, error);
+        persistenceService.updatePendingEvaluation(payload.sessionId(), AsyncTaskStatus.FAILED, error);
     }
 
     @Override
@@ -169,24 +137,7 @@ public class EvaluateStreamConsumer extends AbstractStreamConsumer<EvaluateStrea
 
         } catch (Exception e) {
             log.error("重试入队失败: sessionId={}, error={}", sessionId, e.getMessage(), e);
-            updateEvaluateStatus(sessionId, AsyncTaskStatus.FAILED, truncateError("重试入队失败: " + e.getMessage()));
+            markFailed(payload, truncateError("重试入队失败: " + e.getMessage()));
         }
     }
-
-    /**
-     * 更新评估状态
-     */
-    private void updateEvaluateStatus(String sessionId, AsyncTaskStatus status, String error) {
-        try {
-            sessionRepository.findBySessionId(sessionId).ifPresent(session -> {
-                session.setEvaluateStatus(status);
-                session.setEvaluateError(error);
-                sessionRepository.save(session);
-                log.debug("评估状态已更新: sessionId={}, status={}", sessionId, status);
-            });
-        } catch (Exception e) {
-            log.error("更新评估状态失败: sessionId={}, status={}, error={}", sessionId, status, e.getMessage(), e);
-        }
-    }
-
 }

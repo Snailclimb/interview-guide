@@ -1,5 +1,6 @@
 package interview.guide.modules.voiceinterview.service;
 
+import interview.guide.modules.resume.service.ResumePersistenceService;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.listener.VoiceEvaluateStreamProducer;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
@@ -19,7 +20,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,7 +53,7 @@ class VoiceInterviewSummaryPersistenceTest {
         evaluationRepository,
         redissonClient,
         properties,
-        evaluateStreamProducer
+        evaluateStreamProducer, mock(ResumePersistenceService.class)
     );
   }
 
@@ -97,6 +100,6 @@ class VoiceInterviewSummaryPersistenceTest {
     assertThat(existing.getSummaryCoveredSequenceNum()).isEqualTo(10);
     assertThat(existing.getSequenceNum()).isEqualTo(-6);
     verify(messageRepository).save(existing);
-    verify(messageRepository, never()).deleteBySessionId(42L);
+    verify(messageRepository, never()).deleteBySessionIds(anyList());
   }
 }

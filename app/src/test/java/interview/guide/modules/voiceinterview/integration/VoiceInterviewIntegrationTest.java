@@ -10,6 +10,7 @@ import interview.guide.modules.llmprovider.model.LlmProviderEntity;
 import interview.guide.modules.llmprovider.repository.LlmProviderRepository;
 import interview.guide.modules.llmprovider.service.ApiKeyEncryptionService;
 import interview.guide.modules.llmprovider.service.LlmProviderBootstrapService;
+import interview.guide.modules.resume.service.ResumePersistenceService;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.dto.CreateSessionRequest;
 import interview.guide.modules.voiceinterview.dto.SessionResponseDTO;
@@ -77,6 +78,7 @@ class VoiceInterviewIntegrationTest {
             when(client.getBucket(anyString())).thenReturn(bucket);
             return client;
         }
+        @Bean ResumePersistenceService resumes() { return mock(ResumePersistenceService.class); }
         @Bean VoiceEvaluateStreamProducer producer() { return mock(VoiceEvaluateStreamProducer.class); }
     }
 
@@ -166,6 +168,7 @@ class VoiceInterviewIntegrationTest {
         assertThrows(BusinessException.class, () -> voiceInterviewService.resumeSession(8L, id));
 
         assertEquals("IN_PROGRESS", voiceInterviewService.resumeSession(7L, id).getStatus());
+        voiceInterviewService.pauseAfterDisconnect(7L, id, disconnectedAt);
         voiceInterviewService.endSessionIfInProgress(7L, id, disconnectedAt);
         assertEquals("IN_PROGRESS", voiceInterviewService.getSessionDTO(7L, id).getStatus());
         var history = voiceInterviewService.getConversationHistoryDTO(7L, id);

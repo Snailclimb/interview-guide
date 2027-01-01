@@ -20,6 +20,7 @@ import {
 } from '../hooks/useInterviewConfig';
 import {ROUTES} from '../constants/routes';
 import { createUuid } from '../utils/uuid';
+import { toVoiceHistoryItem } from './interviewHistoryStats';
 
 // 统一的面试记录项
 interface RecentInterviewItem {
@@ -33,7 +34,7 @@ interface RecentInterviewItem {
   voiceSessionId?: number;
 }
 
-export default function InterviewHubPage() {
+export default function InterviewHubPage({ ownerId }: { ownerId?: number }) {
   const navigate = useNavigate();
 
   const config = useInterviewConfig({ autoLoad: false });
@@ -60,15 +61,7 @@ export default function InterviewHubPage() {
           overallScore: s.overallScore,
           createdAt: s.createdAt,
         })),
-        ...voiceSessions.map(s => ({
-          id: `voice-${s.sessionId}`,
-          type: 'voice' as const,
-          title: s.roleType || '语音面试',
-          status: s.status,
-          overallScore: null,
-          createdAt: s.createdAt,
-          voiceSessionId: s.sessionId,
-        })),
+        ...voiceSessions.map(toVoiceHistoryItem),
       ];
 
       items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -101,6 +94,7 @@ export default function InterviewHubPage() {
     if (config.mode === 'text') {
       navigate(ROUTES.interviewCreate(createUuid()), {
         state: {
+          ownerId,
           resumeId: config.resumeId,
           interviewConfig: {
             skillId: config.skillId,
@@ -117,6 +111,7 @@ export default function InterviewHubPage() {
       const params = new URLSearchParams({ skillId: config.skillId, difficulty: config.difficulty });
       navigate(`/voice-interview?${params.toString()}`, {
         state: {
+          ownerId,
           voiceConfig: {
             skillId: config.skillId,
             difficulty: config.difficulty,

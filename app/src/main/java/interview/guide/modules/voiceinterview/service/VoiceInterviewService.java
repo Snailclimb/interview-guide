@@ -4,6 +4,7 @@ import interview.guide.common.constant.CommonConstants.InterviewDefaults;
 import interview.guide.common.exception.BusinessException;
 import interview.guide.common.exception.ErrorCode;
 import interview.guide.common.model.AsyncTaskStatus;
+import interview.guide.modules.resume.service.ResumePersistenceService;
 import interview.guide.modules.voiceinterview.config.VoiceInterviewProperties;
 import interview.guide.modules.voiceinterview.dto.CreateSessionRequest;
 import interview.guide.modules.voiceinterview.dto.SessionMetaDTO;
@@ -14,6 +15,7 @@ import interview.guide.modules.voiceinterview.model.VoiceInterviewMessageEntity;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionEntity;
 import interview.guide.modules.voiceinterview.model.VoiceInterviewSessionStatus;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewEvaluationRepository;
+import interview.guide.modules.voiceinterview.repository.VoiceInterviewEvaluationRepository.SessionScore;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewMessageRepository.MessageCount;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewMessageRepository;
 import interview.guide.modules.voiceinterview.repository.VoiceInterviewSessionRepository.SessionAccess;
@@ -57,6 +59,7 @@ public class VoiceInterviewService {
     private final RedissonClient redissonClient;
     private final VoiceInterviewProperties properties;
     private final VoiceEvaluateStreamProducer voiceEvaluateStreamProducer;
+    private final ResumePersistenceService resumes;
 
     private static final String SESSION_CACHE_KEY_PREFIX = "voice:interview:session:v2:";
     private static final int CACHE_TTL_HOURS = 1;
@@ -72,6 +75,9 @@ public class VoiceInterviewService {
      */
     @Transactional
     public SessionResponseDTO createSession(Long userId, CreateSessionRequest request) {
+        if (request.getResumeId() != null) {
+            resumes.requireOwnedResumeForUpdate(userId, request.getResumeId());
+        }
         String effectiveSkillId = request.getSkillId() != null ? request.getSkillId() : InterviewDefaults.SKILL_ID;
         String effectiveLlmProvider = (request.getLlmProvider() != null && !request.getLlmProvider().isBlank())
             ? request.getLlmProvider()
@@ -115,12 +121,24 @@ public class VoiceInterviewService {
             .filter(session -> session.getStatus() == VoiceInterviewSessionStatus.IN_PROGRESS);
     }
 
-    /** 宽限期内可能已通过 HTTP 暂停并恢复，旧连接不能结束恢复后的面试。 */
+    /** 宽限期内可能已通过 HTTP 暂停并恢复，旧连接不能再暂停或结束恢复后的面试。 */
+    private Optional<VoiceInterviewSessionEntity> disconnectedSession(
+            Long userId, Long sessionId, LocalDateTime disconnectedAt) {
+        return activeSessionForUpdate(userId, sessionId)
+            .filter(session -> session.getResumedAt() == null
+                || session.getResumedAt().isBefore(disconnectedAt));
+    }
+
+    @Transactional
+    public void pauseAfterDisconnect(Long userId, Long sessionId, LocalDateTime disconnectedAt) {
+        disconnectedSession(userId, sessionId, disconnectedAt)
+            .ifPresent(session -> pauseSession(session, "login_expired"));
+    }
+
     @Transactional
     public void endSessionIfInProgress(Long userId, Long sessionId, LocalDateTime disconnectedAt) {
-        var session = activeSessionForUpdate(userId, sessionId).orElse(null);
-        if (session == null || (session.getResumedAt() != null
-                && !session.getResumedAt().isBefore(disconnectedAt))) {
+        var session = disconnectedSession(userId, sessionId, disconnectedAt).orElse(null);
+        if (session == null) {
             return;
         }
         log.info("Auto-ending IN_PROGRESS session {} after WebSocket disconnect", sessionId);
@@ -252,7 +270,8 @@ public class VoiceInterviewService {
      */
     @Transactional
     public void saveMessage(Long sessionId, String userText, String aiText) {
-        VoiceInterviewSessionEntity session = getSession(sessionId);
+        // 与删除会话共用行锁，避免异步回复借助旧缓存写回孤立消息。
+        VoiceInterviewSessionEntity session = sessionRepository.findByIdForUpdate(sessionId).orElse(null);
 
         if (session == null) {
             log.warn("Cannot save message - session not found: {}", sessionId);
@@ -480,6 +499,9 @@ public class VoiceInterviewService {
         var counts = messageRepository.countBySessionIds(ids, VoiceInterviewMessageEntity.MESSAGE_TYPE_SUMMARY)
             .stream().collect(Collectors.toMap(MessageCount::getSessionId, MessageCount::getTotal));
 
+        var scores = evaluationRepository.findScores(ids).stream()
+            .collect(Collectors.toMap(SessionScore::sessionId, SessionScore::overallScore));
+
         return sessions.stream()
             .map(session -> SessionMetaDTO.builder()
                 .sessionId(session.getId())
@@ -490,6 +512,8 @@ public class VoiceInterviewService {
                 .updatedAt(session.getUpdatedAt())
                 .actualDuration(session.getActualDuration())
                 .messageCount(counts.getOrDefault(session.getId(), 0L))
+                .overallScore(session.getEvaluateStatus() == AsyncTaskStatus.COMPLETED
+                    ? scores.get(session.getId()) : null)
                 .evaluateStatus(session.getEvaluateStatus() != null ? session.getEvaluateStatus().name() : null)
                 .evaluateError(session.getEvaluateError())
                 .build())
@@ -670,16 +694,19 @@ public class VoiceInterviewService {
     }
 
     private void sendEvaluateTaskAfterCommit(Long sessionId) {
-        Runnable sendTask = () -> voiceEvaluateStreamProducer.sendEvaluateTask(sessionId);
+        runAfterCommit(() -> voiceEvaluateStreamProducer.sendEvaluateTask(sessionId));
+    }
+
+    private void runAfterCommit(Runnable action) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            sendTask.run();
+            action.run();
             return;
         }
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                sendTask.run();
+                action.run();
             }
         });
     }
@@ -689,14 +716,33 @@ public class VoiceInterviewService {
      */
     @Transactional
     public void deleteSession(Long userId, Long sessionId) {
-        if (!sessionRepository.existsByIdAndUserId(sessionId, userId)) {
-            throw new BusinessException(ErrorCode.VOICE_SESSION_NOT_FOUND, "会话不存在: " + sessionId);
+        sessionRepository.findByIdForUpdate(sessionId)
+            .filter(session -> userId.equals(session.getUserId()))
+            .orElseThrow(() -> new BusinessException(ErrorCode.VOICE_SESSION_NOT_FOUND,
+                "会话不存在: " + sessionId));
+        deleteLockedSessions(List.of(sessionId));
+    }
+
+    @Transactional
+    public void deleteSessionsByResumeId(Long userId, Long resumeId) {
+        var ids = sessionRepository.findByResumeForUpdate(userId, resumeId).stream()
+            .map(VoiceInterviewSessionEntity::getId).toList();
+        if (!ids.isEmpty()) {
+            deleteLockedSessions(ids);
         }
-        evaluationRepository.findBySessionId(sessionId).ifPresent(evaluationRepository::delete);
-        messageRepository.deleteBySessionId(sessionId);
-        sessionRepository.deleteById(sessionId);
-        invalidateSessionCache(sessionId);
-        log.info("Deleted voice interview session: {}", sessionId);
+    }
+
+    private void deleteLockedSessions(List<Long> ids) {
+        evaluationRepository.deleteBySessionIds(ids);
+        messageRepository.deleteBySessionIds(ids);
+        sessionRepository.deleteAllByIdInBatch(ids);
+        runAfterCommit(() -> {
+            try {
+                redissonClient.getKeys().delete(ids.stream().map(this::getSessionCacheKey).toArray(String[]::new));
+            } catch (Exception e) {
+                log.warn("语音会话已删除，清理缓存失败: sessionIds={}", ids, e);
+            }
+        });
     }
 
     /**

@@ -85,6 +85,7 @@ function ResumeDetailWrapper() {
 }
 
 interface InterviewEntryState {
+  ownerId?: number;
   resumeId?: number;
   resumeText?: string;
   sessionIdToResume?: string;
@@ -98,8 +99,19 @@ interface InterviewEntryState {
   };
 }
 
+// 必须在挂载面试页面之前拦截旧记录，否则自动创建会使用当前账号发送上个账号的配置。
+function InterviewEntryGuard({ ownerId, voice = false }: { ownerId?: number; voice?: boolean }) {
+  const { state } = useLocation();
+  const { requestId } = useParams();
+  const hasCreationState = state?.interviewConfig || state?.voiceConfig || state?.resumeText || state?.resumeId;
+  if ((requestId || hasCreationState) && state?.ownerId !== ownerId) {
+    return <Navigate to={ROUTES.interviewHub} replace />;
+  }
+  return voice ? <VoiceInterviewPage /> : <InterviewWrapper ownerId={ownerId} />;
+}
+
 // 模拟面试包装器
-function InterviewWrapper() {
+function InterviewWrapper({ ownerId }: { ownerId?: number }) {
   const { resumeId, requestId, activeSessionId } = useParams<{
     resumeId: string;
     requestId: string;
@@ -148,7 +160,9 @@ function InterviewWrapper() {
   };
 
   const handleSessionCreated = (sessionId: string) => {
-    navigate(ROUTES.interviewSession(sessionId), { replace: true, state: entryState });
+    navigate(ROUTES.interviewSession(sessionId), {
+      replace: true, state: { ownerId, resumeId: effectiveResumeId },
+    });
   };
 
   if (!requestId && !activeSessionId && !entryState.sessionIdToResume) {
@@ -156,7 +170,7 @@ function InterviewWrapper() {
       <Navigate
         to={ROUTES.interviewCreate(createUuid())}
         replace
-        state={{ ...entryState, resumeId: effectiveResumeId }}
+        state={{ ...entryState, ownerId, resumeId: effectiveResumeId }}
       />
     );
   }
@@ -312,6 +326,7 @@ function App() {
   }
 
   const canUseKnowledgeBase = !authConfig.authEnabled || session?.admin;
+  const textInterview = <InterviewEntryGuard ownerId={session?.id} />;
   return (
     <BrowserRouter>
       <Suspense fallback={<Loading />}>
@@ -340,7 +355,7 @@ function App() {
             <Route path="history/:resumeId" element={<ResumeDetailWrapper />} />
 
             {/* 面试中心 */}
-            <Route path="interview-hub" element={<InterviewHubPage />} />
+            <Route path={ROUTES.interviewHub.slice(1)} element={<InterviewHubPage ownerId={session?.id} />} />
 
             {/* 面试记录列表 */}
             <Route path="interviews" element={<InterviewHistoryWrapper />} />
@@ -349,19 +364,19 @@ function App() {
             <Route path="interviews/:sessionId" element={<InterviewDetailPageWrapper />} />
 
             {/* 模拟面试（通用入口） */}
-            <Route path={ROUTES.interview.slice(1)} element={<InterviewWrapper />} />
+            <Route path={ROUTES.interview.slice(1)} element={textInterview} />
 
             {/* 创建中的文本面试，请求 ID 用于刷新幂等 */}
-            <Route path={ROUTE_PATTERNS.interviewCreate} element={<InterviewWrapper />} />
+            <Route path={ROUTE_PATTERNS.interviewCreate} element={textInterview} />
 
             {/* 进行中的文本面试，刷新时按会话 ID 恢复 */}
-            <Route path={ROUTE_PATTERNS.interviewSession} element={<InterviewWrapper />} />
+            <Route path={ROUTE_PATTERNS.interviewSession} element={textInterview} />
 
             {/* 模拟面试 */}
-            <Route path="interview/:resumeId" element={<InterviewWrapper />} />
+            <Route path="interview/:resumeId" element={textInterview} />
 
             {/* 语音面试 */}
-            <Route path="voice-interview" element={<VoiceInterviewPageWrapper />} />
+            <Route path="voice-interview" element={<InterviewEntryGuard ownerId={session?.id} voice />} />
 
             {/* 语音面试评估报告 */}
             <Route path="voice-interview/:sessionId/evaluation" element={<VoiceInterviewEvaluationPage />} />
@@ -575,11 +590,6 @@ function KnowledgeBaseUploadPageWrapper() {
   };
 
   return <KnowledgeBaseUploadPage onBack={handleBack} />;
-}
-
-// 语音面试页面包装器
-function VoiceInterviewPageWrapper() {
-  return <VoiceInterviewPage />;
 }
 
 export default App;

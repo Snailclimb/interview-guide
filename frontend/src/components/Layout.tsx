@@ -74,6 +74,7 @@ export default function Layout({ authEnabled = false, session = null, onLogout }
     if (config.mode === 'text') {
       navigate(ROUTES.interviewCreate(createUuid()), {
         state: {
+          ownerId: session?.id,
           resumeId: config.resumeId,
           interviewConfig: {
             skillId: config.skillId,
@@ -92,6 +93,7 @@ export default function Layout({ authEnabled = false, session = null, onLogout }
     });
     navigate(`/voice-interview?${params.toString()}`, {
       state: {
+        ownerId: session?.id,
         voiceConfig: {
           skillId: config.skillId,
           difficulty: config.difficulty,

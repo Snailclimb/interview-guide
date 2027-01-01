@@ -472,7 +472,7 @@ class VoiceInterviewServiceTest {
                     .currentPhase(VoiceInterviewSessionEntity.InterviewPhase.INTRO)
                     .build();
 
-            when(sessionRepository.findById(sessionId)).thenReturn(Optional.of(session));
+            when(sessionRepository.findByIdForUpdate(sessionId)).thenReturn(Optional.of(session));
             when(messageRepository.countBySessionIdAndMessageTypeNot(
                 sessionId, VoiceInterviewMessageEntity.MESSAGE_TYPE_SUMMARY)).thenReturn(2L);
 
@@ -542,7 +542,7 @@ class VoiceInterviewServiceTest {
         void testSaveMessage_SessionNotFound() {
             // Given
             Long sessionId = 999L;
-            when(sessionRepository.findById(sessionId)).thenReturn(Optional.empty());
+            when(sessionRepository.findByIdForUpdate(sessionId)).thenReturn(Optional.empty());
 
             // When & Then
             assertDoesNotThrow(() ->

@@ -3,7 +3,6 @@ package interview.guide.modules.voiceinterview.controller;
 import interview.guide.common.model.AsyncTaskStatus;
 import interview.guide.common.result.Result;
 import interview.guide.modules.auth.model.AccountPrincipal;
-import interview.guide.modules.resume.service.ResumePersistenceService;
 import interview.guide.modules.voiceinterview.dto.CreateSessionRequest;
 import interview.guide.modules.voiceinterview.dto.SessionMetaDTO;
 import interview.guide.modules.voiceinterview.dto.SessionResponseDTO;
@@ -49,7 +48,6 @@ public class VoiceInterviewController {
 
     private final VoiceInterviewService voiceInterviewService;
     private final VoiceInterviewEvaluationService evaluationService;
-    private final ResumePersistenceService resumes;
 
     /**
      * Create a new voice interview session
@@ -57,15 +55,11 @@ public class VoiceInterviewController {
     @PostMapping("/sessions")
     public Result<SessionResponseDTO> createSession(
         @AuthenticationPrincipal AccountPrincipal account, @Valid @RequestBody CreateSessionRequest request) {
-        if (request.getResumeId() != null) {
-            resumes.requireOwnedResume(account.getUserId(), request.getResumeId());
-        }
         if (!account.isAdmin()) {
             request.setLlmProvider(null);
         }
         log.info("Creating voice interview session for role: {}", request.getRoleType());
-        SessionResponseDTO session = voiceInterviewService.createSession(account.getUserId(), request);
-        return Result.success(session);
+        return Result.success(voiceInterviewService.createSession(account.getUserId(), request));
     }
 
     /**

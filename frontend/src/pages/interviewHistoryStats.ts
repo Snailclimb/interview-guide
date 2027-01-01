@@ -1,7 +1,26 @@
+import type { SessionMeta } from '../api/voiceInterview';
+
 export interface InterviewStatsItem {
   status: string;
   evaluateStatus?: string | null;
   overallScore: number | null;
+}
+
+export function toVoiceHistoryItem(session: SessionMeta) {
+  return {
+    id: `voice-${session.sessionId}`,
+    type: 'voice' as const,
+    title: session.roleType,
+    sessionId: String(session.sessionId),
+    status: session.status,
+    evaluateStatus: session.evaluateStatus,
+    evaluateError: session.evaluateError,
+    evaluateStatusUpdatedAt: session.updatedAt,
+    overallScore: session.overallScore ?? null,
+    actualDuration: session.actualDuration,
+    createdAt: session.createdAt,
+    voiceSessionId: session.sessionId,
+  };
 }
 
 export interface InterviewStats {

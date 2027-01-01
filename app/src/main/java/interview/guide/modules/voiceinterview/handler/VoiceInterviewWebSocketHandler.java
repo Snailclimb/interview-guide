@@ -450,7 +450,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                 if (loginExpired) {
                     interviewService.pauseAfterLoginExpired(userId, sessionId);
                 } else {
-                    var pending = new PendingEnd(userId, sessionId);
+                    var pending = new PendingEnd(userId, sessionId, httpSession(active));
                     pendingEnds.put(sessionId, pending);
                     utteranceMergeScheduler.schedule(() -> voicePipelineExecutor.execute(pending),
                         RECONNECT_GRACE_SECONDS, TimeUnit.SECONDS);
@@ -470,6 +470,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     private class PendingEnd implements Runnable {
         private final Long userId;
         private final Long sessionId;
+        private final HttpSession login;
         private final LocalDateTime disconnectedAt = LocalDateTime.now();
 
         @Override
@@ -480,6 +481,14 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
                     return;
                 }
                 try {
+                    // 普通断开可能早于另一标签的退出请求，断开后轮询也不再覆盖该连接。
+                    if (authProperties.isEnabled()) {
+                        var access = loadSessionAccess(List.of(sessionId)).get(sessionId);
+                        if (access == null || !userId.equals(access.userId()) || !hasValidLogin(login, access)) {
+                            interviewService.pauseAfterDisconnect(userId, sessionId, disconnectedAt);
+                            return;
+                        }
+                    }
                     interviewService.endSessionIfInProgress(userId, sessionId, disconnectedAt);
                 } catch (Exception e) {
                     log.warn("断线后自动结束语音面试失败: sessionId={}", sessionId, e);
@@ -1272,7 +1281,7 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
     private boolean checkAccess(WebSocketSession socket, SessionAccess access) {
         Long userId = (Long) socket.getAttributes().get(VoiceInterviewHandshakeInterceptor.USER_ID_ATTRIBUTE);
         if (access != null && access.userId().equals(userId)
-                && (!authProperties.isEnabled() || hasValidLogin(socket, access))) {
+                && (!authProperties.isEnabled() || hasValidLogin(httpSession(socket), access))) {
             return true;
         }
         // 主动撤销登录时先暂停，不能依赖对端回传相同的 WebSocket 关闭码。
@@ -1281,9 +1290,12 @@ public class VoiceInterviewWebSocketHandler extends TextWebSocketHandler impleme
         return false;
     }
 
-    private boolean hasValidLogin(WebSocketSession socket, SessionAccess access) {
-        var session = (HttpSession) socket.getAttributes()
+    private HttpSession httpSession(WebSocketSession socket) {
+        return (HttpSession) socket.getAttributes()
             .get(VoiceInterviewHandshakeInterceptor.HTTP_SESSION_ATTRIBUTE);
+    }
+
+    private boolean hasValidLogin(HttpSession session, SessionAccess access) {
         if (session == null || access.sessionVersion() == null) {
             return false;
         }
